@@ -1,5 +1,7 @@
 # Arizona enrichment pilot
 
+See the follow-up [buyer search research](search-demand.md) and [20-home street imagery review](imagery-review.md).
+
 ## Recommendation
 
 Use the existing homes to test a search for three bedrooms up to $650,000 with an extra room for work and a nearby park. Keep the two preferences optional. Explain the assumptions, let the user change them and measure what the additional data actually contributes before expanding coverage.
