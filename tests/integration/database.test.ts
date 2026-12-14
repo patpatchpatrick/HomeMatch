@@ -92,6 +92,7 @@ const market = { city: "Scottsdale", state: "AZ" };
 const budget = { limit: 2, periodStart: new Date("2026-01-01") };
 const fixture = {
   id: "home-a",
+  listingType: "New Construction",
   formattedAddress: "A, Scottsdale",
   addressLine1: "A",
   zipCode: "85251",
@@ -108,6 +109,7 @@ const fixture = {
 };
 const rows = [
   fixture,
+  { ...fixture, id: "other-city", city: "Tempe" },
   {
     ...fixture,
     id: "home-b",
@@ -144,13 +146,22 @@ const provider: SaleProvider = {
   },
 };
 beforeAll(async () => {
-  expect(await ingest(pool, provider, options)).toMatchObject({ records_inserted: 4, requests_attempted: 2 });
+  expect(await ingest(pool, provider, options)).toMatchObject({
+    records_inserted: 4,
+    requests_attempted: 2,
+    records_skipped: 1,
+    skipReasons: { outsideMarket: 1 },
+  });
   fixture.price = 605000;
   expect(await ingest(pool, provider, options)).toMatchObject({ records_updated: 4, records_inserted: 0 });
 });
 test("two paged refreshes update canonical identities and reserve before every request", async () => {
   await expect(ingest(pool, provider, options)).rejects.toBeInstanceOf(BudgetExceeded);
   expect(calls).toBe(4);
+  const source = await db.query(
+    "SELECT metadata FROM property_sources WHERE provider='test-sales' AND external_id='home-a'",
+  );
+  expect(source.rows[0].metadata.saleSubtype).toBe("new_construction");
   const result = await db.query(
     "SELECT price::integer FROM listings WHERE provider='test-sales' ORDER BY external_listing_id",
   );

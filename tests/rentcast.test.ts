@@ -29,10 +29,12 @@ test("retains only residential sales in the requested market and strips private 
   );
   expect(result).toMatchObject({
     received: 5,
+    skipped: { invalid: 0, duplicate: 1, inactive: 1, outsideMarket: 1, unsupportedType: 1 },
     nextOffset: 5,
     records: [
       {
         price: 500000,
+        saleSubtype: "standard",
         hoaFee: null,
         home: { bathrooms: 2.5, bedrooms: null, yearBuilt: null, lotSize: null },
       },
@@ -45,4 +47,18 @@ test("invalid pages cannot silently replace coverage", () => {
   expect(() => normalizePage({}, request)).toThrow();
   expect(() => normalizePage([{ ...valid, latitude: 999 }], request)).toThrow();
   expect(normalizePage([], request).nextOffset).toBeNull();
+});
+
+test("preserves sale subtypes without guessing from year or retaining unrecognized text", () => {
+  const page = normalizePage(
+    [
+      { ...valid, listingType: "New Construction" },
+      { ...valid, id: "other", listingType: "unknown subtype", yearBuilt: 2099 },
+      { ...valid, latitude: 1000 },
+    ],
+    request,
+  );
+  expect(page.records.map((r) => r.saleSubtype)).toEqual(["new_construction", null]);
+  expect(page.skipped.invalid).toBe(1);
+  expect(JSON.stringify(page)).not.toContain("unknown subtype");
 });

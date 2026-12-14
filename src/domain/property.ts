@@ -23,6 +23,7 @@ export type SaleRecord = {
   hoaFee: number | null;
   listedAt: Date | null;
   providerLastSeen: Date | null;
+  saleSubtype?: "standard" | "new_construction" | null;
 };
 export function marketKey({ city, state }: Market) {
   return [city, state].join("-").toLowerCase();

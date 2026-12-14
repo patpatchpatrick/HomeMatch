@@ -1,7 +1,14 @@
 import type { Coordinates, Market, SaleRecord } from "../domain/property.js";
 
 export type PageRequest = { market: Market; offset: number; limit: number };
-export type Page<T> = { records: T[]; received: number; nextOffset: number | null };
+export type SkipCounts = {
+  invalid: number;
+  unsupportedType: number;
+  inactive: number;
+  outsideMarket: number;
+  duplicate: number;
+};
+export type Page<T> = { records: T[]; received: number; nextOffset: number | null; skipped?: SkipCounts };
 export interface SaleProvider {
   readonly id: string;
   readonly capabilities: { activeSales: true; pageSize: number };

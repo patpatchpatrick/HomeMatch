@@ -12,7 +12,8 @@ Check a gate only after observing the outcome. Record the command or manual scen
 - [x] 4 — MCP SDK client verified search, details, coverage and a structured budget refinement
 - [ ] 4 — Verify natural-language refinement in ChatGPT
 - [x] 5 — PostGIS radius filtering tested at two distances
-- [ ] 5 — Optional amenity coverage
+- [x] 5 — [Offline park pilot](enrichment.md) measured straight-line proximity against a regional OpenStreetMap sample using `npm run evaluate:parks`.
+- [ ] 5 — Integrate amenity coverage, access evidence and ranking into search
 - [x] 6 — Local Chrome preview on desktop and 360px mobile with a separate fixture index
 - [ ] 6 — Responsive results, details and comparison in ChatGPT
 - [ ] 7 — Optional licensed imagery with provenance

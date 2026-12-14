@@ -17,13 +17,14 @@ const sale = z.object({
   zipCode: z.string().regex(/^\d{5}$/),
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
-  propertyType: z.enum(homeTypes),
+  propertyType: nonempty,
   bedrooms: integer,
   bathrooms: number,
   squareFootage: integer,
   lotSize: integer,
   yearBuilt: integer,
-  status: z.literal("Active"),
+  status: nonempty,
+  listingType: z.string().nullish(),
   price: number,
   hoa: z.object({ fee: number }).nullish(),
   listedDate: instant,
@@ -33,11 +34,36 @@ const sale = z.object({
 export function normalizePage(raw: unknown, request: PageRequest) {
   if (!Array.isArray(raw) || raw.length > request.limit) throw new FeedError("Invalid page");
   const records = new Map<string, SaleRecord>();
+  const skipped = { invalid: 0, unsupportedType: 0, inactive: 0, outsideMarket: 0, duplicate: 0 };
+  const residential = z.enum(homeTypes);
   for (const item of raw) {
     const parsed = sale.safeParse(item);
-    if (!parsed.success || marketKey(parsed.data) !== marketKey(request.market)) continue;
+    if (!parsed.success) {
+      skipped.invalid++;
+      continue;
+    }
     const row = parsed.data;
+    if (row.status !== "Active") {
+      skipped.inactive++;
+      continue;
+    }
+    if (marketKey(row) !== marketKey(request.market)) {
+      skipped.outsideMarket++;
+      continue;
+    }
+    const type = residential.safeParse(row.propertyType);
+    if (!type.success) {
+      skipped.unsupportedType++;
+      continue;
+    }
+    if (records.has(row.id)) skipped.duplicate++;
     records.set(row.id, {
+      saleSubtype:
+        row.listingType === "New Construction"
+          ? "new_construction"
+          : row.listingType === "Standard"
+            ? "standard"
+            : null,
       propertyExternalId: row.id,
       listingExternalId: row.id,
       home: {
@@ -48,7 +74,7 @@ export function normalizePage(raw: unknown, request: PageRequest) {
         zipCode: row.zipCode,
         latitude: row.latitude,
         longitude: row.longitude,
-        propertyType: row.propertyType,
+        propertyType: type.data,
         bedrooms: row.bedrooms ?? null,
         bathrooms: row.bathrooms ?? null,
         squareFootage: row.squareFootage ?? null,
@@ -65,6 +91,7 @@ export function normalizePage(raw: unknown, request: PageRequest) {
   return {
     records: [...records.values()],
     received: raw.length,
+    skipped,
     nextOffset: raw.length === request.limit ? request.offset + raw.length : null,
   };
 }

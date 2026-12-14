@@ -55,7 +55,12 @@ async function savePage(pool: Pool, provider: string, market: Market, runId: str
         `INSERT INTO property_sources (property_id,provider,external_id,metadata)
         VALUES ($1,$2,$3,$4)
         ON CONFLICT (provider,external_id) DO UPDATE SET last_seen_at=now(),metadata=excluded.metadata`,
-        [propertyId, provider, propertyExternalId, { providerLastSeen: record.providerLastSeen }],
+        [
+          propertyId,
+          provider,
+          propertyExternalId,
+          { providerLastSeen: record.providerLastSeen, saleSubtype: record.saleSubtype ?? null },
+        ],
       );
       await db.query(
         `INSERT INTO listings (property_id,provider,external_listing_id,listing_type,status,price,hoa_fee,listed_at)
@@ -113,6 +118,14 @@ export async function ingest(pool: Pool, provider: SaleProvider, options: Import
     VALUES ($1,$2,'running') RETURNING id`,
     [provider.id, key],
   );
+  const skipped = {
+    invalid: 0,
+    unsupportedType: 0,
+    inactive: 0,
+    outsideMarket: 0,
+    duplicate: 0,
+    unspecified: 0,
+  };
   let offset = options.offset;
   const limit = provider.capabilities.pageSize;
   try {
@@ -129,6 +142,13 @@ export async function ingest(pool: Pool, provider: SaleProvider, options: Import
         }
       }
       await savePage(pool, provider.id, market, run.id, page);
+      if (page.skipped) {
+        for (const key of Object.keys(page.skipped) as (keyof typeof page.skipped)[]) {
+          skipped[key] += page.skipped[key];
+        }
+      } else {
+        skipped.unspecified += page.received - page.records.length;
+      }
       if (page.nextOffset === null) break;
       offset = page.nextOffset;
     }
@@ -137,7 +157,7 @@ export async function ingest(pool: Pool, provider: SaleProvider, options: Import
       WHERE id=$1 RETURNING market_key,requests_attempted,records_received,records_inserted,records_updated,records_skipped`,
       [run.id],
     );
-    return result.rows[0];
+    return { ...result.rows[0], skipReasons: skipped };
   } catch (error) {
     const summary =
       error instanceof BudgetExceeded || error instanceof FeedError ? error.message : "Ingestion failed";

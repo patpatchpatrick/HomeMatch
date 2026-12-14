@@ -22,7 +22,8 @@
     "pretest:db": "npm run widget",
     "coverage": "tsx src/db/stats.ts",
     "db:stats": "tsx src/db/stats.ts",
-    "preview": "docker compose --profile test up -d --wait test-db && npm run widget && tsx tests/preview.ts"
+    "preview": "docker compose --profile test up -d --wait test-db && npm run widget && tsx tests/preview.ts",
+    "evaluate:parks": "tsx src/enrichment/evaluate-parks.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/client": "^2.5.0",
