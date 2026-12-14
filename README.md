@@ -1,6 +1,6 @@
 # HomeMatch
 
-A ChatGPT plugin for finding US homes by requirements and preferences. The first milestone proves local MCP connectivity. **No markets are indexed yet.** The only tool is a read-only connection check. It makes no provider calls and does not check database readiness.
+A ChatGPT plugin for finding US homes by requirements and preferences. The first milestone provides a local MCP server and an isolated PostgreSQL 17 / PostGIS 3.6 database. **No markets are indexed yet.** The only tool is a read-only connection check. It makes no provider calls and does not check database readiness.
 
 ## Run locally
 
@@ -21,6 +21,34 @@ npm start
 ```
 
 Stop the dev server before starting the compiled version. The test suite starts its own HTTP listener and uses the official MCP client.
+
+## Local database
+
+From the project root after `npm ci`, run the following commands. The PostGIS image uses AMD64 emulation on Apple Silicon.
+
+```sh
+docker compose up -d --wait db
+npm run db:migrate
+docker compose --profile test up -d --wait test-db
+npm run test:db
+docker compose --profile test stop test-db
+```
+
+The development database uses `127.0.0.1:55432` and the persistent `homematch_pgdata` volume. Tests create and drop a unique database on a separate temporary instance at `127.0.0.1:55433`. Use `docker compose --profile test down` to stop both while preserving development data.
+
+Migrations enable PostGIS and install the eight application tables. After changing the schema, run `npm run db:generate`, review the SQL, then rerun migrations and tests. Drizzle Kit can quote the entire custom geography type. Verify that any new spatial column uses unquoted `geography(Point,4326)`.
+
+### Configuration
+
+Defaults work without a file. For overrides, copy `.env.example` to `.env` only if absent. Keep it private. These loopback defaults are for local development only.
+
+| Variable | Purpose |
+| --- | --- |
+| PORT | Local MCP and liveness port, default 3100 |
+| POSTGRES_PASSWORD | Local development database password. Set before first startup. Changing the file alone does not update an existing volume. |
+| RENTCAST_API_KEY | Reserved for the future ingestion CLI. Leave empty for local tests. |
+| RENTCAST_REQUEST_BUDGET | Planned maximum of 30 attempts per configured budget period. Enforcement is pending. |
+| RENTCAST_LIVE_SEARCH_ENABLED | Reserved and false. No provider integration is active. |
 
 ## Verify in ChatGPT
 

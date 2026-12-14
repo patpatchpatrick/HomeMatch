@@ -1,0 +1,37 @@
+name: homematch
+x-postgres: &postgres
+  image: postgis/postgis:17-3.6
+  platform: linux/amd64
+  # Let versioned migrations own extension creation instead of the image's init script.
+  tmpfs:
+    - /docker-entrypoint-initdb.d
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+    interval: 2s
+    timeout: 4s
+    retries: 30
+services:
+  db:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: homematch
+      POSTGRES_USER: homematch
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-homematch_local}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  test-db:
+    <<: *postgres
+    profiles: [test]
+    environment:
+      POSTGRES_DB: homematch_test
+      POSTGRES_USER: homematch_test
+      POSTGRES_PASSWORD: homematch_test_local
+    ports:
+      - "127.0.0.1:55433:5432"
+    tmpfs:
+      - /docker-entrypoint-initdb.d
+      - /var/lib/postgresql/data
+volumes:
+  pgdata:
