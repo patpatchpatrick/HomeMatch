@@ -16,9 +16,11 @@ async function savePage(pool: Pool, provider: string, market: Market, runId: str
       if (marketKey(home) !== marketKey(market)) throw new Error("Unexpected market");
       const existing = await db.query(
         "SELECT property_id FROM property_sources WHERE provider=$1 AND external_id=$2",
-        [provider, propertyExternalId]);
+        [provider, propertyExternalId],
+      );
       const id = existing.rows[0]?.property_id;
-      const property = await db.query(`
+      const property = await db.query(
+        `
         INSERT INTO properties (id,formatted_address,address_line_1,address_line_2,city,state,zip_code,
           latitude,longitude,property_type,bedrooms,bathrooms,square_footage,lot_size,year_built)
         VALUES (coalesce($1::uuid,gen_random_uuid()),$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
@@ -29,31 +31,56 @@ async function savePage(pool: Pool, provider: string, market: Market, runId: str
           property_type=excluded.property_type, bedrooms=excluded.bedrooms, bathrooms=excluded.bathrooms,
           square_footage=excluded.square_footage, lot_size=excluded.lot_size,
           year_built=excluded.year_built, updated_at=now()
-        RETURNING id`, [id,home.formattedAddress,home.addressLine1,home.addressLine2,home.city,
-          home.state,home.zipCode,home.latitude,home.longitude,home.propertyType,home.bedrooms,
-          home.bathrooms,home.squareFootage,home.lotSize,home.yearBuilt]);
+        RETURNING id`,
+        [
+          id,
+          home.formattedAddress,
+          home.addressLine1,
+          home.addressLine2,
+          home.city,
+          home.state,
+          home.zipCode,
+          home.latitude,
+          home.longitude,
+          home.propertyType,
+          home.bedrooms,
+          home.bathrooms,
+          home.squareFootage,
+          home.lotSize,
+          home.yearBuilt,
+        ],
+      );
       const propertyId = property.rows[0].id;
-      await db.query(`INSERT INTO property_sources (property_id,provider,external_id,metadata)
+      await db.query(
+        `INSERT INTO property_sources (property_id,provider,external_id,metadata)
         VALUES ($1,$2,$3,$4)
         ON CONFLICT (provider,external_id) DO UPDATE SET last_seen_at=now(),metadata=excluded.metadata`,
-        [propertyId,provider,propertyExternalId,{providerLastSeen:record.providerLastSeen}]);
-      await db.query(`INSERT INTO listings (property_id,provider,external_listing_id,listing_type,status,price,hoa_fee,listed_at)
+        [propertyId, provider, propertyExternalId, { providerLastSeen: record.providerLastSeen }],
+      );
+      await db.query(
+        `INSERT INTO listings (property_id,provider,external_listing_id,listing_type,status,price,hoa_fee,listed_at)
         VALUES ($1,$2,$3,'sale','active',$4,$5,$6)
         ON CONFLICT (provider,listing_type,external_listing_id) DO UPDATE SET
           property_id=excluded.property_id, price=excluded.price, hoa_fee=excluded.hoa_fee,
           listed_at=excluded.listed_at, status=excluded.status,last_seen_at=now()`,
-        [propertyId,provider,listingExternalId,record.price,record.hoaFee,record.listedAt]);
+        [propertyId, provider, listingExternalId, record.price, record.hoaFee, record.listedAt],
+      );
       if (!id) inserted++;
     }
     const count = page.records.length;
-    await db.query(`UPDATE ingestion_runs SET records_received=records_received+$2,
+    await db.query(
+      `UPDATE ingestion_runs SET records_received=records_received+$2,
       records_inserted=records_inserted+$3,records_updated=records_updated+$4,
       records_skipped=records_skipped+$5 WHERE id=$1`,
-      [runId,page.received,inserted,count-inserted,page.received-count]);
-    await db.query(`UPDATE market_coverage SET ingestion_status='partial',
+      [runId, page.received, inserted, count - inserted, page.received - count],
+    );
+    await db.query(
+      `UPDATE market_coverage SET ingestion_status='partial',
       property_count=(SELECT count(*) FROM properties WHERE city=$2 AND state=$3),
       last_successful_sync_at=now(),coverage_notes='Partial snapshot of sale listings. Availability may change.'
-      WHERE market_key=$1`,[marketKey(market),market.city,market.state]);
+      WHERE market_key=$1`,
+      [marketKey(market), market.city, market.state],
+    );
     await db.query("COMMIT");
   } catch (error) {
     await db.query("ROLLBACK");
@@ -64,43 +91,61 @@ async function savePage(pool: Pool, provider: string, market: Market, runId: str
 }
 
 export type ImportOptions = {
-  market: Market; pages: number; offset: number; retries: number; budget: Budget;
+  market: Market;
+  pages: number;
+  offset: number;
+  retries: number;
+  budget: Budget;
 };
 
 export async function ingest(pool: Pool, provider: SaleProvider, options: ImportOptions) {
   const { market, pages, retries, budget } = options;
   const key = marketKey(market);
-  await pool.query(`INSERT INTO market_coverage (market_key,display_name,state,city_or_region,ingestion_status)
+  await pool.query(
+    `INSERT INTO market_coverage (market_key,display_name,state,city_or_region,ingestion_status)
       VALUES ($1,$2,$3,$4,'pending') ON CONFLICT DO NOTHING`,
-      [key,`${market.city}, ${market.state}`,market.state,market.city]);
-  const { rows: [run] } = await pool.query(`INSERT INTO ingestion_runs (provider,market_key,status)
-    VALUES ($1,$2,'running') RETURNING id`,[provider.id,key]);
+    [key, `${market.city}, ${market.state}`, market.state, market.city],
+  );
+  const {
+    rows: [run],
+  } = await pool.query(
+    `INSERT INTO ingestion_runs (provider,market_key,status)
+    VALUES ($1,$2,'running') RETURNING id`,
+    [provider.id, key],
+  );
   let offset = options.offset;
   const limit = provider.capabilities.pageSize;
   try {
     for (let i = 0; i < pages; i++) {
       let page: Page<SaleRecord>;
       for (let attempt = 0; ; attempt++) {
-        await reserve(pool,provider.id,budget,run.id);
+        await reserve(pool, provider.id, budget, run.id);
         try {
-          page = await provider.fetchPage({market,offset,limit});
+          page = await provider.fetchPage({ market, offset, limit });
           break;
         } catch (error) {
           if (!(error instanceof FeedError && error.transient && attempt < retries)) throw error;
           await delay(500 * 2 ** attempt);
         }
       }
-      await savePage(pool,provider.id,market,run.id,page);
+      await savePage(pool, provider.id, market, run.id, page);
       if (page.nextOffset === null) break;
       offset = page.nextOffset;
     }
-    const result = await pool.query(`UPDATE ingestion_runs SET completed_at=now(),status='complete'
-      WHERE id=$1 RETURNING market_key,requests_attempted,records_received,records_inserted,records_updated,records_skipped`,[run.id]);
+    const result = await pool.query(
+      `UPDATE ingestion_runs SET completed_at=now(),status='complete'
+      WHERE id=$1 RETURNING market_key,requests_attempted,records_received,records_inserted,records_updated,records_skipped`,
+      [run.id],
+    );
     return result.rows[0];
   } catch (error) {
-    const summary = error instanceof BudgetExceeded || error instanceof FeedError ? error.message : "Ingestion failed";
-    await pool.query(`UPDATE ingestion_runs SET status='failed',completed_at=now(),
-      sanitized_error_summary=$2 WHERE id=$1`,[run.id,summary]);
+    const summary =
+      error instanceof BudgetExceeded || error instanceof FeedError ? error.message : "Ingestion failed";
+    await pool.query(
+      `UPDATE ingestion_runs SET status='failed',completed_at=now(),
+      sanitized_error_summary=$2 WHERE id=$1`,
+      [run.id, summary],
+    );
     throw error;
   }
 }

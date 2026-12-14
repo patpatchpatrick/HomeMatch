@@ -1,0 +1,97 @@
+import { readFileSync } from "node:fs";
+import type { McpServer } from "@modelcontextprotocol/server";
+import {
+  registerAppResource,
+  registerAppTool,
+  RESOURCE_MIME_TYPE,
+} from "@modelcontextprotocol/ext-apps/server";
+import { z } from "zod";
+import { criteria } from "../search/contracts.js";
+import type { SearchService } from "../search/service.js";
+
+const uri = "ui://homematch/search-v1.html";
+const script = readFileSync(new URL("../../dist/widget/search.js", import.meta.url), "utf8");
+export function renderWidget(local = false, fixtures = false) {
+  return `<!doctype html><html lang="en"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="icon" href="data:,"><title>HomeMatch · Search homes</title>
+    <body><main data-fixtures="${fixtures}" data-local="${local}"></main><script>${script.replace(/<\/script/gi, "<\\/script")}</script></body></html>`;
+}
+const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
+const text = (value: string) => [{ type: "text" as const, text: value }];
+async function safely<T>(action: () => Promise<T>) {
+  try {
+    return await action();
+  } catch {
+    return {
+      isError: true,
+      content: text(
+        "HomeMatch could not read the local index. Check the database connection and migrations.",
+      ),
+    };
+  }
+}
+export function registerSearch(server: McpServer, service: SearchService, fixtures = false) {
+  registerAppResource(server, "HomeMatch results", uri, {}, async () => ({
+    contents: [{ uri, mimeType: RESOURCE_MIME_TYPE, text: renderWidget(false, fixtures) }],
+  }));
+  registerAppTool(
+    server,
+    "search_homes",
+    {
+      title: "Search indexed homes",
+      description:
+        "Search a partial US sale snapshot by city/state pairs. Preserve unchanged criteria and reset offset for refinements. Numeric filters are inclusive hard limits in USD, square feet, or miles. Preferences are weighted minimum targets. Disclose proxies (e.g. an extra bedroom for an office) and do not assume a lot is a yard. Put unverifiable requirements and preferences in their respective unsupported arrays. No amenity, imagery or demographic filters. Mention missing markets, unknowns and snapshot age.",
+      annotations,
+      inputSchema: criteria,
+      outputSchema: z.looseObject({ status: z.string(), message: z.string() }),
+      _meta: { ui: { resourceUri: uri } },
+    },
+    async (input) =>
+      safely(async () => {
+        const result = await service.search(input);
+        return {
+          structuredContent: result,
+          content: text((fixtures ? "Synthetic examples only. " : "") + result.message),
+        };
+      }),
+  );
+  server.registerTool(
+    "get_coverage",
+    {
+      title: "Check HomeMatch coverage",
+      description: "Read indexed cities, partial coverage, counts, capabilities and import times.",
+      annotations,
+      inputSchema: z.strictObject({}),
+    },
+    async () =>
+      safely(async () => {
+        const result = await service.coverage();
+        return {
+          structuredContent: result,
+          content: text(
+            result.markets.map((m) => `${m.city}, ${m.state}: ${m.count} indexed homes`).join("; ") ||
+              "No cities indexed yet.",
+          ),
+        };
+      }),
+  );
+  server.registerTool(
+    "get_home_details",
+    {
+      title: "Read home details",
+      description: "Retrieve indexed sale facts from a returned property ID and optional listing ID.",
+      annotations,
+      inputSchema: z.strictObject({ propertyId: z.uuid(), listingId: z.uuid().optional() }),
+    },
+    async ({ propertyId, listingId }) =>
+      safely(async () => {
+        const home = await service.details(propertyId, listingId);
+        if (!home) return { isError: true, content: text("No indexed sale for these IDs.") };
+        return {
+          structuredContent: { home },
+          content: text(`${home.address}. Availability may have changed since import.`),
+        };
+      }),
+  );
+}

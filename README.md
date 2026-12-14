@@ -1,14 +1,45 @@
 # HomeMatch
 
-A ChatGPT plugin for finding US homes by requirements and preferences. The first milestone provides a local MCP server and an isolated PostgreSQL 17 / PostGIS 3.6 database. **No markets are indexed yet.** The only tool is a read-only connection check. It makes no provider calls and does not check database readiness.
+Search a partial index of US homes for sale through ChatGPT or a local browser. PostgreSQL and PostGIS filter and rank the entire eligible set before pagination. The MCP server and React widget read only local data. Each refinement can reuse the full preceding criteria without any provider calls.
 
-## Run locally
+## Try it locally
 
-Use Node 24, npm and Docker Compose. The diagnostic works without Docker or API keys.
+Use Node 24, npm and Docker Compose. No staging host or ChatGPT account is needed for browser testing.
 
 ```sh
 npm ci
+npm run preview
+```
+
+Open [the synthetic preview](http://127.0.0.1:3101). This starts a disposable test database with ten clearly labeled examples and a separate MCP server. Search both cities at $650,000 with three beds, then change the budget to $700,000. Expect the fixture count to increase from eight to ten. Try prioritizing an extra bedroom and open Property facts. Stop with Ctrl+C. These records never enter the development index.
+
+### Search the real index
+
+```sh
+docker compose up -d --wait db
+npm run db:migrate
+npm run coverage
 npm run dev
+```
+
+Open [the local app](http://127.0.0.1:3100). A new database is empty. Run the [manual import](docs/data-sources.md) in another terminal after checking your account. The preview form and MCP widget both call `search_homes`. Run `npm run db:stats` to check field completeness and reserved attempts. A partial market snapshot cannot establish current availability.
+
+```sh
+npm run ingest -- --market phoenix --dry-run
+npm run ingest -- --market scottsdale --dry-run
+```
+
+### MCP client
+
+The server exposes four read-only tools. Use `get_coverage` to check current cities and freshness, `search_homes` to search, `get_home_details` with returned IDs and `check_connection` to test transport. Try this search after importing data.
+
+```json
+{
+  "cities": [{"city":"Phoenix","state":"AZ"},{"city":"Scottsdale","state":"AZ"}],
+  "maxPrice": 650000,
+  "minBedrooms": 3,
+  "preferences": [{"field":"bedrooms","target":4,"importance":"high","proxyFor":"office space"}]
+}
 ```
 
 Check `curl http://127.0.0.1:3100/health` for liveness. For MCP Inspector, run `npx @modelcontextprotocol/inspector@latest`, select Streamable HTTP and connect through the Inspector proxy to `http://127.0.0.1:3100/mcp`. List tools and call `check_connection` with `{}`. It should return `connected: true`. The app listens on loopback and accepts only local Host and Origin headers. Restart dev after editing the widget to rebuild its bundle.
@@ -46,9 +77,10 @@ Defaults work without a file. For overrides, copy `.env.example` to `.env` only 
 | --- | --- |
 | PORT | Local MCP and liveness port, default 3100 |
 | POSTGRES_PASSWORD | Local development database password. Set before first startup. Changing the file alone does not update an existing volume. |
-| RENTCAST_API_KEY | Reserved for the future ingestion CLI. Leave empty for local tests. |
-| RENTCAST_REQUEST_BUDGET | Planned maximum of 30 attempts per configured budget period. Enforcement is pending. |
-| RENTCAST_LIVE_SEARCH_ENABLED | Reserved and false. No provider integration is active. |
+| RENTCAST_API_KEY | Used only by the ingestion CLI. Leave empty for local tests. |
+| RENTCAST_REQUEST_BUDGET | Persistent cap, 30 attempts by default. Lower after checking remaining account quota. |
+| RENTCAST_PERIOD_START | Fixed ledger window. Change only after confirming a new provider billing period. |
+| RENTCAST_LIVE_SEARCH_ENABLED | Reserved and false. No provider requests through MCP. |
 
 ## Verify in ChatGPT
 
@@ -63,8 +95,8 @@ tunnel-client run --profile homematch
 
 1. Open ChatGPT Plugins and select **+ → Add custom MCP server**. Enter HomeMatch and a short description.
 2. Under **Connection**, select **Tunnel**, select the matching tunnel and choose no authentication for this local diagnostic. Review the warning, then select **Create as a plugin**.
-3. Confirm only `check_connection` appears. Install the plugin and select it with `@` in a new chat.
-4. Ask “Check the HomeMatch connection.” Verify the rendered card says “Connected” and indicates search is unavailable. Record this separately from the automated client test.
+3. Confirm the four read-only tools appear. Install the plugin and select it with `@` in a new chat.
+4. Ask “Check the HomeMatch connection.” Verify the rendered card says “Connected” and then search for three bedrooms in Phoenix. Verify the displayed count against the local preview using the same budget. Record this separately from the automated client test.
 
 See [OpenAI connection instructions](https://developers.openai.com/plugins/deploy/connect-chatgpt) and the [MCP Apps quickstart](https://developers.openai.com/plugins/build/app-quickstart). Do not expose this development server directly to the public internet.
 

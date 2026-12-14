@@ -1,0 +1,84 @@
+import { marketKey } from "../domain/property.js";
+import { criteria, type Criteria, type Candidate, type PropertySearchBackend } from "./contracts.js";
+import { weights } from "./contracts.js";
+
+const label = {
+  bedrooms: "bedrooms",
+  bathrooms: "bathrooms",
+  yearBuilt: "year built",
+  lotSize: "lot sq ft",
+  squareFootage: "living sq ft",
+};
+function explain(home: Candidate, input: Criteria) {
+  let known = 0,
+    total = 0;
+  const evidence = input.preferences.map((pref) => {
+    const actual = home[pref.field];
+    const weight = weights[pref.importance];
+    total += weight;
+    if (actual !== null) known += weight;
+    const state = actual === null ? "unknown" : actual >= pref.target ? "met" : "unmet";
+    const proxy = pref.proxyFor ? ` (proxy for ${pref.proxyFor}, unverified)` : "";
+    return {
+      state,
+      explanation: `${label[pref.field]}: ${actual ?? "unknown"}, preferred ≥ ${pref.target}${proxy}`,
+    };
+  });
+  return { ...home, evidence, evidenceCoverage: total ? known / total : null };
+}
+export class SearchService {
+  constructor(private readonly backend: PropertySearchBackend) {}
+  async coverage() {
+    return {
+      markets: await this.backend.coverage(),
+      listingTypes: ["sale"],
+      partial: true,
+      imagery: false,
+      amenities: false,
+    };
+  }
+  details(propertyId: string, listingId?: string) {
+    return this.backend.details(propertyId, listingId);
+  }
+  async search(raw: unknown) {
+    const input = criteria.parse(raw);
+    const markets = await this.backend.coverage();
+    const keys = new Set(input.cities.map(marketKey));
+    const covered = markets.filter((m) => keys.has(marketKey(m)));
+    const uncovered = input.cities.filter((m) => !covered.some((c) => marketKey(m) === marketKey(c)));
+    const common = {
+      criteria: input,
+      covered,
+      uncovered,
+      partial: true,
+      homes: [] as ReturnType<typeof explain>[],
+    };
+    if (input.unsupportedRequirements.length || input.listingType !== "sale") {
+      return {
+        ...common,
+        status: "unverifiable",
+        total: null,
+        message:
+          "Cannot verify these requirements: " +
+          [
+            ...input.unsupportedRequirements,
+            ...(input.listingType === "rental" ? ["rental listings"] : []),
+          ].join(", "),
+      };
+    }
+    if (!covered.length)
+      return {
+        ...common,
+        status: "uncovered",
+        total: null,
+        message: "No indexed sales coverage for the requested cities.",
+      };
+    const result = await this.backend.findCandidates({ ...input, cities: covered });
+    const homes = result.homes.map((h) => explain(h, input));
+    const message = result.total
+      ? `${result.total} matches in the partial index. Availability may have changed.`
+      : "No verified matches in this partial index. Missing values cannot satisfy requirements.";
+    return { ...common, status: result.total ? "matches" : "empty", total: result.total, homes, message };
+  }
+}
+export type Results = Awaited<ReturnType<SearchService["search"]>>;

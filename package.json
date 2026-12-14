@@ -15,10 +15,14 @@
     "test:db": "vitest run tests/integration/database.test.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",
-    "widget": "esbuild widget/src/status.ts --bundle --minify --outfile=dist/widget.js",
+    "widget": "esbuild widget/src/status.ts widget/src/search.tsx --bundle --minify --loader:.css=text --outdir=dist/widget",
     "predev": "npm run widget",
     "pretest": "npm run widget",
-    "ingest": "tsx src/ingestion/cli.ts"
+    "ingest": "tsx src/ingestion/cli.ts",
+    "pretest:db": "npm run widget",
+    "coverage": "tsx src/db/stats.ts",
+    "db:stats": "tsx src/db/stats.ts",
+    "preview": "docker compose --profile test up -d --wait test-db && npm run widget && tsx tests/preview.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/client": "^2.5.0",
@@ -29,11 +33,15 @@
     "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4",
     "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
     "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "drizzle-kit": "^0.31.11",
     "esbuild": "^0.28.2",
     "tsx": "^4.23.16",

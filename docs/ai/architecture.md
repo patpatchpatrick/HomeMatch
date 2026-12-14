@@ -25,3 +25,9 @@ MCP handlers validate and translate. Each HTTP request is stateless. Components 
 Add a SaleProvider in src/providers that validates its feed and returns normalized pages. Pass it to ingest from the CLI. Each fetchPage performs one request. Put pagination and retry policy in the orchestrator so the database reserves every attempt. Identity is scoped by provider. A second feed may describe the same physical home until an explicit identity rule exists.
 
 Use ImageryProvider for bounded lookups by property ID and coordinates. Persist results in property_images and label nearby street captures as previews. Use AmenityProvider for market-wide category pages and upsert amenities by provider and external ID. Track category coverage before enabling proximity filters. Both are future offline jobs with their own budgets. Search must never perform enrichment requests.
+
+## Query path
+
+The process creates one database pool and injects a SearchService with a PostgresSearchBackend. The backend accepts validated criteria, filters exact city/state pairs, applies inclusive numeric comparisons and uses ST_DWithin for a radius. Each requested preference earns its full weight when its threshold is met. Low, medium and high contribute 1, 2 and 3. Unknowns earn zero and reduce evidence coverage. Sorting uses stable IDs after the selected primary sort. Only the requested page reaches Node.
+
+The React results bundle uses the MCP Apps bridge in ChatGPT. The loopback browser preview adds a simple form and uses the SDK client over the same HTTP endpoint. Both displays share one results component. The separate fixture server uses tests/database.ts and a generated database on port 55433.

@@ -1,0 +1,158 @@
+:root {
+  color-scheme: light dark;
+  --ink: #182f29;
+  --paper: #fafaf7;
+  --card: white;
+  --line: #dce4de;
+  --muted: #52675e;
+  --soft: #e4eee7;
+  --accent: #174f3d;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #ebf3ee;
+    --paper: #15201d;
+    --card: #1b2d26;
+    --line: #394a42;
+    --muted: #b3c6bd;
+    --soft: #263c34;
+    --accent: #225f49;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  font: 15px/1.5 system-ui;
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+}
+main {
+  max-width: 1080px;
+  margin: auto;
+  padding: clamp(12px, 3vw, 32px);
+}
+header,
+nav,
+.chips {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+header {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+header strong,
+h2 {
+  font:
+    600 28px/1.2 Georgia,
+    serif;
+  letter-spacing: -0.9px;
+}
+small,
+label,
+.reason {
+  font-size: 13px;
+  color: var(--muted);
+}
+label {
+  display: grid;
+  gap: 6px;
+  font-weight: 500;
+}
+form,
+.grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+}
+form {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  align-items: end;
+}
+input,
+select,
+button {
+  font: inherit;
+  font-size: 14px;
+  background: var(--card);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  min-width: 0;
+  padding: 0 10px;
+  height: 42px;
+}
+button {
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0 14px;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+article,
+form {
+  padding: 18px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 16px;
+}
+h2 {
+  margin: 24px 0 6px;
+}
+h3 {
+  font-size: 24px;
+  letter-spacing: -0.7px;
+  margin: 6px 0 0;
+}
+p {
+  margin: 10px 0 16px;
+}
+article > small,
+.reason b {
+  text-transform: capitalize;
+}
+.chips {
+  margin-bottom: 16px;
+}
+.chips span {
+  font-size: 13px;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: var(--soft);
+}
+summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+}
+details {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: 14px;
+}
+nav {
+  justify-content: center;
+  margin: 18px 0;
+}
+section > small {
+  display: block;
+  text-align: center;
+}
+@media (max-width: 480px) {
+  form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 12px;
+    gap: 10px;
+  }
+  button {
+    padding: 0 8px;
+  }
+}

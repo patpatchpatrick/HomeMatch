@@ -1,42 +1,23 @@
 import { randomUUID } from "node:crypto";
-import pg from "pg";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { applyMigrations } from "../../src/db/client.js";
-
 import { ingest } from "../../src/ingestion/ingest.js";
 import { reserve, BudgetExceeded } from "../../src/ingestion/budget.js";
-import type { SaleProvider } from "../../src/providers/contracts.js";
+import { FeedError, type SaleProvider } from "../../src/providers/contracts.js";
 import { normalizePage } from "../../src/providers/rentcast.js";
+import { isolatedDatabase } from "../database.js";
+import { PostgresSearchBackend } from "../../src/search/postgres.js";
+import { SearchService } from "../../src/search/service.js";
+import { once } from "node:events";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { createHttpServer } from "../../src/mcp/http.js";
 
-// Never read application credentials or DATABASE_URL in the integration suite.
-const settings = {
-  host: "127.0.0.1", port: 55433, user: "homematch_test",
-  password: "homematch_test_local", connectionTimeoutMillis: 4000,
-};
-const database = "homematch_test_" + randomUUID().replaceAll("-", "");
-const admin = new pg.Client({ ...settings, database: "homematch_test" });
-const db = new pg.Client({ ...settings, database });
-const pool = new pg.Pool({ ...settings, database });
-let created = false;
-
+const { db, pool, init, close } = isolatedDatabase();
 beforeAll(async () => {
-  await admin.connect();
-  await admin.query(`CREATE DATABASE ${database} TEMPLATE template0`);
-  created = true;
-  await db.connect();
+  await init();
   await applyMigrations(db);
-  await applyMigrations(db);
-}, 30_000);
-
-afterAll(async () => {
-  try {
-    await pool.end();
-    await db.end();
-    if (created) await admin.query(`DROP DATABASE ${database}`);
-  } finally {
-    await admin.end();
-  }
-});
+}, 30000);
+afterAll(close);
 
 test("migrations run twice on an empty database and install both GiST indexes", async () => {
   const migrations = await db.query("SELECT id FROM drizzle.__drizzle_migrations");
@@ -45,7 +26,7 @@ test("migrations run twice on an empty database and install both GiST indexes", 
     SELECT indexname FROM pg_indexes WHERE schemaname = 'public'
     AND tablename IN ('properties', 'amenities') AND indexdef LIKE '%USING gist%'
     ORDER BY indexname`);
-  expect(indexes.rows.map(row => row.indexname)).toEqual(["amenities_point", "properties_point"]);
+  expect(indexes.rows.map((row) => row.indexname)).toEqual(["amenities_point", "properties_point"]);
 });
 
 async function insertFixture() {
@@ -62,75 +43,247 @@ test("keeps unknowns null and recomputes geography when coordinates change", asy
   expect(property).toMatchObject({ bedrooms: null, bathrooms: null, features: null });
   await db.query(`INSERT INTO amenities (provider, external_id, category, latitude, longitude, last_synced_at)
                   VALUES ('fixture', '1', 'park', 33.451, -112.07, now())`);
-  const distance = async () => (await db.query(`
+  const distance = async () =>
+    (
+      await db.query(
+        `
     SELECT ST_DWithin(p.point, a.point, 120) AS nearby
-    FROM properties p CROSS JOIN amenities a WHERE p.id = $1`, [property.id])).rows[0].nearby;
+    FROM properties p CROSS JOIN amenities a WHERE p.id = $1`,
+        [property.id],
+      )
+    ).rows[0].nearby;
   expect(await distance()).toBe(true);
   await db.query("UPDATE properties SET latitude = 33.46 WHERE id = $1", [property.id]);
   expect(await distance()).toBe(false);
-  await expect(db.query("UPDATE properties SET latitude = 91 WHERE id = $1", [property.id]))
-    .rejects.toMatchObject({ code: "23514" });
+  await expect(
+    db.query("UPDATE properties SET latitude = 91 WHERE id = $1", [property.id]),
+  ).rejects.toMatchObject({ code: "23514" });
 });
 
 test("a provider identity can map to only one home", async () => {
   const first = await insertFixture();
   const second = await insertFixture();
-  const insert = (id: string) => db.query(`INSERT INTO property_sources (property_id, provider, external_id)
-    VALUES ($1, 'fixture', 'external-1')`, [id]);
+  const insert = (id: string) =>
+    db.query(
+      `INSERT INTO property_sources (property_id, provider, external_id)
+    VALUES ($1, 'fixture', 'external-1')`,
+      [id],
+    );
   await insert(first.id);
   await expect(insert(second.id)).rejects.toMatchObject({ code: "23505" });
 });
 
 test("sale prices and monthly rents cannot share a price period", async () => {
   const property = await insertFixture();
-  const insert = (type: string, period: string | null) => db.query(`
+  const insert = (type: string, period: string | null) =>
+    db.query(
+      `
     INSERT INTO listings (property_id, provider, external_listing_id, listing_type, status, price, price_period)
-    VALUES ($1, 'fixture', $2, $3, 'fixture', 1000, $4)`, [property.id, randomUUID(), type, period]);
+    VALUES ($1, 'fixture', $2, $3, 'fixture', 1000, $4)`,
+      [property.id, randomUUID(), type, period],
+    );
   await insert("sale", null);
   await insert("rental", "month");
   await expect(insert("sale", "month")).rejects.toMatchObject({ constraint: "listing_period" });
   await expect(insert("rental", null)).rejects.toMatchObject({ constraint: "listing_period" });
 });
 
-const market = {city:"Scottsdale",state:"AZ"};
-const budget = {limit:2,periodStart:new Date("2026-01-01")};
+const market = { city: "Scottsdale", state: "AZ" };
+const budget = { limit: 2, periodStart: new Date("2026-01-01") };
 const fixture = {
-  id:"home-a",formattedAddress:"A, Scottsdale",addressLine1:"A",zipCode:"85251",
-  ...market,latitude:33.49,longitude:-111.92,propertyType:"Single Family",status:"Active",
-  bedrooms:3,bathrooms:2,lotSize:7000,price:600000,yearBuilt:1990,
+  id: "home-a",
+  formattedAddress: "A, Scottsdale",
+  addressLine1: "A",
+  zipCode: "85251",
+  ...market,
+  latitude: 33.49,
+  longitude: -111.92,
+  propertyType: "Single Family",
+  status: "Active",
+  bedrooms: 3,
+  bathrooms: 2,
+  lotSize: 7000,
+  price: 600000,
+  yearBuilt: 1990,
 };
 const rows = [
   fixture,
-  {...fixture,id:"home-b",formattedAddress:"B, Scottsdale",bedrooms:4,price:630000,yearBuilt:2020,lotSize:5000},
-  {...fixture,id:"home-c",formattedAddress:"C, Scottsdale",bedrooms:4,price:690000,lotSize:10000},
-  {...fixture,id:"home-d",formattedAddress:"D, Scottsdale",bedrooms:null,price:400000,lotSize:null},
+  {
+    ...fixture,
+    id: "home-b",
+    formattedAddress: "B, Scottsdale",
+    bedrooms: 4,
+    price: 630000,
+    yearBuilt: 2020,
+    lotSize: 5000,
+  },
+  { ...fixture, id: "home-c", formattedAddress: "C, Scottsdale", bedrooms: 4, price: 690000, lotSize: 10000 },
+  {
+    ...fixture,
+    id: "home-d",
+    formattedAddress: "D, Scottsdale",
+    bedrooms: null,
+    price: 400000,
+    lotSize: null,
+  },
 ];
 
-test("two paged refreshes update canonical identities and reserve before every request", async () => {
-  let calls = 0;
-  const provider: SaleProvider = {
-    id:"test-sales",capabilities:{activeSales:true,pageSize:3},
-    async fetchPage(request) {
-      calls++;
-      const usage = await db.query("SELECT requests_attempted FROM provider_api_usage WHERE provider='test-sales'");
-      expect(usage.rows[0].requests_attempted).toBe(calls);
-      return normalizePage(rows.slice(request.offset,request.offset+request.limit),request);
-    },
-  };
-  const options = {market,budget:{...budget,limit:4},pages:2,retries:0,offset:0};
-  expect(await ingest(pool,provider,options)).toMatchObject({records_inserted:4,requests_attempted:2});
+let calls = 0;
+const options = { market, budget: { ...budget, limit: 4 }, pages: 2, retries: 0, offset: 0 };
+
+const provider: SaleProvider = {
+  id: "test-sales",
+  capabilities: { activeSales: true, pageSize: 3 },
+  async fetchPage(request) {
+    calls++;
+    const usage = await db.query(
+      "SELECT requests_attempted FROM provider_api_usage WHERE provider='test-sales'",
+    );
+    expect(usage.rows[0].requests_attempted).toBe(calls);
+    return normalizePage(rows.slice(request.offset, request.offset + request.limit), request);
+  },
+};
+beforeAll(async () => {
+  expect(await ingest(pool, provider, options)).toMatchObject({ records_inserted: 4, requests_attempted: 2 });
   fixture.price = 605000;
-  expect(await ingest(pool,provider,options)).toMatchObject({records_updated:4,records_inserted:0});
-  await expect(ingest(pool,provider,options)).rejects.toBeInstanceOf(BudgetExceeded);
+  expect(await ingest(pool, provider, options)).toMatchObject({ records_updated: 4, records_inserted: 0 });
+});
+test("two paged refreshes update canonical identities and reserve before every request", async () => {
+  await expect(ingest(pool, provider, options)).rejects.toBeInstanceOf(BudgetExceeded);
   expect(calls).toBe(4);
-  const result = await db.query("SELECT price::integer FROM listings WHERE provider='test-sales' ORDER BY external_listing_id");
-  expect(result.rows).toEqual([{price:605000},{price:630000},{price:690000},{price:400000}]);
+  const result = await db.query(
+    "SELECT price::integer FROM listings WHERE provider='test-sales' ORDER BY external_listing_id",
+  );
+  expect(result.rows).toEqual([{ price: 605000 }, { price: 630000 }, { price: 690000 }, { price: 400000 }]);
 });
 
 test("concurrent processes cannot overspend the last two attempts", async () => {
   const run = await db.query(`INSERT INTO ingestion_runs (market_key,provider,status)
     VALUES ('scottsdale-az','race','running') RETURNING id`);
-  const results = await Promise.allSettled(Array.from({length:10},()=>reserve(pool,"race",budget,run.rows[0].id)));
-  expect(results.filter(r=>r.status==="fulfilled")).toHaveLength(2);
-  expect(results.filter(r=>r.status==="rejected" && r.reason instanceof BudgetExceeded)).toHaveLength(8);
+  const results = await Promise.allSettled(
+    Array.from({ length: 10 }, () => reserve(pool, "race", budget, run.rows[0].id)),
+  );
+  expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(2);
+  expect(results.filter((r) => r.status === "rejected" && r.reason instanceof BudgetExceeded)).toHaveLength(
+    8,
+  );
+});
+
+test("failed transient attempts and retries both consume the cap", async () => {
+  let attempts = 0;
+  const failing: SaleProvider = {
+    ...provider,
+    id: "failing",
+    async fetchPage() {
+      attempts++;
+      throw new FeedError("Provider HTTP 503", true);
+    },
+  };
+  await expect(ingest(pool, failing, { ...options, budget, retries: 1 })).rejects.toThrow("503");
+  await expect(ingest(pool, failing, { ...options, budget })).rejects.toBeInstanceOf(BudgetExceeded);
+  expect(attempts).toBe(2);
+  const runs = await db.query(
+    "SELECT status,requests_attempted FROM ingestion_runs WHERE provider='failing' ORDER BY requests_attempted DESC",
+  );
+  expect(runs.rows).toEqual([
+    { status: "failed", requests_attempted: 2 },
+    { status: "failed", requests_attempted: 0 },
+  ]);
+});
+
+const service = new SearchService(new PostgresSearchBackend(pool));
+const criteria = { cities: [market], minBedrooms: 3, maxPrice: 650000 };
+const yard = { field: "lotSize", target: 7000, importance: "high" };
+const office = { field: "bedrooms", target: 4, importance: "low", proxyFor: "office space" };
+
+test("hard filters exclude unknown bedrooms, wrong locations and over-budget listings", async () => {
+  const result = await service.search(criteria);
+  expect(result.total).toBe(2);
+  expect(result.homes.every((h) => h.bedrooms! >= 3 && h.price! <= 650000 && h.city === market.city)).toBe(
+    true,
+  );
+  expect((await service.search({ ...criteria, maxPrice: 700000 })).total).toBe(3);
+  expect((await service.search({ ...criteria, minYearBuilt: 2015 })).total).toBe(1);
+  expect((await service.search({ ...criteria, maxMonthlyHoa: 0 })).total).toBe(0);
+  expect((await service.search({ ...criteria, minPrice: 700000 })).status).toBe("empty");
+  expect((await service.search({ ...criteria, listingType: "rental" })).status).toBe("unverifiable");
+  expect((await service.search({ ...criteria, unsupportedRequirements: ["pool"] })).homes).toHaveLength(0);
+  expect((await service.search({ cities: [{ city: "Austin", state: "TX" }] })).status).toBe("uncovered");
+  await expect(service.search({ ...criteria, customSql: "invalid" })).rejects.toThrow();
+});
+
+test("rank before limiting, preserve ties, disclose proxies and unknown evidence", async () => {
+  const input = { ...criteria, preferences: [yard, office], limit: 1 };
+  const first = await service.search(input);
+  expect(first.homes[0]).toMatchObject({ price: 605000, score: 0.75, evidenceCoverage: 1 });
+  expect(first.homes[0]!.evidence[1]!.explanation).toContain("proxy");
+  const next = await service.search({ ...input, offset: 1 });
+  expect(next.homes[0]?.price).toBe(630000);
+  const swapped = await service.search({
+    ...criteria,
+    preferences: [
+      { ...yard, importance: "low" },
+      { ...office, importance: "high" },
+    ],
+  });
+  expect(swapped.homes[0]?.price).toBe(630000);
+  const unknown = await service.search({ cities: [market], preferences: [yard], maxPrice: 500000 });
+  expect(unknown.homes[0]).toMatchObject({ evidenceCoverage: 0, score: 0 });
+  expect((await service.search(criteria)).homes).toEqual((await service.search(criteria)).homes);
+  expect((await service.search({ ...input, offset: 10 })).total).toBe(2);
+  const home = first.homes[0]!;
+  expect((await service.details(home.propertyId, home.listingId))?.price).toBe(home.price);
+});
+
+test("PostGIS radius is measured in miles", async () => {
+  const radius = { latitude: 33.5, longitude: -111.92, miles: 1 };
+  expect((await service.search({ ...criteria, radius })).total).toBe(2);
+  expect((await service.search({ ...criteria, radius: { ...radius, miles: 0.5 } })).total).toBe(0);
+});
+
+test("SDK client searches the isolated database, refines and reads a listing", async () => {
+  const server = createHttpServer(service);
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const addr = server.address();
+  if (!addr || typeof addr === "string") throw new Error("No listener");
+  const client = new Client({ name: "integration", version: "1" });
+  try {
+    await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${addr.port}/mcp`)));
+    const tools = await client.listTools();
+    expect(tools.tools.map((t) => t.name)).toEqual([
+      "check_connection",
+      "search_homes",
+      "get_coverage",
+      "get_home_details",
+    ]);
+    expect(tools.tools.every((t) => t.annotations?.readOnlyHint)).toBe(true);
+    const coverage = await client.callTool({ name: "get_coverage", arguments: {} });
+    expect(coverage.structuredContent).toMatchObject({
+      partial: true,
+      markets: [{ city: "Scottsdale", count: 4 }],
+    });
+    const search = await client.callTool({ name: "search_homes", arguments: criteria });
+    expect(search.structuredContent).toMatchObject({ total: 2 });
+    const result = search.structuredContent as Awaited<ReturnType<typeof service.search>>;
+    const next = await client.callTool({
+      name: "search_homes",
+      arguments: { ...result.criteria, maxPrice: 700000 },
+    });
+    expect(next.structuredContent).toMatchObject({ total: 3 });
+    const home = result.homes[0]!;
+    const detail = await client.callTool({
+      name: "get_home_details",
+      arguments: { propertyId: home.propertyId },
+    });
+    expect(detail.structuredContent).toMatchObject({
+      home: { address: home.address, listingId: home.listingId },
+    });
+    const resource = await client.readResource({ uri: "ui://homematch/search-v1.html" });
+    expect(resource.contents[0]).toMatchObject({ text: expect.stringContaining('data-local="false"') });
+  } finally {
+    await client.close();
+    server.close();
+    await once(server, "close");
+  }
 });
