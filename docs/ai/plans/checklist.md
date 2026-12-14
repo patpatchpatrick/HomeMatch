@@ -6,7 +6,8 @@ Check a gate only after observing the outcome. Record the command or manual scen
 - [ ] 0 — ChatGPT renders a tool result through the host bridge
 - [x] 1 — npm run db:migrate and npm run test:db verified fresh and repeat migrations, both GiST indexes, radius behavior, nulls, source identity and listing periods.
 - [x] 2 — Phoenix and Scottsdale CLI dry runs. Fixture tests verify paged upserts, failed attempts, retries and concurrent reservations.
-- [ ] 2 — Confirm dashboard allowance, run one real page per city and measure retained data
+- [x] 2 — On 2026-12-14, verified the Developer plan and imported one RentCast sale page per city. `npm run db:stats` confirmed 485 homes in Phoenix and 469 in Scottsdale. These local snapshots cover only part of each market.
+- [x] 3 — Local Chrome verified 265 homes with 3+ bedrooms at up to $650,000 across both cities (234 Phoenix, 31 Scottsdale). Raising only the budget to $700,000 returned 290 on the same snapshot.
 - [x] 3 — npm run test:db verified numeric filters, preference weights, proxy explanations, partial evidence and pagination on fixtures
 - [x] 4 — MCP SDK client verified search, details, coverage and a structured budget refinement
 - [ ] 4 — Verify natural-language refinement in ChatGPT
