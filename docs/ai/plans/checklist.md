@@ -2,7 +2,7 @@
 
 Check a gate only after observing the outcome. Record the command or manual scenario next to it.
 
-- [ ] 0 — HTTP health, MCP discovery, invocation and UI resource read
+- [x] 0 — npm test verified HTTP health, MCP discovery, invocation and UI resource read. Local Chrome rendered the connected state with a simulated bridge. The built process exited cleanly on SIGTERM.
 - [ ] 0 — ChatGPT renders a tool result through the host bridge
 - [ ] 1 — Fresh PostGIS migrations, repeat application and database invariants
 - [ ] 2 — Approved real ingestion, persisted request cap, idempotent refresh and coverage
