@@ -1,0 +1,11 @@
+# Ingestion
+
+RentCast's [API license](https://www.rentcast.io/terms-api) covers storage and display subject to its restrictions. Keep the local index private and add extraction controls before public access. Verify [billing](https://developers.rentcast.io/reference/billing-and-pricing) and remaining requests in the [dashboard](https://app.rentcast.io/app/api). Additional successful requests can incur charges.
+
+Use the [sale endpoint](https://developers.rentcast.io/reference/sale-listings) with Active status. Filter to the requested city and state and a residential type. Skip land and commercial apartment buildings. Treat an ID as the provider's home identifier and its current sale slot. The provider's listingType is a sale subtype. Preserve source lastSeenDate separately from the import timestamp. Do not treat a missing HOA as zero.
+
+Run `npm run ingest -- --market phoenix --dry-run` to inspect requests. The default is a dry run even without the flag. After confirming quota, use `npm run ingest -- --market phoenix --live` for one page. Substitute scottsdale for the second market. Pages default to one, capped at ten. Use `--offset 500` to resume on the next page. Retries default to zero and are bounded at two for transient failures.
+
+Set RENTCAST_REQUEST_BUDGET to the lesser of 30 and the included quota allocated to this index. All processes sharing this database reserve attempts atomically. The fixed RENTCAST_PERIOD_START defaults to 2000-01-01 as a single non-resetting window. Change only after confirming a new billing cycle. External usage, separate deployments and deleted volumes are outside the counter. Never reset it to bypass the budget.
+
+A page commits atomically. Later pages may fail independently. Inspect ingestion_runs before resuming. Reimports update by provider ID and never deactivate missing records. Future workers should overlap refresh windows, back off on transient failures, validate actual status before deactivation and share the same usage ledger.
