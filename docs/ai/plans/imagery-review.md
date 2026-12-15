@@ -35,6 +35,21 @@ The search widget now offers three click-to-load Google panoramas and external m
 
 ## Listing photography
 
+### Scottsdale comparison · December 14, 2026
+
+Compared three homes that already had RentCast property records, two with nearby panoramas. A one-off check parsed public page text from web research in memory. All six address matches agreed with the local bedroom, bathroom and living area values. Each pair cited the same ARMLS listing number. No portal data or images were imported.
+
+| Measure | Observation |
+| --- | --- |
+| Listing photo counts | Zero locally. The pages advertised 20–24 per home. One pair differed by four photos. Counts do not establish quality, uniqueness or reuse rights. |
+| Pool evidence | The index had one reported pool and two unknowns. The listings distinguished two private pools and one community amenity. |
+| Parking | One listing reported a one-car garage where the property record described a two-space carport. Preserve both claims with dates and flag the conflict before treating a garage as confirmed. |
+| Price freshness | Two Redfin snapshots predated price changes reflected on Zillow and in the index. The differences were $10,000 and $75,000. These snapshots cannot establish current prices or general provider accuracy. |
+
+For the next licensed feed test, match the home and listing first. Compare source update times for the same field and separate listing claims from public records. A pool requirement should distinguish private use from community access. Count only images with verified rights and association to the listing.
+
+### Source permissions
+
 - [Zillow terms](https://www.zillow.com/corporate/terms-of-use/) restrict automated collection and displaying listing images through another service.
 - [Redfin terms, sections 2.3.4–2.3.5](https://www.redfin.com/about/terms-of-use) restrict reproduction and automated collection without authorization.
 - [Realtor.com terms](https://www.realtor.com/terms-of-service/) require permission to scrape or reuse content.
