@@ -1,0 +1,30 @@
+{
+  "name": "homematch-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/server.mjs",
+    "typecheck": "node scripts/prepare.mjs && tsc --noEmit",
+    "test": "node --experimental-strip-types --test scripts/check-timeline.mjs",
+    "rehearse": "node scripts/rehearse.mjs",
+    "export": "node scripts/prepare.mjs && remotion render src/render.tsx HomeMatch out/HomeMatch.mp4 --codec=h264 --pixel-format=yuv420p --concurrency=2",
+    "still": "node scripts/prepare.mjs && remotion still src/render.tsx HomeMatch out/still.png"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.2.8",
+    "@remotion/player": "4.0.485",
+    "lucide-react": "0.577.0",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "remotion": "4.0.485"
+  },
+  "devDependencies": {
+    "@remotion/cli": "4.0.485",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "esbuild": "0.25.12",
+    "playwright-core": "1.59.1",
+    "typescript": "5.9.3"
+  }
+}

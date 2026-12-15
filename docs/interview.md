@@ -46,6 +46,8 @@
 
 31. **Tested the icon separately from the widget.** The embedded PNG still showed a broken image in the ChatGPT composer. I hosted it on the staging domain and verified the public image and the icon URL on every tool. ChatGPT’s mention still needs a signed-in check.
 
+32. **Followed one search from prompt to ranking.** I captured the real widget against the Tempe index and built a [local walkthrough](../studio/README.md). Adding a fourth bedroom as an office preference changed the order. The first and third homes both scored 100, yet the cheaper one saved $35,100 and gave up 279 sq ft. That trade-off is why I built comparison.
+
 **Demo to remember.** Across Phoenix, Scottsdale and Tempe, 966 homes had at least three bedrooms and cost up to $650k. Requiring a mapped park within half a mile left 658 matches. Raising the budget to $700k kept that requirement and brought back 72 more options. These are straight-line distances to mapped park areas in a partial snapshot.
 
 The first Austin search and photos rendered in ChatGPT. The revised controls and follow-ups after edits still need a signed-in check.

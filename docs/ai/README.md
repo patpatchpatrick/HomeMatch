@@ -11,6 +11,7 @@ For the short delivery narrative, see [How I built HomeMatch](../interview.md).
 | Modules, storage or transport | [Architecture](architecture.md) and [decisions](../decisions.md) |
 | Providers, credentials or hosting | [Data and security](privacy_security.md) |
 | Verification and release gates | [Testing](testing.md) |
+| Presentation, rehearsal and OBS recording | [Content Studio](../../studio/README.md) |
 | Scope or next steps | [Plan](plans/implementation.md) and [evidence checklist](plans/checklist.md) |
 
 When a milestone closes, promote its lasting rules into the guides. Trim completed tasks from the plan and retain the evidence in the checklist.

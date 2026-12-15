@@ -4,6 +4,8 @@ Search a partial index of US homes for sale through ChatGPT or a local browser. 
 
 Start with [the ChatGPT request and response walkthrough](docs/chatgpt-flow.md). See [How I built HomeMatch](docs/interview.md) for the short interview walkthrough. Use the [reviewer setup and rehearsal checklist](docs/interview-demo.md) before sharing the demo.
 
+The optional [Content Studio](studio/README.md) walks through a Tempe search, the architecture and the ranking code. It runs locally with captured widget results, presenter notes and a separate OBS view.
+
 ## Try it locally
 
 Use Node 24, npm and Docker Compose. No staging host or ChatGPT account is needed for browser testing.

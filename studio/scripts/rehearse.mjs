@@ -1,0 +1,104 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { chromium } from "playwright-core";
+import { cues, scenes } from "../src/timeline.ts";
+
+// Independent server so rehearsals never advance an active recording.
+const port = 3211;
+const url = "http://127.0.0.1:" + port;
+const server = spawn(process.execPath, ["scripts/server.mjs"], {
+  env: { ...process.env, STUDIO_PORT: String(port) },
+  stdio: ["ignore", "pipe", "inherit"],
+});
+let browser;
+try {
+  await Promise.race([
+    once(server.stdout, "data"),
+    once(server, "exit").then(() => {
+      throw Error("Test server exited");
+    }),
+  ]);
+  browser = await chromium.launch({ channel: "chrome" });
+  const control = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const output = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  const errors = [];
+  for (const page of [control, output]) {
+    page.setDefaultTimeout(5000);
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.route("**/*", (route) =>
+      route
+        .request()
+        .url()
+        .startsWith(url + "/")
+        ? route.continue()
+        : route.abort(),
+    );
+  }
+  await Promise.all([control.goto(url), output.goto(url + "/output")]);
+  const button = (name) => control.getByRole("button", { name, exact: true });
+  const wait = async (i) => {
+    const selector = `.canvas[data-index="${i}"][data-running=false] [data-frame="${cues[i].frame}"]`;
+    await Promise.all([control, output].map((page) => page.locator(selector).waitFor()));
+  };
+  await control.locator(".status").waitFor();
+  await wait(0);
+  assert.equal(await output.locator("button,aside,header,footer").count(), 0);
+  assert.deepEqual(await output.locator(".canvas").boundingBox(), { x: 0, y: 0, width: 1920, height: 1080 });
+  await button("Fullscreen").click();
+  await control.locator(".presenting").waitFor();
+  assert.equal(await control.locator("button:visible").count(), 0);
+  await control.keyboard.press("Space");
+  await control.keyboard.press("ArrowRight");
+  await wait(1);
+  await control.waitForTimeout(1100);
+  await wait(1);
+  await control.keyboard.press("ArrowLeft");
+  await wait(0);
+  await control.keyboard.press("Escape");
+  await control.locator("header").waitFor();
+  await button("Next scene").click();
+  await wait(scenes[1].first);
+  await button("Return from demo").click();
+  await wait(scenes[1].last);
+  await button("Reset scene").click();
+  await wait(scenes[1].first);
+  await button("Prev scene").click();
+  await wait(0);
+  await control.locator("nav button").nth(2).click();
+  await wait(scenes[2].first);
+  await button("Reset presentation").click();
+  await wait(0);
+  await button("Replay").click();
+  await control.locator(".canvas[data-running=true]").waitFor();
+  await wait(0);
+  await button("Advance").click();
+  await wait(1);
+  for (let i = 2; i < cues.length; i++) {
+    await control.keyboard.press(i % 2 ? "Space" : "ArrowRight");
+    await wait(i);
+    const overflow = await output.evaluate(() =>
+      [...document.querySelectorAll("[data-frame] div")]
+        .filter(
+          (el) => el.clientWidth && el.scrollWidth > el.clientWidth + 3 && el.style.overflow !== "hidden",
+        )
+        .map((el) => el.innerText.slice(0, 40)),
+    );
+    assert.deepEqual(overflow, [], "Layout overflow at " + i + " " + overflow.join(", "));
+    if (cues[i].step === 0) console.log("Scene", cues[i].title);
+  }
+  await control.keyboard.press("Space");
+  await wait(cues.length - 1);
+  assert.equal(await control.locator(".status").textContent(), "Complete");
+  await output.reload();
+  await wait(cues.length - 1);
+  await button("Back").click();
+  await wait(cues.length - 2);
+  await button("Reset presentation").click();
+  await wait(0);
+  assert.deepEqual(errors, []);
+  console.log("Both views settled on all", cues.length, "checkpoints.");
+} finally {
+  await browser?.close();
+  server.kill();
+}
