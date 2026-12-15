@@ -30,8 +30,8 @@ See [searchable fields and market coverage](search-fields.md) for the exact filt
 ChatGPT writes the surrounding reply and may add its own map, follow-up questions or links. HomeMatch supplies a [widget description](https://developers.openai.com/plugins/reference) and asks for a brief summary that distinguishes the visible page from all eligible homes. These hints cannot enforce the host's wording or change how its own links behave.
 
 - **View property details** expands facts already in the card. The host can resize the widget without starting another conversation turn.
-- **Narrow search** can change price, beds, baths, size, home type, sort and priorities such as a pool or grocery distance. The draft stays local until **Apply changes**. One read-only search updates the cards. ChatGPT can pick up the new criteria and visible IDs on hosts that accept model context updates.
-- The form uses the applied rules, including older named filters. It preserves location constraints, dataset, review rules, proxies and unsupported requests. Complex ranges stay available through conversation.
+- **Narrow search** opens the same [rule editor](../widget/src/rule-editor.tsx) as the preview. **Add filter** offers unused fields. A new filter starts as a preference. Change its priority to **Must have** to exclude homes without a confirmed match. The × removes one row. **Cancel** and **Close filters** discard the draft.
+- **Apply changes** runs one read-only search from page one and sends the revised criteria and visible IDs to hosts accepting model context updates. It preserves the city, ZIP, radius, dataset, unsupported requests and untouched rules. ChatGPT can supply two bounds or targets for the same field. The editor keeps both rows and lets the buyer edit them independently.
 
 ## How we show preferences we can’t verify
 

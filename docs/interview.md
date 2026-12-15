@@ -30,6 +30,8 @@
 
 23. **Tested street imagery through a browser tunnel.** I gave the viewer its own signed HTTPS route so it could load outside my laptop. Google found nearby outdoor panoramas for six Scottsdale homes, 19–181 meters away. I used the camera position to aim toward each home and labeled the distance. Then I tried larger lots and found a home with no panorama within 250 meters. I verified in Chrome that the widget showed a satellite map for that home and removed the redundant retry buttons. These tests used a simulated host.
 
+24. **Let buyers refine without retyping.** The first ChatGPT panel let buyers adjust existing preferences but offered only a few new filters. I shared the preview editor with the widget and kept it collapsed while browsing. A new preference can change the order without hiding homes. Buyers can make it mandatory, remove it or cancel the draft. I verified that applying several edits takes one search and gives the host updated context.
+
 **Demo to remember.** Across both cities, 265 homes had at least three bedrooms and cost up to $650k. Preferring a park within half a mile changed the order. Requiring it left 165 matches. Raising the budget to $700k kept that requirement and brought back 18 more options. These are straight-line distances to mapped park areas in a partial snapshot.
 
 The first Austin search and photos rendered in ChatGPT. The revised controls and follow-ups after edits still need a signed-in check.

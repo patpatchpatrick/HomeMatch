@@ -1,6 +1,6 @@
 # What HomeMatch can search
 
-The [field registry](../src/search/fields.ts) defines the 19 fields, their units, valid comparisons and value types. The [local form](../widget/src/local-filters.tsx) and [MCP contract](../src/search/contracts.ts) use it together. A buyer can require three bedrooms and prefer four. The same bedroom count supports both decisions.
+The [field registry](../src/search/fields.ts) defines the 19 fields, their units, valid comparisons and value types. The [shared filter editor](../widget/src/rule-editor.tsx) and [MCP contract](../src/search/contracts.ts) use it together. A buyer can require three bedrooms and prefer four. The same bedroom count supports both decisions.
 
 The tables below describe the local December 14, 2026 import, checked December 15. Austin has 499 **simulated Repliers examples**. Scottsdale has 469 **real RentCast sale snapshots**. Each home has one indexed sale in this snapshot. The two datasets are searched separately. Counts measure our imports, not citywide inventory.
 
