@@ -14,7 +14,7 @@ export function streetOrigin() {
     throw new Error("Expected a public HTTPS or loopback origin");
   return origin;
 }
-export async function streetPage(search: SearchService, propertyId: string) {
+export async function streetPage(search: SearchService, propertyId: string, radius: 50 | 150 = 50) {
   const key = process.env.GOOGLE_MAPS_EMBED_BROWSER_KEY;
   if (!key || !streetOrigin() || !z.uuid().safeParse(propertyId).success) return;
   const home = await search.details(propertyId);
@@ -23,7 +23,7 @@ export async function streetPage(search: SearchService, propertyId: string) {
   src.search = new URLSearchParams({
     key,
     location: home.latitude + "," + home.longitude,
-    radius: "50",
+    radius: String(radius),
     source: "outdoor",
   }).toString();
   return `<!doctype html><html lang="en"><meta charset="utf-8"><title>Nearby street</title><style>body{margin:0}iframe{border:0;width:100%;height:100vh;display:block}</style><iframe title="Google Street View" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" src="${src.href.replaceAll("&", "&amp;")}"></iframe></html>`;

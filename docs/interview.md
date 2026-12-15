@@ -16,6 +16,7 @@
 14. **Checked the limits of coverage.** All 20 gallery samples had photos, but 16 of the 557 Austin examples had none. I also searched Scottsdale and Tempe together. Only Scottsdale was indexed, so the conversation needs to say where the matches came from and keep the buyer’s criteria for the next search.
 15. **Added a second provider.** I adapted Austin's sample feed to the same search contract, kept simulated homes separate and matched 499 coordinates to EPA areas. Of those homes, 484 had photos and 497 had nearby mapped places.
 16. **Tested the conversation.** I used a simulated host to switch from unsupported Tempe to the Austin demo without losing the budget or bedroom count. Empty results now offer changes backed by actual counts. I documented [how the request and response work](chatgpt-flow.md).
+17. **Checked the imagery buyers actually see.** Google sometimes returned a working viewer with a blank screen. I tested the panorama itself and added an opt-in wider search for nearby streets, labeled so buyers know they may be looking at a different home.
 
 **Demo to remember.** Across both cities, 265 homes had at least three bedrooms and cost up to $650k. Preferring a park within half a mile changed the order. Requiring it left 165 matches. Raising the budget to $700k kept that requirement and brought back 18 more options. These are straight-line distances to mapped park areas in a partial snapshot.
 

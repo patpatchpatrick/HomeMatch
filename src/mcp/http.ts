@@ -27,7 +27,8 @@ export function createHttpServer(search?: SearchService, fixtures = false) {
     }
     if (search && !fixtures && req.method === "GET" && path?.startsWith("/street/")) {
       try {
-        const html = await streetPage(search, path.slice("/street/".length));
+        const wider = new URL(req.url ?? "/", "http://localhost").searchParams.get("radius") === "150";
+        const html = await streetPage(search, path.slice("/street/".length), wider ? 150 : 50);
         if (!html) return void res.writeHead(404).end();
         res
           .writeHead(200, {

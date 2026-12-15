@@ -620,9 +620,10 @@ test("the optional Street View browser key stays outside the widget and MCP sear
     expect(await streetPage(service, home.propertyId)).toBeUndefined();
     vi.stubEnv("GOOGLE_MAPS_EMBED_BROWSER_KEY", value);
     expect(await streetPage(service, "not-an-id")).toBeUndefined();
-    expect(await streetPage(service, home.propertyId)).toContain(
-      "https://www.google.com/maps/embed/v1/streetview?",
-    );
+    const nearby = await streetPage(service, home.propertyId);
+    expect(nearby).toContain("https://www.google.com/maps/embed/v1/streetview?");
+    expect(nearby).toContain("radius=50&amp;source=outdoor");
+    expect(await streetPage(service, home.propertyId, 150)).toContain("radius=150&amp;source=outdoor");
     expect(renderWidget()).not.toContain(value);
     expect(JSON.stringify(await service.search(criteria))).not.toContain(value);
   } finally {

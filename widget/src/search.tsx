@@ -57,6 +57,7 @@ function Link({ url, children }: { url: string; children: string }) {
 }
 function Street({ home: h }: { home: Results["homes"][number] }) {
   const [open, setOpen] = useState(false);
+  const [wider, setWider] = useState(false);
   const origin = container.dataset.street;
   const reviewed = googleEmbed(h.streetPreview);
   const fallback =
@@ -70,7 +71,13 @@ function Street({ home: h }: { home: Results["homes"][number] }) {
     <div className="street">
       {src && (
         <>
-          <button aria-expanded={open} onClick={() => setOpen(!open)}>
+          <button
+            aria-expanded={open}
+            onClick={() => {
+              setWider(false);
+              setOpen(!open);
+            }}
+          >
             {open ? "Close Street View" : reviewed ? "Explore nearby street" : "Try embedded Street View"}
           </button>
           {open && (
@@ -80,11 +87,19 @@ function Street({ home: h }: { home: Results["homes"][number] }) {
                   el?.scrollIntoView({ block: "nearest" });
                 }}
                 title={"Nearby road in " + h.city}
-                src={src}
+                src={!reviewed && wider ? src + "?radius=150" : src}
                 referrerPolicy="strict-origin-when-cross-origin"
                 allowFullScreen
               />
-              <small>Google Street View · Nearby road. The camera may show another home.</small>
+              <small>
+                Google Street View · {reviewed ? "Nearby road" : `Search within ${wider ? 150 : 50} m`}. The
+                camera may show another home.
+              </small>
+              {!reviewed && (
+                <button onClick={() => setWider(!wider)}>
+                  {wider ? "Return to 50 m" : "Try a wider area · 150 m"}
+                </button>
+              )}
             </>
           )}
         </>
