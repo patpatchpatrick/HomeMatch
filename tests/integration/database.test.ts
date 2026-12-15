@@ -289,6 +289,32 @@ test("SDK client searches the isolated database, refines and reads a listing", a
       arguments: { ...result.criteria, maxPrice: 700000 },
     });
     expect(next.structuredContent).toMatchObject({ total: 3 });
+    const poolRule = { field: "pool", operator: "eq", value: true, importance: "required" };
+    const missing = await client.callTool({
+      name: "search_homes",
+      arguments: { ...criteria, criteria: [poolRule] },
+    });
+    // Three have no confirmed conflict. Only two have verified bedrooms.
+    expect(missing.structuredContent).toMatchObject({
+      status: "unverifiable",
+      homes: [],
+      unresolved: 3,
+      suggestions: [{ review: true, total: 2, label: "Show 2 homes with unknown pool status" }],
+    });
+    const review = (missing.structuredContent as Awaited<ReturnType<typeof service.search>>).suggestions[0]!;
+    const reviewed = await client.callTool({ name: "search_homes", arguments: review.criteria });
+    expect(reviewed.structuredContent).toMatchObject({ status: "unknown_only", total: 2 });
+    const optional = await client.callTool({
+      name: "search_homes",
+      arguments: { ...criteria, criteria: [{ ...poolRule, importance: "high" }] },
+    });
+    expect(optional.structuredContent).toMatchObject({
+      total: 2,
+      homes: [
+        { score: 0, evidenceCoverage: 0 },
+        { score: 0, evidenceCoverage: 0 },
+      ],
+    });
     const home = result.homes[0]!;
     const detail = await client.callTool({
       name: "get_home_details",
@@ -347,6 +373,58 @@ test("exact ID and unit joins, safe replay and garage types protect mandatory re
   expect(negative.homes[0]?.record).toMatchObject({ parkingType: "Carport", parkingSpaces: 2 });
   expect(negative.homes[0]?.record).not.toHaveProperty("garage");
   await pool.query("UPDATE properties SET features=features-'record' WHERE city='Scottsdale'");
+});
+
+test("SQL ranks a pool above unknown and unknown above no before pagination", async () => {
+  const poolRule = { field: "pool", operator: "eq", value: true, importance: "high" };
+  const beds = { field: "bedrooms", operator: "gte", value: 3, importance: "required" };
+  const args = { cities: [market], criteria: [poolRule, beds] };
+  try {
+    await pool.query(`UPDATE properties p SET features=coalesce(p.features,'{}')||
+     jsonb_build_object('record',jsonb_build_object('pool',l.price=630000))
+     FROM listings l WHERE l.property_id=p.id AND p.city='Scottsdale' AND l.price IN (605000,630000)`);
+    const ranked = await service.search(args);
+    expect(ranked.homes.map((h) => [h.price, h.score, h.evidenceCoverage, h.missWeight])).toEqual([
+      [630000, 1, 1, 0],
+      [690000, 0, 0, 0],
+      [605000, 0, 1, 3],
+    ]);
+    const page = await service.search({ ...args, offset: 1, limit: 1 });
+    expect(page.homes).toEqual([ranked.homes[1]]);
+    expect(page.fieldCoverage[0]).toMatchObject({
+      otherwiseEligible: 3,
+      known: 2,
+      unknown: 1,
+      confirmedMatches: 1,
+      confirmedFailures: 1,
+    });
+    const hard = await service.search({ ...args, criteria: [{ ...poolRule, importance: "required" }, beds] });
+    expect(hard.homes.map((h) => h.price)).toEqual([630000]);
+    const review = await service.search(hard.suggestions[0]!.criteria);
+    expect(review.status).toBe("unknown_only");
+    expect(review.homes.map((h) => h.price)).toEqual([690000]);
+    const tooStrict = await service.search({
+      ...args,
+      maxPrice: 610000,
+      criteria: [{ ...poolRule, importance: "required" }, beds],
+    });
+    const alternative = tooStrict.suggestions.find((s) => s.label.includes("without the pool"));
+    expect(alternative?.total).toBe(1);
+    expect((await service.search(alternative!.criteria)).homes.map((h) => h.price)).toEqual([605000]);
+    const reversed = await service.search({ ...args, criteria: [{ ...poolRule, value: false }, beds] });
+    expect(reversed.homes.map((h) => h.price)).toEqual([605000, 690000, 630000]);
+    const combined = await service.search({
+      ...args,
+      criteria: [beds, poolRule, { field: "price", operator: "lte", value: 610000, importance: "low" }],
+    });
+    expect(combined.homes.map((h) => [h.price, h.score])).toEqual([
+      [630000, 0.75],
+      [605000, 0.25],
+      [690000, 0],
+    ]);
+  } finally {
+    await pool.query("UPDATE properties SET features=features-'record' WHERE city='Scottsdale'");
+  }
 });
 
 test("map enrichment ranks and filters by straight-line distances without overwriting property records", async () => {
@@ -484,7 +562,13 @@ test("a coverage gap keeps the criteria, and empty searches suggest only measure
   expect(mixed.message).toContain("Scottsdale");
   expect(mixed.total).toBe(2);
   const empty = await service.search({ ...criteria, maxPrice: 600000 });
-  expect(empty).toMatchObject({ status: "empty", homes: [], total: 0, criteria: { maxPrice: 600000 } });
+  expect(empty).toMatchObject({
+    status: "insufficient_evidence",
+    unresolved: 1,
+    homes: [],
+    total: 0,
+    criteria: { maxPrice: 600000 },
+  });
   const trial = empty.suggestions[0]!;
   expect(trial).toMatchObject({ criteria: { maxPrice: 650000, minBedrooms: 3 }, total: 2 });
   expect((await service.search(trial.criteria)).total).toBe(trial.total);

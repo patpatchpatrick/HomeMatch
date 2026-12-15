@@ -1,17 +1,130 @@
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import type { Results } from "../../src/search/service.js";
-import type { Destination } from "../../src/search/contracts.js";
+import {
+  definition,
+  fieldNames,
+  importanceLevels,
+  maxRules,
+  operators,
+  type Field,
+  type Operator,
+  type Rule,
+} from "../../src/search/fields.js";
 
-// The browser preview replaces ChatGPT's natural-language input with a small test form.
+function initial(field: Field, importance: Rule["importance"] = "required"): Rule {
+  const spec = definition(field);
+  return { field, operator: spec.operators[0]!, importance, value: spec.initial };
+}
+const defaults = [initial("price"), initial("bedrooms")];
+const priorities = {
+  required: "Must have",
+  high: "Strong preference",
+  medium: "Preference",
+  low: "Nice to have",
+};
+function Condition({ rule, update, remove }: { rule: Rule; update: (r: Rule) => void; remove: () => void }) {
+  const spec = definition(rule.field);
+  const reviewing = rule.operator === "unknown";
+  const hidden = reviewing || rule.operator === "higher";
+  function compare(operator: Operator) {
+    const { field, importance } = rule;
+    update(
+      operator === "higher"
+        ? { field, operator, importance: importance === "required" ? "high" : importance }
+        : { ...rule, operator, value: rule.value ?? spec.initial },
+    );
+  }
+  return (
+    <div className="condition">
+      <label>
+        Field
+        <select
+          value={rule.field}
+          onChange={(e) => update(initial(e.target.value as Field, rule.importance))}
+        >
+          {fieldNames.map((field) => (
+            <option key={field} value={field}>
+              {definition(field).label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Comparison
+        <select value={rule.operator} onChange={(e) => compare(e.target.value as Operator)}>
+          {reviewing && <option value="unknown">Unknown only</option>}
+          {spec.operators.map((op) => (
+            <option key={op} value={op}>
+              {operators[op]}
+            </option>
+          ))}
+        </select>
+      </label>
+      {hidden ? (
+        <small>{reviewing ? "For review only" : "1–20 area index"}</small>
+      ) : (
+        <label>
+          Value{spec.unit ? " · " + spec.unit : ""}
+          {spec.kind === "boolean" ? (
+            <select
+              value={String(rule.value)}
+              onChange={(e) => update({ ...rule, value: e.target.value === "true" })}
+            >
+              <option value="true">Yes</option>
+              <option value="false">No</option>
+            </select>
+          ) : spec.choices ? (
+            <select value={String(rule.value)} onChange={(e) => update({ ...rule, value: e.target.value })}>
+              {spec.choices.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          ) : (
+            <input
+              type="number"
+              value={String(rule.value)}
+              required
+              min={spec.min}
+              max={spec.max}
+              step={spec.integer ? 1 : "any"}
+              onChange={(e) => update({ ...rule, value: e.target.value })}
+            />
+          )}
+        </label>
+      )}
+      <label>
+        Priority
+        <select
+          disabled={reviewing}
+          value={rule.importance}
+          onChange={(e) => update({ ...rule, importance: e.target.value as Rule["importance"] })}
+        >
+          {importanceLevels
+            .filter((level) => rule.operator !== "higher" || level !== "required")
+            .map((level) => (
+              <option key={level} value={level}>
+                {priorities[level]}
+              </option>
+            ))}
+        </select>
+      </label>
+      <button type="button" className="secondary" aria-label={"Remove " + spec.label} onClick={remove}>
+        ×
+      </button>
+    </div>
+  );
+}
+
+// The browser preview replaces ChatGPT's natural-language input.
 export function Filters({
   fixtures,
-  places,
+  applied,
   submit,
   busy,
   current,
 }: {
   fixtures: boolean;
-  places: Record<Destination, string>;
+  applied?: Rule[];
   submit: QueryHandler;
   busy: boolean;
   current?: Results["criteria"];
@@ -19,7 +132,7 @@ export function Filters({
   const active = current?.cities;
   const selected =
     active?.length === 1 ? active[0]!.city : active?.some((c) => c.city === "Tempe") ? "Mixed" : "Both";
-  const dest = current?.nearby[0];
+  const [rules, setRules] = useState(applied ?? defaults);
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
@@ -30,173 +143,103 @@ export function Filters({
       city,
       state: city === "Austin" ? "TX" : "AZ",
     }));
-    const priority = form.get("priority");
-    const preferences =
-      priority === "lot"
-        ? [{ field: "lotSize", target: 8000, importance: "high" }]
-        : priority === "office"
-          ? [{ field: "bedrooms", target: Number(form.get("beds")) + 1, proxyFor: "office space" }]
-          : [];
-    const feature = form.get("feature");
-    const walk = form.get("walk");
-    const [destination, mode] = String(form.get("destination") ?? "").split("/");
+    const criteria = rules.map((r) => {
+      const kind = definition(r.field).kind;
+      return r.value !== undefined && (kind === "number" || kind === "distance")
+        ? { ...r, value: Number(r.value) }
+        : r;
+    });
     submit({
       cities,
-      preferences,
-      ...(walk === "prefer"
-        ? { preferWalkability: "high" }
-        : walk
-          ? { minWalkabilityIndex: Number(walk) }
-          : {}),
-      ...(feature === "pool"
-        ? { hasPool: true }
-        : feature === "garage"
-          ? { minGarageSpaces: 2 }
-          : feature === "cooling"
-            ? { hasCooling: true }
-            : {}),
-      ...(destination
-        ? {
-            nearby: [
-              {
-                category: destination,
-                maxMiles: destination === "park" ? 0.5 : 1,
-                importance: mode === "required" ? "required" : "high",
-              },
-            ],
-          }
-        : {}),
-      minBedrooms: Number(form.get("beds")),
-      ...(form.get("price") ? { maxPrice: Number(form.get("price")) } : {}),
+      criteria,
       sort: form.get("sort"),
+      withPropertyRecord: current?.withPropertyRecord,
+      withStreetPreview: current?.withStreetPreview,
     });
   }
   return (
     <>
       <form onSubmit={onSubmit}>
-        <label>
-          Market
-          <select name="city" defaultValue={selected}>
-            <option value="Both">Both AZ cities</option>
-            <option>Phoenix</option>
-            <option>Scottsdale</option>
-            {!fixtures && (
-              <>
-                <option value="Austin">Austin · sample</option>
-                <option value="Tempe">Tempe</option>
-                <option value="Mixed">Scottsdale + Tempe</option>
-              </>
-            )}
-          </select>
-        </label>
-        <label>
-          Max price ($)
-          <input
-            type="number"
-            min="0"
-            max="100000000"
-            name="price"
-            defaultValue={current ? (current.maxPrice ?? "") : 650000}
-            placeholder="Any"
-          />
-        </label>
-        <label>
-          Min beds
-          <input
-            type="number"
-            min="0"
-            max="50"
-            name="beds"
-            defaultValue={current ? (current.minBedrooms ?? 0) : 3}
-            required
-          />
-        </label>
-        <label>
-          Prefer
-          <select
-            name="priority"
-            defaultValue={
-              current?.preferences[0]?.field === "lotSize"
-                ? "lot"
-                : current?.preferences.length
-                  ? "office"
-                  : ""
+        <div className="controls">
+          <label>
+            Market
+            <select name="city" defaultValue={selected}>
+              <option value="Both">Both AZ cities</option>
+              <option>Phoenix</option>
+              <option>Scottsdale</option>
+              {!fixtures && (
+                <>
+                  <option value="Austin">Austin · sample</option>
+                  <option value="Tempe">Tempe</option>
+                  <option value="Mixed">Scottsdale + Tempe</option>
+                </>
+              )}
+            </select>
+          </label>
+          <label>
+            Sort
+            <select name="sort" defaultValue={current?.sort}>
+              <option value="relevance">Best match</option>
+              <option value="priceAsc">Price ↑</option>
+              <option value="priceDesc">Price ↓</option>
+            </select>
+          </label>
+          <button
+            type="button"
+            className="secondary"
+            disabled={rules.length >= maxRules}
+            onClick={() =>
+              setRules([
+                ...rules,
+                initial(
+                  ["pool" as const, ...fieldNames].find((field) => !rules.some((r) => r.field === field)) ??
+                    "price",
+                  "high",
+                ),
+              ])
             }
           >
-            <option value="">No preference</option>
-            <option value="lot">8,000+ sq ft lot</option>
-            <option value="office">Extra bedroom</option>
-          </select>
-        </label>
-        {!fixtures && (
-          <label>
-            Must have
-            <select
-              name="feature"
-              defaultValue={
-                current?.hasPool
-                  ? "pool"
-                  : current?.minGarageSpaces
-                    ? "garage"
-                    : current?.hasCooling
-                      ? "cooling"
-                      : ""
+            + Add criterion
+          </button>
+          <button disabled={busy}>Search homes</button>
+        </div>
+        {rules.map((rule, i) => (
+          <Condition
+            key={i}
+            rule={rule}
+            update={(next) => setRules(rules.map((r, j) => (i === j ? next : r)))}
+            remove={() => setRules(rules.filter((_, j) => i !== j))}
+          />
+        ))}
+        {(current?.withPropertyRecord || current?.withStreetPreview) && (
+          <small>
+            Example restricted to {current.withPropertyRecord ? "property records" : "Street View previews"}.{" "}
+            <button
+              className="secondary"
+              type="button"
+              onClick={() =>
+                submit({ ...current, withPropertyRecord: undefined, withStreetPreview: undefined, offset: 0 })
               }
             >
-              <option value="">Any features</option>
-              <option value="pool">Pool on record</option>
-              <option value="garage">2+ garage spaces</option>
-              <option value="cooling">Cooling</option>
-            </select>
-          </label>
+              Clear restriction
+            </button>
+          </small>
         )}
-        {!fixtures && (
-          <label>
-            Nearby places
-            <select
-              name="destination"
-              defaultValue={dest ? dest.category + (dest.importance === "required" ? "/required" : "") : ""}
-            >
-              <option value="">No preference</option>
-              {["Prefer", "Require"].map((mode) => (
-                <optgroup key={mode} label={mode}>
-                  {Object.entries(places).map(([key, label]) => (
-                    <option key={key} value={mode === "Require" ? key + "/required" : key}>
-                      {mode} {label.toLowerCase()} · {key === "park" ? "½" : "1"} mi
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-        )}
-        {!fixtures && (
-          <label>
-            EPA walkability
-            <select
-              name="walk"
-              defaultValue={current?.preferWalkability ? "prefer" : (current?.minWalkabilityIndex ?? "")}
-            >
-              <option value="">Any score</option>
-              <option value="prefer">Prefer higher</option>
-              <option value="12">Require 12+ of 20</option>
-              <option value="15">Require 15+ of 20</option>
-            </select>
-          </label>
-        )}
-        <label>
-          Sort
-          <select name="sort" defaultValue={current?.sort}>
-            <option value="relevance">Best match</option>
-            <option value="priceAsc">Price ↑</option>
-            <option value="priceDesc">Price ↓</option>
-          </select>
-        </label>
-        <button disabled={busy}>Search homes</button>
       </form>
       {!fixtures && (
         <div className="examples">
           <small>Try a separate search</small>
+          <button
+            disabled={busy}
+            onClick={() =>
+              submit({
+                cities: [{ city: "Scottsdale", state: "AZ" }],
+                criteria: [...defaults, initial("pool")],
+              })
+            }
+          >
+            Scottsdale · pool required
+          </button>
           <button
             disabled={busy}
             onClick={() =>

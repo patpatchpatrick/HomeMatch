@@ -25,6 +25,8 @@ export async function connectHost(app: App, show: Render, onError: () => void) {
           criteria: next.criteria,
           status: next.status,
           total: next.total,
+          fieldCoverage: next.fieldCoverage,
+          unresolved: next.unresolved,
           covered: next.covered.map((m) => ({ city: m.city, state: m.state, dataset: m.dataset })),
           uncovered: next.uncovered,
           visibleHomes: next.homes.map(({ propertyId, listingId, sample }) => ({

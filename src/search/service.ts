@@ -1,59 +1,58 @@
-import { suggestChanges, type Suggestion } from "./relaxation.js";
+import { missingFact, reviewUnknown, suggestChanges, type Suggestion } from "./relaxation.js";
 import { marketKey, type Market } from "../domain/property.js";
-import { criteria, type Criteria, type Candidate, type PropertySearchBackend } from "./contracts.js";
-import { weights } from "./contracts.js";
+import { criteria, type Ranked, type FieldCoverage, type PropertySearchBackend } from "./contracts.js";
+import { definition, describeRule, formatValue, weights, type Rule, type Destination } from "./fields.js";
+import { rulesFor } from "./normalize.js";
 import { areaContext } from "./area.js";
 
-const label = {
-  bedrooms: "bedrooms",
-  bathrooms: "bathrooms",
-  yearBuilt: "year built",
-  lotSize: "lot sq ft",
-  squareFootage: "living sq ft",
-};
-function explain(home: Candidate, input: Criteria) {
+function explain({ evaluations, ...home }: Ranked, rules: Rule[]) {
   let known = 0,
     total = 0;
-  const evidence = input.preferences.map((pref) => {
-    const actual = home[pref.field];
-    const weight = weights[pref.importance];
-    total += weight;
-    if (actual !== null) known += weight;
-    const state = actual === null ? "unknown" : actual >= pref.target ? "met" : "unmet";
-    const proxy = pref.proxyFor ? ` (proxy for ${pref.proxyFor}, unverified)` : "";
-    return {
-      state,
-      weight,
-      explanation: `${label[pref.field]}: ${actual ?? "unknown"}, preferred ≥ ${pref.target}${proxy}`,
-    };
-  });
-  for (const pref of input.nearby) {
-    const place = home.nearby[pref.category];
-    if (pref.importance !== "required") {
-      total += weights[pref.importance];
-      if (place) known += weights[pref.importance];
-    }
-    evidence.push({
-      weight: pref.importance === "required" ? 0 : weights[pref.importance],
-      state: !place ? "unknown" : place.miles <= pref.maxMiles ? "met" : "unmet",
-      explanation: place
-        ? `${pref.category} · ${place.name} · ${place.miles.toFixed(2)} mi straight-line (target ≤ ${pref.maxMiles} mi)`
-        : `No verified ${pref.category} distance in this partial map sample.`,
-    });
-  }
-  if (input.preferWalkability) {
-    const weight = weights[input.preferWalkability];
-    total += weight;
-    if (home.walkability) known += weight;
-    evidence.push({
-      weight,
-      state: home.walkability ? "graded" : "unknown",
-      explanation: home.walkability
-        ? `EPA area index · ${home.walkability.score.toFixed(2)}/20 · higher preferred`
-        : "EPA area index unavailable.",
-    });
-  }
+  const evidence = rules
+    .map((rule, i) => {
+      const { actual, satisfaction } = evaluations[i]!;
+      const weight = rule.importance === "required" ? 0 : weights[rule.importance];
+      total += weight;
+      if (actual !== null) known += weight;
+      const spec = definition(rule.field);
+      const state =
+        actual === null
+          ? "unknown"
+          : rule.operator === "higher"
+            ? "graded"
+            : satisfaction === 1
+              ? "met"
+              : "unmet";
+      const place = spec.kind === "distance" ? home.nearby[rule.field as Destination] : null;
+      const explanation =
+        actual === null
+          ? missingFact(rule) + " unknown"
+          : place
+            ? `${place.name} · ${place.miles.toFixed(2)} mi straight-line (${describeRule(rule)})`
+            : rule.operator === "higher"
+              ? `EPA area index · ${actual}/20 · higher preferred`
+              : spec.kind === "boolean"
+                ? `${spec.label} recorded · ${formatValue(rule.field, actual)}`
+                : `${describeRule(rule)} · recorded ${formatValue(rule.field, actual)}`;
+      return { field: rule.field, actual, satisfaction, state, weight, explanation };
+    })
+    .filter((e) => e.weight || definition(e.field).kind === "distance" || e.state === "unknown");
   return { ...home, area: areaContext(home), evidence, evidenceCoverage: total ? known / total : null };
+}
+
+function coverageText(coverage: FieldCoverage[], total: number) {
+  return coverage
+    .filter((c) => c.unknown && c.operator !== "unknown")
+    .sort((a, b) => b.unknown / b.otherwiseEligible - a.unknown / a.otherwiseEligible)
+    .slice(0, 3)
+    .map((c) => {
+      const fact = missingFact(c);
+      if (!total && c.importance === "required" && c.unknown === c.otherwiseEligible)
+        return ` ${c.unknown} ${c.unknown === 1 ? "home meets" : "homes meet"} your other requirements. ${fact} is unknown for ${c.unknown === 1 ? "that home" : "all of them"}.`;
+      const scope = c.importance === "required" ? " meeting the other requirements" : "";
+      return ` ${fact[0]!.toUpperCase() + fact.slice(1)} is unknown for ${c.unknown} of ${c.otherwiseEligible} ${c.otherwiseEligible === 1 ? "home" : "homes"}${scope}.`;
+    })
+    .join("");
 }
 export function location(m: Market) {
   return m.city + ", " + m.state;
@@ -105,7 +104,11 @@ export class SearchService {
       uncovered.length && alternatives.length
         ? " Available separately — " + alternatives.map(describeMarket).join(" / ") + "."
         : "";
+    const rules = rulesFor(input);
     const common = {
+      appliedCriteria: rules,
+      fieldCoverage: [] as FieldCoverage[],
+      unresolved: 0,
       criteria: input,
       disclosure: note,
       covered,
@@ -141,60 +144,77 @@ export class SearchService {
       message: prefix + reason + offer,
     });
     if (unsupported.length) return unknown(limitation);
-    if (input.maxMonthlyHoa !== undefined && !covered.some((m) => m.homesWithMonthlyHoa))
-      return unknown("Monthly HOA fees are unverified in the searched markets.");
-    if (input.minWalkabilityIndex !== undefined && !covered.some((m) => m.homesWithWalkability))
-      return unknown("EPA area scores are unavailable in the searched markets.");
-    const requiresFacts =
-      input.hasPool !== undefined ||
-      input.hasCooling !== undefined ||
-      input.minGarageSpaces !== undefined ||
-      input.withPropertyRecord;
-    if (requiresFacts && !covered.some((m) => m.propertyRecords))
-      return unknown("Pool, garage and cooling records are unavailable in the searched markets.");
-    if (
-      input.nearby.some((n) => n.importance === "required") &&
-      !covered.some((m) => m.homesWithNearbyPlaces)
-    )
-      return unknown("Nearby destinations are unverified in the searched markets.");
+    if (input.withPropertyRecord && !covered.some((m) => m.propertyRecords))
+      return unknown("Property records are unavailable in the searched markets.");
     if (input.withStreetPreview && !covered.some((m) => m.streetPreviews))
       return unknown("No reviewed Street View embeds in the searched markets.");
-    const query = { ...input, cities: covered.map(({ city, state }) => ({ city, state })) };
-    const result = await this.backend.findCandidates(query);
-    const homes = result.homes.map((h) => explain(h, input));
-    const suggestions = result.total ? [] : await suggestChanges(this.backend, input, query);
-    const text = result.total
-      ? result.total +
-        (sample ? " sample" : "") +
-        (result.total === 1 ? " match" : " matches") +
-        (sample ? "." : " in this partial index. Availability may have changed.")
-      : "No verified matches in this partial index. Missing facts cannot satisfy requirements. " +
-        (suggestions.length
-          ? suggestions
-              .map((s) => s.label + " for " + s.total + (s.total === 1 ? " match." : " matches."))
-              .join(" ")
-          : "Try changing one requirement or choosing another market.");
-    const caveat = requiresFacts
-      ? ` Feature records cover ${covered.reduce((sum, m) => sum + m.propertyRecords, 0)} of ${covered.reduce((sum, m) => sum + m.count, 0)} indexed homes. Missing facts stay unknown.` +
-        (input.hasPool ? " Pool access and privacy are unverified." : "")
-      : "";
-    const mapNote = input.nearby.length
-      ? " Partial OpenStreetMap sample. Straight-line distances only. Routes and access unverified."
-      : "";
-    const epa =
-      input.preferWalkability || input.minWalkabilityIndex !== undefined
-        ? " EPA scores describe Census block groups on a 1–20 scale."
-        : "";
-    const prefs = input.unsupportedPreferences.length
-      ? " Unable to rank by " + input.unsupportedPreferences.join(", ") + "."
-      : "";
+    const query = { ...input, rules, cities: covered.map(({ city, state }) => ({ city, state })) };
+    const { homes: rows, fieldCoverage, total, unresolved } = await this.backend.findCandidates(query);
+    const homes = rows.map((h) => explain(h, rules));
+    const review = rules.some((r) => r.operator === "unknown");
+    const unavailable = rules.some((r) => {
+      if (r.importance !== "required" || r.operator === "unknown") return false;
+      if (r.field === "monthlyHoa") return !covered.some((m) => m.homesWithMonthlyHoa);
+      if (r.field === "walkability") return !covered.some((m) => m.homesWithWalkability);
+      if (definition(r.field).kind === "distance") return !covered.some((m) => m.homesWithNearbyPlaces);
+      return (
+        ["pool", "garageSpaces", "cooling", "patio"].includes(r.field) &&
+        !covered.some((m) => m.propertyRecords)
+      );
+    });
+    const suggestions = review ? [] : reviewUnknown(input, rules, fieldCoverage, total);
+    if (!total && !review && !unavailable)
+      suggestions.unshift(...(await suggestChanges(this.backend, input, query, fieldCoverage)));
+    const status = review
+      ? "unknown_only"
+      : total
+        ? "matches"
+        : unavailable
+          ? "unverifiable"
+          : unresolved
+            ? "insufficient_evidence"
+            : "empty";
+    let text = review
+      ? `${total} ${total === 1 ? "home" : "homes"} for review only. The missing facts remain unverified.`
+      : total
+        ? `${total}${sample ? " sample" : ""} ${total === 1 ? "match" : "matches"}${sample ? "." : " in this partial index. Availability may have changed."}`
+        : unavailable
+          ? "A required field is unavailable in the searched markets."
+          : "No verified matches in this partial index.";
+    if (!review) text += coverageText(fieldCoverage, total);
+    if (
+      !total &&
+      unresolved &&
+      !fieldCoverage.some((c) => c.importance === "required" && c.unknown) &&
+      !review
+    )
+      text += ` ${unresolved} ${unresolved === 1 ? "home has" : "homes have"} missing information for multiple requirements.`;
+    if (!total && !review && !suggestions.length && !unresolved)
+      text += " Try changing one requirement or choosing another market.";
+    for (const suggestion of suggestions)
+      text +=
+        " " +
+        suggestion.label +
+        (suggestion.review
+          ? "?"
+          : " for " + suggestion.total + (suggestion.total === 1 ? " match." : " matches."));
+    if (total && rules.some((r) => r.field === "pool" && r.value === true))
+      text += " Pool access and privacy are unverified.";
+    if (rules.some((r) => definition(r.field).kind === "distance"))
+      text += " Partial OpenStreetMap sample. Straight-line distances only. Routes and access unverified.";
+    if (rules.some((r) => r.field === "walkability"))
+      text += " EPA scores describe Census block groups on a 1–20 scale.";
+    if (input.unsupportedPreferences.length)
+      text += " Unable to rank by " + input.unsupportedPreferences.join(", ") + ".";
     return {
       ...common,
       suggestions,
-      status: result.total ? "matches" : "empty",
-      total: result.total,
+      status,
+      total: status === "unverifiable" ? null : total,
       homes,
-      message: prefix + text + caveat + mapNote + epa + prefs + offer,
+      unresolved,
+      fieldCoverage,
+      message: prefix + text + offer,
     };
   }
 }

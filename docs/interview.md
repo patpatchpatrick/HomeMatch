@@ -18,6 +18,8 @@
 16. **Tested the conversation.** I used a simulated host to switch from unsupported Tempe to the Austin demo without losing the budget or bedroom count. Empty results now offer changes backed by actual counts. I documented [how the request and response work](chatgpt-flow.md).
 17. **Checked the imagery buyers actually see.** Google sometimes returned a working viewer with a blank screen. I tested the panorama itself and added an opt-in wider search for nearby streets, labeled so buyers know they may be looking at a different home.
 
+18. **Tested the same request with different evidence.** I made each search field usable as a requirement or a preference. With three bedrooms and a $650k cap, all 31 Scottsdale homes lacked pool information. The Austin sample had 13 reported pools, one unknown and 167 negatives. I tested that an optional pool changed the order and a required pool admitted only confirmed matches. A home missing both bedroom and pool information stays out of a pool-only review.
+
 **Demo to remember.** Across both cities, 265 homes had at least three bedrooms and cost up to $650k. Preferring a park within half a mile changed the order. Requiring it left 165 matches. Raising the budget to $700k kept that requirement and brought back 18 more options. These are straight-line distances to mapped park areas in a partial snapshot.
 
 Still to verify in ChatGPT — natural-language follow-ups and widget behavior inside the host.

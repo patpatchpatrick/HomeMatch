@@ -16,3 +16,4 @@ These decisions guide the build. See the [checklist](ai/plans/checklist.md) for 
 | MCP Apps with Streamable HTTP | Keep tool output useful in a text client and verify rendering independently in ChatGPT. |
 | Partition real and sample searches | One dataset per city for now. SQL filters by status. Label samples in results, details, coverage and cards. Split market identity before supporting both datasets for one city. |
 | Keep media separate from chat context | The local index stores authorized photo references, MCP returns photo counts and the widget receives galleries by listing ID. The browser loads media on demand. |
+| Share search rules across MCP, SQL and preview | A single field definition governs allowed comparisons. Unknowns earn zero. Confirmed misses rank lower at equal fit. A separate review action preserves other requirements. |

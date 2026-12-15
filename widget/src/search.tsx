@@ -1,3 +1,4 @@
+import { definition, describeRule } from "../../src/search/fields.js";
 import { useState } from "react";
 import { Filters } from "./local-filters.js";
 import { createRoot } from "react-dom/client";
@@ -186,12 +187,19 @@ function Around({ home: h }: { home: ResultHome }) {
 
 function Fit({ home: h }: { home: ResultHome }) {
   if (h.score === null) return null;
-  const unknown = h.evidence.filter((e) => e.state === "unknown").length;
+  const unknown = h.evidence.filter((e) => e.weight && e.state === "unknown").length;
+  const pool = h.evidence.find((e) => e.field === "pool" && e.weight);
   return (
     <details className="fit">
       <summary>
-        Preference fit <b>{Math.round(h.score * 100)} / 100</b>
-        {unknown > 0 && ` · ${unknown} unknown`}
+        Preference fit <b>{h.evidenceCoverage ? Math.round(h.score * 100) + " / 100" : "unverified"}</b>
+        {pool
+          ? pool.actual === null
+            ? " · Pool unknown"
+            : pool.actual
+              ? " · Pool reported"
+              : " · No pool reported"
+          : unknown > 0 && ` · ${unknown} unknown`}
       </summary>
       <div className="meter" aria-hidden="true">
         <div style={{ width: `${h.score * 100}%` }} />
@@ -216,7 +224,8 @@ function Fit({ home: h }: { home: ResultHome }) {
         ))}
       <small>
         Evidence covers {Math.round((h.evidenceCoverage ?? 0) * 100)}% of preference weight. Low, medium and
-        high count for 1, 2 and 3 points. Unknowns earn zero. Requirements only filter results.
+        high count for 1, 2 and 3 points. Unknowns earn zero. At equal fit, confirmed misses rank lower.
+        Requirements only filter results.
       </small>
     </details>
   );
@@ -372,7 +381,7 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
       {local && (
         <Filters
           fixtures={fixtures}
-          places={places}
+          applied={result?.appliedCriteria}
           key={JSON.stringify(c)}
           submit={submit}
           busy={busy}
@@ -414,12 +423,13 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
               <div className="examples">
                 {result.suggestions.map((s) => (
                   <button key={s.label} disabled={busy} onClick={() => submit(s.criteria)}>
-                    {s.label} · {s.total} {s.total === 1 ? "match" : "matches"}
+                    {s.label}
+                    {!s.review && ` · ${s.total} ${s.total === 1 ? "match" : "matches"}`}
                   </button>
                 ))}
               </div>
             )}
-            {c.nearby.length > 0 && (
+            {result.appliedCriteria.some((r) => definition(r.field).kind === "distance") && (
               <p>
                 <small>
                   <Link url="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</Link>
@@ -429,44 +439,16 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
             <div className="chips">
               {c.zipCode && <span>ZIP {c.zipCode}</span>}
               {c.radius && <span>Within {c.radius.miles} mi</span>}
-              {c.minPrice != null && <span>From {money(c.minPrice)}</span>}
-              {c.minYearBuilt != null && <span>Built since {c.minYearBuilt}</span>}
-              {c.maxYearBuilt != null && <span>Built by {c.maxYearBuilt}</span>}
-              {c.minSquareFootage != null && <span>At least {c.minSquareFootage} sq ft</span>}
-              {c.maxSquareFootage != null && <span>Up to {c.maxSquareFootage} sq ft</span>}
-              {c.minLotSize != null && <span>Lot ≥ {c.minLotSize} sq ft</span>}
-              {c.maxMonthlyHoa != null && <span>HOA ≤ {money(c.maxMonthlyHoa)}/mo</span>}
-              {c.maxPrice !== undefined && <span>Up to {money(c.maxPrice)}</span>}
-              {c.minBedrooms !== undefined && <span>{c.minBedrooms}+ beds</span>}
-              {c.minBathrooms !== undefined && <span>{c.minBathrooms}+ baths</span>}
-              {c.propertyType && <span>{c.propertyType}</span>}
               {c.withPropertyRecord && <span>With property records</span>}
               {c.withStreetPreview && <span>With a nearby panorama</span>}
-              {c.hasPool !== undefined && <span>{c.hasPool ? "Pool on record" : "No pool on record"}</span>}
-              {c.hasCooling !== undefined && <span>{c.hasCooling ? "Cooling" : "No cooling"}</span>}
-              {c.minGarageSpaces && <span>{c.minGarageSpaces}+ garage spaces</span>}
-              {c.minWalkabilityIndex !== undefined && (
-                <span>EPA area index ≥ {c.minWalkabilityIndex}/20</span>
-              )}
-              {c.preferWalkability && <span>Prefer higher EPA index · {c.preferWalkability}</span>}
-              {c.nearby.map((n, i) => (
+              {result.appliedCriteria.map((rule, i) => (
                 <span key={i}>
-                  {n.importance === "required" ? "Require" : "Prefer"} {places[n.category]} ≤ {n.maxMiles} mi
-                </span>
-              ))}
-              {c.preferences.map((p, i) => (
-                <span key={i}>
-                  Prefer{" "}
-                  {
-                    {
-                      bedrooms: "beds",
-                      lotSize: "lot sq ft",
-                      squareFootage: "living sq ft",
-                      bathrooms: "baths",
-                      yearBuilt: "year built",
-                    }[p.field]
-                  }{" "}
-                  ≥ {p.target.toLocaleString("en-US", { useGrouping: p.field !== "yearBuilt" })}
+                  {rule.operator === "unknown"
+                    ? "Review only"
+                    : rule.importance === "required"
+                      ? "Required"
+                      : "Prefer · " + rule.importance}{" "}
+                  · {describeRule(rule)}
                 </span>
               ))}
             </div>

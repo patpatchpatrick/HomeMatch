@@ -1,0 +1,70 @@
+import { expect, test } from "vitest";
+import { criteria, ruleSchema } from "../src/search/contracts.js";
+import { definition, fieldNames, maxRules } from "../src/search/fields.js";
+import { rulesFor, withRules } from "../src/search/normalize.js";
+
+const cities = [{ city: "Scottsdale", state: "AZ" }];
+const pool = { field: "pool", operator: "eq", value: true, importance: "high" };
+
+test("every registered comparison accepts its declared type and priority", () => {
+  for (const field of fieldNames) {
+    const spec = definition(field);
+    for (const operator of spec.operators) {
+      for (const importance of ["required", "high", "medium", "low"]) {
+        const parsed = ruleSchema.safeParse({
+          field,
+          operator,
+          importance,
+          ...(operator === "higher" ? {} : { value: spec.initial }),
+        });
+        expect(parsed.success).toBe(operator !== "higher" || importance !== "required");
+      }
+    }
+  }
+});
+
+test("field-specific validation rejects invalid comparisons, injected fields and unsupported proxies", () => {
+  for (const patch of [
+    { operator: "gte" },
+    { value: "true" },
+    { value: null },
+    { value: 1 },
+    { importance: "maybe" },
+    { field: "price;drop table" },
+    { operator: "unknown" },
+    { operator: "higher" },
+    { field: "park", operator: "lte", value: 3 },
+    { field: "price", value: -1 },
+    { field: "bedrooms", value: 2.5 },
+    { proxyFor: "private access" },
+    { field: "propertyType", value: "Castle" },
+    { raw: "sql" },
+  ])
+    expect(ruleSchema.safeParse({ ...pool, ...patch }).success).toBe(false);
+  expect(criteria.safeParse({ cities, criteria: Array(maxRules).fill(pool), minBedrooms: 3 }).success).toBe(
+    false,
+  );
+});
+
+test("legacy filters stay intact when switching to rules and resetting pagination", () => {
+  const original = criteria.parse({
+    cities,
+    offset: 6,
+    hasPool: false,
+    minBedrooms: 3,
+    maxMonthlyHoa: 0,
+    preferences: [
+      { field: "bedrooms", target: 4, proxyFor: "office space" },
+      { field: "squareFootage", target: 2000 },
+      { field: "bathrooms", target: 2.5 },
+    ],
+    nearby: [{ category: "park", maxMiles: 0.5 }],
+    preferWalkability: "high",
+  });
+  const rules = rulesFor(original);
+  const next = criteria.parse(withRules(original, rules));
+  expect(next.offset).toBe(0);
+  expect(rulesFor(next)).toEqual(rules);
+  expect(rules).toContainEqual({ field: "pool", operator: "eq", value: false, importance: "required" });
+  expect(rules).toContainEqual({ field: "monthlyHoa", operator: "lte", value: 0, importance: "required" });
+});

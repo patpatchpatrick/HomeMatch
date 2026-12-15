@@ -39,13 +39,15 @@ npm run ingest -- --market scottsdale --dry-run
 | Scottsdale | 469 RentCast sales | 469 EPA scores, 422 with mapped places | Two reviewed Street Views |
 | Austin | 499 simulated Repliers homes | 499 EPA scores, 497 with mapped places | 484 with photo references |
 
-Open [Austin sample search](http://127.0.0.1:3100/#austin) or [Arizona search](http://127.0.0.1:3100/) in a fresh tab. Try **Require park** in Austin, **Tempe** for the coverage fallback, or Scottsdale at $300,000 with three beds for counted alternatives. The browser form is a local test harness. ChatGPT supplies these fields conversationally.
+Open [Austin sample search](http://127.0.0.1:3100/#austin) or [Arizona search](http://127.0.0.1:3100/) in a fresh tab. Try **Add criterion → Park → Must have** in Austin, **Tempe** for the coverage fallback, or Scottsdale at $300,000 with three beds for counted alternatives. The browser form is a local test harness. ChatGPT supplies these fields conversationally.
 
 A fresh checkout requires [separate data imports](docs/data-sources.md#austin-sample-import). Search always separates real and simulated results. A property can have a reported pool without verified private access.
 
 ### Explore the area and ranking
 
-In the [local app](http://127.0.0.1:3100/), choose **EPA walkability → Prefer higher** and search. Expand **Preference fit** for the scoring evidence and **Nearby places** for the mapped destinations under **Around this home**. Try **Require 12+ of 20** to make the area index a hard limit. See [data sources](docs/data-sources.md) for the EPA download and offline import, and [ranking](docs/ai/product_context.md) for how scores work.
+In the [local app](http://127.0.0.1:3100/), choose **Add criterion → EPA walkability → Prefer higher** and search. Expand **Preference fit** for the scoring evidence and **Nearby places** for the mapped destinations under **Around this home**. Try **At least → 12 → Must have** to make the area index a hard limit. See [data sources](docs/data-sources.md) for the EPA download and offline import, and [ranking](docs/ai/product_context.md) for how scores work.
+
+Choose **Scottsdale · pool required**. Review homes missing pool information or change the pool priority to **Strong preference** and search again. Compare with Austin to see how the same [search rules](docs/search-fields.md) behave with more evidence.
 
 ### Compare neighborhood imagery
 
@@ -64,9 +66,11 @@ The server exposes four read-only tools. Use `get_coverage` to check current cit
 ```json
 {
   "cities": [{"city":"Phoenix","state":"AZ"},{"city":"Scottsdale","state":"AZ"}],
-  "maxPrice": 650000,
-  "minBedrooms": 3,
-  "preferences": [{"field":"bedrooms","target":4,"importance":"high","proxyFor":"office space"}]
+  "criteria": [
+    {"field":"price","operator":"lte","value":650000,"importance":"required"},
+    {"field":"bedrooms","operator":"gte","value":3,"importance":"required"},
+    {"field":"bedrooms","operator":"gte","value":4,"importance":"high","proxyFor":"office space"}
+  ]
 }
 ```
 

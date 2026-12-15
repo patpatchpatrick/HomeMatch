@@ -12,9 +12,11 @@ See [searchable fields and market coverage](search-fields.md) for the exact filt
 ```json
 {
   "cities": [{ "city": "Austin", "state": "TX" }],
-  "minBedrooms": 3,
-  "maxPrice": 650000,
-  "nearby": [{ "category": "park", "maxMiles": 0.5, "importance": "high" }]
+  "criteria": [
+    { "field": "bedrooms", "operator": "gte", "value": 3, "importance": "required" },
+    { "field": "price", "operator": "lte", "value": 650000, "importance": "required" },
+    { "field": "park", "operator": "lte", "value": 0.5, "importance": "high" }
+  ]
 }
 ```
 
@@ -22,6 +24,16 @@ See [searchable fields and market coverage](search-fields.md) for the exact filt
 4. **The answer travels in three parts.** The model receives short text and `structuredContent` with the interpreted criteria, sources, counts, explanations and property IDs. The widget also gets `_meta.galleries` keyed by listing ID. This keeps photo URLs out of chat context. The [MCP server guide](https://developers.openai.com/plugins/build/mcp-server) describes these channels.
 5. **The widget draws the cards.** The host loads HomeMatch's React bundle and delivers the tool result. Photos load on demand. Missing photos leave a facts-first card with neighborhood context. Street View opens only after a click. Reviewed links take precedence. If configured, a dynamic embed searches within 50 meters and lets the buyer expand to 150 meters. An external map link remains available.
 6. **The buyer refines the search.** “Make the park a requirement” sends the full criteria again with `importance` set to `required` and the page reset. In the local Austin sample, 181 candidates become 143. A button uses the same tool through the [MCP Apps bridge](https://developers.openai.com/plugins/build/chatgpt-ui). The widget sends updated criteria, counts and visible IDs to hosts supporting `ui/update-model-context` for the next turn. There is no shared server-side conversation state.
+
+## A buyer asks for a pool
+
+“Must have a pool” means only a reported pool qualifies. With three bedrooms and a $650k cap in Scottsdale, the local snapshot produces `insufficient_evidence`. A useful reply is “31 homes meet your other requirements. I couldn't verify a pool for any of them. Would you like to see those 31 homes?”
+
+Wait for the buyer. The button resubmits the suggested criteria with `operator: "unknown"` on pool alone. The `unknown_only` page excludes recorded negatives and positives, preserves all other requirements and labels homes for review. Never count those homes as confirmed pool matches.
+
+“I'd love a pool” keeps all eligible homes. In the Austin sample, 13 report a pool, one is unknown and 167 report no pool. With pool as the only preference, relevance puts them in that order.
+
+For each requirement, `fieldCoverage` counts homes meeting every other requirement. For each preference it counts the entire eligible set. `unresolved` counts homes whose only blockers are missing facts. A home missing both pool and bedroom information contributes to `unresolved` but cannot appear in a pool-only review when bedrooms are required. Never add the individual field counts together.
 
 ## When a request cannot be fulfilled
 
@@ -41,7 +53,8 @@ See [searchable fields and market coverage](search-fields.md) for the exact filt
 | Change | File |
 | --- | --- |
 | Instructions ChatGPT reads and response formatting | [MCP tool registration](../src/mcp/search.ts) |
-| Valid filters, units and limits | [Search contract](../src/search/contracts.ts) |
+| Fields, comparisons and units | [Registry](../src/search/fields.ts) |
+| Valid filters and limits | [Search contract](../src/search/contracts.ts) |
 | Coverage, evidence and messages | [Search service](../src/search/service.ts) |
 | Measured alternative searches | [Relaxation](../src/search/relaxation.ts) |
 | SQL filters, scoring and pagination | [Postgres backend](../src/search/postgres.ts) |
