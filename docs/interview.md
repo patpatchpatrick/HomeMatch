@@ -12,6 +12,7 @@
 10. **Combined sources.** I joined OpenStreetMap places to homes in PostGIS and added optional Street View previews. Buyers can make proximity a requirement or a preference and see which place explains the match.
 11. **Made the neighborhood evidence visible.** I matched all 954 homes to EPA Census block groups. “Around this home” pairs the area score with a short summary grounded in mapped places. Buyers can inspect the distances and see what influenced their preference score.
 12. **Checked what a listing feed would add.** I compared three Scottsdale homes with public Zillow and Redfin snapshots. The same MLS numbers appeared on both sites. Photos, private versus shared pools and updated parking details would be valuable, but I also found conflicting prices. That made source dates and field-level evidence a priority.
+13. **Prototyped a richer photo gallery.** Repliers returned no Arizona examples, so I tested its sample feed in Austin. Twenty records had 641 photo references and a mix of known and missing features. I kept the prototype separate so buyers never see a sample photo attached to a real home.
 
 **Demo to remember.** Across both cities, 265 homes had at least three bedrooms and cost up to $650k. Preferring a park within half a mile changed the order. Requiring it left 165 matches. Raising the budget to $700k kept that requirement and brought back 18 more options. These are straight-line distances to mapped park areas in a partial snapshot.
 

@@ -22,6 +22,7 @@ Check a gate only after observing the outcome. Record the command or manual scen
 - [x] 7 — [Public Mapillary viewer pilot](imagery-review.md) across 20 homes. Checked the local comparison report on desktop and mobile.
 - [x] 7 — `npm run preview:imagery` served three reviewed locations. Local Chrome loaded Google panorama tiles, attributed Mapillary frames and AZGeo aerials for each on desktop and in 360px touch emulation. ChatGPT embedding remains untested.
 - [ ] 7 — Optional licensed imagery with provenance
+- [x] 7 — [Repliers sample gallery](../../data-sources.md#repliers-sample-gallery) tested in local Chrome on desktop and at 360px. Verified photo navigation and filters for single-family homes (15), 3+ beds up to $650k within that group (5) and reported pool features across all types (6). Checked a subset of photos. No ChatGPT or live MLS verification.
 - [x] 7 — [Scottsdale comparison](imagery-review.md) checked six public page snapshots for three homes. Gallery counts and listing facts were compared in memory. No portal feed, images or listing changes were added.
 - [x] 7 — Three reviewed Google embeds in the local results widget. Chrome loaded Google panorama tiles on demand. The SDK test reads the frame policy. Actual ChatGPT rendering remains open.
 - [ ] 8 — Relevance evaluation and manual demo

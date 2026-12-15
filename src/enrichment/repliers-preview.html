@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>HomeMatch · Repliers sample gallery</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        padding: 0 4vw 40px;
+        max-width: 1320px;
+        color: #19392e;
+        background: #f6f7f3;
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+      }
+      header,
+      nav,
+      .controls,
+      .filter,
+      .counter,
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      header,
+      nav,
+      .controls {
+        justify-content: space-between;
+      }
+      header {
+        padding: 22px 0;
+        border-bottom: 1px solid #d4ded7;
+      }
+      header b {
+        font-size: 21px;
+        letter-spacing: -0.06em;
+      }
+      .badge {
+        background: #fae9c9;
+        border: 1px solid #ebd6ae;
+        color: #694810;
+        padding: 5px 10px;
+        border-radius: 7px;
+        font-weight: 600;
+        font-size: 13px;
+      }
+      h1 {
+        font: normal clamp(35px, 4vw, 52px)/1.1 Georgia;
+        letter-spacing: -0.05em;
+        margin: 26px 0 9px;
+      }
+      p,
+      small,
+      footer,
+      dt {
+        color: #55685f;
+        font-size: 14px;
+      }
+      p {
+        margin: 0;
+      }
+      nav {
+        margin: 24px 0 14px;
+      }
+      label {
+        font-weight: 600;
+      }
+      select,
+      button {
+        font: 600 14px system-ui;
+        color: inherit;
+        padding: 0 13px;
+        height: 42px;
+        border: 1px solid #cad6cf;
+        border-radius: 9px;
+        background: white;
+        cursor: pointer;
+        max-width: 100%;
+      }
+      button:hover,
+      select:hover {
+        border-color: #336652;
+        background: #f1f6f1;
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 3px solid #aa6b13;
+      }
+      .counter {
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+      .counter button {
+        font-size: 20px;
+        width: 42px;
+        padding: 0;
+      }
+      main {
+        border: 1px solid #daded8;
+        background: white;
+        display: grid;
+        grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
+        border-radius: 20px;
+        overflow: hidden;
+      }
+      figure {
+        margin: 0;
+        min-width: 0;
+        background: #eef2eb;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .media {
+        background: #162c25;
+        aspect-ratio: 1.45;
+        display: grid;
+        place-items: center;
+        position: relative;
+        color: white;
+      }
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        position: absolute;
+        inset: 0;
+      }
+      .controls {
+        padding: 12px 16px;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+      .controls button {
+        background: #174f3d;
+        color: white;
+        border: none;
+      }
+      .controls button:hover {
+        background: #216c55;
+      }
+      article {
+        padding: clamp(20px, 3vw, 36px);
+      }
+      h2 {
+        font-size: clamp(30px, 3.2vw, 42px);
+        letter-spacing: -0.05em;
+        margin: 4px 0 0;
+      }
+      #stats {
+        margin: 6px 0 18px;
+        font-weight: 600;
+      }
+      #kind {
+        font-size: 12px;
+        font-weight: 650;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      dl {
+        margin: 0;
+        font-size: 14px;
+      }
+      dl > div {
+        display: grid;
+        grid-template-columns: 105px 1fr;
+        border-top: 1px solid #e5ebe5;
+        padding: 10px 0;
+        gap: 8px;
+      }
+      dd {
+        margin: 0;
+        text-align: right;
+        overflow-wrap: anywhere;
+      }
+      footer {
+        margin: 16px 0;
+        font-size: 13px;
+      }
+      @media (max-width: 840px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+        nav {
+          gap: 16px;
+        }
+        article {
+          padding: 18px;
+        }
+        .counter {
+          width: 100%;
+          justify-content: space-between;
+        }
+        .filter {
+          width: 100%;
+        }
+        select {
+          width: 100%;
+        }
+        .controls {
+          padding: 10px 9px;
+        }
+        .controls button {
+          padding: 0 9px;
+          font-size: 13px;
+        }
+        .controls span {
+          font-size: 13px;
+        }
+        .badge {
+          font-size: 12px;
+        }
+        header {
+          padding: 15px 0;
+        }
+        h1 {
+          margin-top: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header><b>HomeMatch</b><span class="badge">Repliers test data · No live listings</span></header>
+    <h1>Austin sample gallery</h1>
+    <p id="overview">Loading examples…</p>
+    <nav aria-label="Browse sample listings">
+      <div class="filter">
+        <label for="filter">Show</label>
+        <select id="filter">
+          <option value="all">All samples</option>
+          <option value="house">Single-family homes</option>
+          <option value="budget">Single-family · 3+ beds · up to $650k</option>
+          <option value="pool">Pool features reported</option>
+        </select>
+      </div>
+      <div class="counter">
+        <button id="back" aria-label="Previous listing">←</button
+        ><span aria-live="polite" id="position"></span
+        ><button id="forward" aria-label="Next listing">→</button>
+      </div>
+    </nav>
+    <main>
+      <figure>
+        <div class="media" id="media"></div>
+        <figcaption class="controls">
+          <button id="prev">‹ Previous</button><span id="number" aria-live="polite"></span
+          ><button id="next">Next ›</button>
+        </figcaption>
+      </figure>
+      <article>
+        <small id="kind"></small>
+        <h2 id="price"></h2>
+        <div id="stats"></div>
+        <dl id="facts"></dl>
+      </article>
+    </main>
+    <footer>
+      Sample photos load from Repliers. Property details and photos are for testing only. No association with
+      the Arizona homes in our index.
+    </footer>
+    <script type="module">
+      const get = (id) => document.getElementById(id);
+      const set = (id, val) => (get(id).textContent = val);
+      const money = new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+        maximumFractionDigits: 0,
+      });
+      const all = await (await fetch("/samples.json")).json();
+      const house = (r) => r.detail.style === "Single Family Residence";
+      const hasPool = (r) => !!r.detail.swimmingPool && r.detail.swimmingPool !== "None";
+      const filters = {
+        all: () => true,
+        house,
+        budget: (r) => house(r) && r.price != null && r.price <= 650000 && r.detail.numBedrooms >= 3,
+        pool: hasPool,
+      };
+      set(
+        "overview",
+        all.length +
+          " examples · " +
+          all.filter(house).length +
+          " single-family homes · " +
+          all.reduce((n, r) => n + r.images.length, 0) +
+          " photo references",
+      );
+      let rows = all,
+        index = Math.max(
+          0,
+          all.findIndex((r) => house(r) && hasPool(r)),
+        ),
+        photo = 0;
+      function showImage(step = 0) {
+        const current = rows[index],
+          media = get("media");
+        const pics = current.images;
+        get("next").disabled = get("prev").disabled = pics.length < 2;
+        if (!pics.length) {
+          media.textContent = "No sample photo";
+          set("number", "0 photos");
+          return;
+        }
+        photo = (photo + step + pics.length) % pics.length;
+        set("number", "Photo " + (photo + 1) + " of " + pics.length);
+        const image = new Image();
+        media.textContent = "Loading photo…";
+        image.alt = "Repliers sample " + current.sample + ", photo " + (photo + 1);
+        image.onload = () => {
+          if (image.parentElement === media) media.replaceChildren(image);
+        };
+        image.onerror = () => {
+          if (image.parentElement === media) media.textContent = "Photo unavailable";
+        };
+        image.src = "https://cdn.repliers.io/" + pics[photo] + "?class=medium";
+        media.append(image);
+      }
+      function listing(step = 0) {
+        const empty = rows.length === 0;
+        document.querySelector("main").hidden = empty;
+        document.querySelector("main").style.display = empty ? "none" : "grid";
+        get("back").disabled = get("forward").disabled = rows.length <= 1;
+        if (empty) {
+          set("position", "No examples");
+          return;
+        }
+        index = (index + step + rows.length) % rows.length;
+        const r = rows[index],
+          d = r.detail;
+        set("position", "Listing " + (index + 1) + " of " + rows.length);
+        set("kind", (d.style || d.propertyType || "Unknown type") + " · Austin, TX");
+        set("price", r.price == null ? "Price unknown" : money.format(r.price));
+        set(
+          "stats",
+          [
+            (d.numBedrooms ?? "?") + " beds",
+            (d.numBathrooms ?? "?") + " baths",
+            (d.sqft ?? "?") + " sq ft",
+          ].join(" · "),
+        );
+        const data = [
+          ["Year built", d.yearBuilt],
+          ["Garage spaces", d.numGarageSpaces],
+          ["Pool", d.swimmingPool],
+          ["Patio", d.patio],
+          ["Cooling", d.airConditioning],
+          ["Heating", d.heating],
+          ["Roof", d.roofMaterial],
+          ["Room records", r.rooms],
+        ];
+        const facts = get("facts");
+        facts.replaceChildren();
+        for (const [name, value] of data) {
+          const box = document.createElement("div"),
+            label = document.createElement("dt"),
+            item = document.createElement("dd");
+          label.textContent = name;
+          item.textContent = value == null || value === "" ? "Unknown" : value;
+          box.append(label, item);
+          facts.append(box);
+        }
+        photo = 0;
+        showImage();
+      }
+      get("filter").onchange = (e) => {
+        rows = all.filter(filters[e.target.value]);
+        index = 0;
+        listing();
+      };
+      get("back").onclick = () => listing(-1);
+      get("forward").onclick = () => listing(1);
+      get("prev").onclick = () => showImage(-1);
+      get("next").onclick = () => showImage(1);
+      listing();
+    </script>
+  </body>
+</html>

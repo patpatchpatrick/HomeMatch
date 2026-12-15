@@ -10,6 +10,16 @@ Set RENTCAST_REQUEST_BUDGET to the lesser of 30 and the included quota allocated
 
 A page commits atomically. Later pages may fail independently. Inspect ingestion_runs before resuming. Reimports update by provider ID and never deactivate missing records. Future workers should overlap refresh windows, back off on transient failures, validate actual status before deactivation and share the same usage ledger.
 
+## Repliers sample gallery
+
+On 2026-12-14, the [Repliers test feed](https://help.repliers.com/en/article/understanding-test-api-keys-1bmol07/) returned 22,452 active residential sale examples, including 557 in Austin, TX. A separate Arizona query returned zero examples. This tells us only about sample coverage. Access to live MLS listings requires authorization.
+
+The first 20 Austin records included 15 single-family homes, three duplexes, one lot and one unspecified style. All had photos (641 references, 12–40 each). Six reported pool features, 12 explicitly said none and two were unknown. A pool feature alone does not establish private access. Sixteen had room records and 12 had garage counts.
+
+For an authorized initial download, configure `REPLIERS_API_KEY` in the ignored local `.env`, start the migrated local database and run `npm run preview:repliers -- --download` once. This reserves one attempt before fetching one page. We used five of six attempts under our own fixed pilot cap, including coverage queries. [Repliers limits sample requests to one per second](https://help.repliers.com/en/article/accessing-our-sample-data-for-prototyping-purposes-14ddh9z/).
+
+Run `npm run preview:repliers` to serve the saved `data/experiments/repliers-austin.json` at [localhost](http://127.0.0.1:3103/). The gallery reads only that sanitized snapshot and loads images from the Repliers CDN. It needs no database or API key to serve. Keep sample media out of real property records. The snapshot excludes street addresses, contacts, remarks and image bytes.
+
 ## Optional property features
 
 The sale importer has no pool, cooling or garage facts. RentCast documents these in [property data](https://developers.rentcast.io/reference/property-data) under `features`. Keep the presence flags, types and `garageSpaces` separate. A pool flag alone cannot prove private access, and cooling alone cannot establish central AC.
