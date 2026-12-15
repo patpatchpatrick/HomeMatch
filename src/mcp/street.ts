@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Coordinates } from "../domain/property.js";
 import { lookupStreet, type StreetLookup } from "../providers/street-view.js";
 import { z } from "zod";
@@ -33,6 +33,10 @@ export function validStreetTicket(id: string, ticket: string, now = Date.now()) 
   const expires = Number(ticket.slice(0, 13));
   return expires > now && timingSafeEqual(Buffer.from(ticket.slice(14)), Buffer.from(sign(id, expires)));
 }
+
+// Only a fixed, non-sensitive signal crosses into the embedding widget.
+const fallbackScript = 'window.parent.postMessage("homematch:street-empty", "*")';
+export const fallbackScriptHash = "sha256-" + createHash("sha256").update(fallbackScript).digest("base64");
 
 export type StreetMode = "auto" | "map" | 50 | 150 | 250;
 export function embedPage(home: Coordinates, key: string, mode: StreetMode, lookup?: StreetLookup) {
@@ -71,7 +75,7 @@ export function embedPage(home: Coordinates, key: string, mode: StreetMode, look
     <style>:root{color-scheme:light dark}body{margin:0;font:12px/1.35 system-ui;height:100dvh;display:flex;flex-direction:column}
     iframe{border:0;width:100%;flex:1;min-height:200px}div{padding:5px 8px}</style>
     <iframe title="${map ? "Google Maps" : "Google Street View"}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" src="${src.href.replaceAll("&", "&amp;")}"></iframe>
-    <div>${caption}</div></html>`;
+    <div>${caption}</div>${lookup?.status === "empty" ? `<script>${fallbackScript}</script>` : ""}</html>`;
 }
 
 export async function streetPage(search: SearchService, propertyId: string, mode: StreetMode = "auto") {

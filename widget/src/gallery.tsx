@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { googleEmbed } from "../../src/domain/street.js";
 import { container, Link, local } from "./surface.js";
 import { Icon } from "./icon.js";
@@ -72,6 +72,23 @@ export function Street({
       ? origin + "/street/" + encodeURIComponent(h.propertyId) + "/" + encodeURIComponent(h.streetTicket)
       : null;
   const src = view === "auto" ? (reviewed ?? dynamic) : dynamic && dynamic + "?view=" + view;
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [noPanorama, setNoPanorama] = useState(false);
+  const showingMap = view === "map" || noPanorama;
+  useLayoutEffect(() => {
+    if (!open || !dynamic || src !== dynamic) return;
+    function onPreview(event: MessageEvent) {
+      if (
+        event.origin === origin &&
+        event.source === frame.current?.contentWindow &&
+        event.data === "homematch:street-empty"
+      )
+        setNoPanorama(true);
+    }
+    window.addEventListener("message", onPreview);
+    return () => window.removeEventListener("message", onPreview);
+  }, [open, dynamic, src, origin]);
+
   function selectView(next: typeof view) {
     setLoading(true);
     setView(next);
@@ -95,6 +112,7 @@ export function Street({
           <button
             aria-expanded={open}
             onClick={() => {
+              setNoPanorama(false);
               setView("auto");
               setLoading(!open);
               setOpen(!open);
@@ -112,6 +130,7 @@ export function Street({
           <div className="frame">
             {loading && <small role="status">Loading area preview…</small>}
             <iframe
+              ref={frame}
               key={src}
               title={"Area preview in " + h.city}
               src={src}
@@ -120,7 +139,7 @@ export function Street({
               onLoad={() => setLoading(false)}
             />
           </div>
-          {dynamic && (
+          {dynamic && !noPanorama && (
             <div className="view-options">
               <button onClick={() => selectView(view === "map" ? "auto" : "map")}>
                 {view === "map" ? "Street View" : "Satellite map"}
@@ -132,12 +151,10 @@ export function Street({
               )}
             </div>
           )}
-          {view !== "map" && <small>Street View shows nearby roads and may show a different home.</small>}
+          {!showingMap && <small>Street View shows nearby roads and may show a different home.</small>}
           <small>
             If imagery doesn’t load,{" "}
-            <Link url={view === "map" ? url + "map&zoom=18&center=" + point : external}>
-              open in Google Maps
-            </Link>
+            <Link url={showingMap ? url + "map&zoom=18&center=" + point : external}>open in Google Maps</Link>
             .
           </small>
         </div>

@@ -11,7 +11,7 @@ import { streetOrigin, streetTicket } from "./street.js";
 import { criteria } from "../search/contracts.js";
 import { describeMarket, type SearchService } from "../search/service.js";
 
-const uri = "ui://homematch/search-v5.html";
+const uri = "ui://homematch/search-v6.html";
 const script = readFileSync(new URL("../../dist/widget/search.js", import.meta.url), "utf8");
 export function renderWidget(local = false, fixtures = false) {
   const street = fixtures ? "" : (streetOrigin() ?? "");

@@ -1,5 +1,5 @@
 import type { SearchService } from "../search/service.js";
-import { streetPage, validStreetTicket } from "./street.js";
+import { fallbackScriptHash, streetPage, validStreetTicket } from "./street.js";
 import { renderWidget } from "./search.js";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import {
@@ -95,8 +95,7 @@ async function serveStreet(search: SearchService, req: IncomingMessage, res: Ser
     res
       .writeHead(200, {
         "Content-Type": "text/html; charset=utf-8",
-        "Content-Security-Policy":
-          "default-src 'none'; frame-src https://www.google.com; style-src 'unsafe-inline'; base-uri 'none'",
+        "Content-Security-Policy": `default-src 'none'; frame-src https://www.google.com; script-src '${fallbackScriptHash}'; style-src 'unsafe-inline'; base-uri 'none'`,
         "X-Content-Type-Options": "nosniff",
       })
       .end(html);

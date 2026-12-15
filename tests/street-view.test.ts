@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { lookupStreet, streetDirection } from "../src/providers/street-view.js";
-import { streetTicket, validStreetTicket, embedPage } from "../src/mcp/street.js";
+import { fallbackScriptHash, streetTicket, validStreetTicket, embedPage } from "../src/mcp/street.js";
 
 const home = { latitude: 33, longitude: -112 };
 const empty = { status: "ZERO_RESULTS" };
@@ -48,6 +48,15 @@ it("switches to an embedded satellite map after four misses and rejects distant 
       )
     ).status,
   ).toBe("empty");
+});
+
+it("only signals an automatic map fallback with a fixed CSP-approved message", () => {
+  const page = embedPage(home, "browser-key", "auto", { status: "empty" });
+  const script = page.match(/<script>(.*?)<\/script>/)?.[1] ?? "";
+  expect(script).toBe('window.parent.postMessage("homematch:street-empty", "*")');
+  expect(fallbackScriptHash).toBe("sha256-" + createHash("sha256").update(script).digest("base64"));
+  expect(embedPage(home, "browser-key", "map")).not.toContain("<script>");
+  expect(embedPage(home, "browser-key", "auto", { status: "unavailable" })).not.toContain("<script>");
 });
 
 it("does not treat missing credentials or provider failure as proof of no coverage", async () => {

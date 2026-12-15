@@ -35,7 +35,7 @@ Three Arizona homes have manually reviewed Google share embeds. Those take prece
 
 Selecting **Explore Street View** shares the coordinates with Google. The optional HTTPS relay also handles the browser frame. Each signed path authorizes one home for two hours or until the server restarts. The dedicated listener allows only preview GETs and limits valid requests to 60 per minute across the demo. A fresh search issues new links.
 
-When metadata is configured, a click checks for outdoor imagery at 50, 100, 150 and 250 meters, continuing only on `ZERO_RESULTS`. The first hit supplies an ephemeral panorama ID, approximate distance and initial direction toward the property coordinate. The road view may show a different home. After four misses, the viewer shows a satellite map. A missing key, service failure or timeout falls back to a 150 m Embed search. A blank viewer can still return HTTP 200. Use **Try up to 250 m** or **Satellite map** and visually check the result.
+When metadata is configured, a click checks for outdoor imagery at 50, 100, 150 and 250 meters, continuing only on `ZERO_RESULTS`. The first hit supplies an ephemeral panorama ID, approximate distance and initial direction toward the property coordinate. The road view may show a different home. After four misses, the viewer shows a satellite map. The preview frame signals that state to the widget. The widget checks the sending frame and origin, hides the street controls and points the external link to the map. A missing key, service failure or timeout falls back to a 150 m Embed search. A blank viewer can still return HTTP 200. Use **Try up to 250 m** or **Satellite map** and visually check the result.
 
 ## Repliers sample gallery
 

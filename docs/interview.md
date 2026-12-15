@@ -28,7 +28,7 @@
 
 22. **Showed what the search could verify.** In the Austin sample, a $500k cap, a single-family home and a reported pool left six examples. I showed the bedroom and lot targets used for ranking and put the limits of those assumptions in a separate panel. Adding four unverified wishes left the order and scores unchanged. I also checked that the HomeMatch logo remained legible in both themes.
 
-23. **Tested street imagery through a browser tunnel.** The local viewer could reach an address that ChatGPT couldn’t. I gave the viewer its own signed HTTPS route and tried an actual Scottsdale home. Both the wider street search and satellite map rendered in a simulated host. I tested automatic panorama selection against offline responses while Google’s metadata API was disabled.
+23. **Tested street imagery through a browser tunnel.** I gave the viewer its own signed HTTPS route so it could load outside my laptop. Google found nearby outdoor panoramas for six Scottsdale homes, 19–181 meters away. I used the camera position to aim toward each home and labeled the distance. Then I tried larger lots and found a home with no panorama within 250 meters. I verified in Chrome that the widget showed a satellite map for that home and removed the redundant retry buttons. These tests used a simulated host.
 
 **Demo to remember.** Across both cities, 265 homes had at least three bedrooms and cost up to $650k. Preferring a park within half a mile changed the order. Requiring it left 165 matches. Raising the budget to $700k kept that requirement and brought back 18 more options. These are straight-line distances to mapped park areas in a partial snapshot.
 
