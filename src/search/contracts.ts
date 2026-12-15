@@ -126,6 +126,12 @@ export const criteria = z
     unsupportedRequirements: limitations,
     unsupportedPreferences: limitations,
     sort: z.enum(["relevance", "priceAsc", "priceDesc"]).default("relevance"),
+    includeAllByPrice: z
+      .boolean()
+      .optional()
+      .describe(
+        "For price sorts, include all homes meeting the requirements even without preference points. Omit unless requested.",
+      ),
     limit: z.int().min(1).max(12).default(6),
     offset: z.int().min(0).max(10000).default(0),
   })
@@ -148,9 +154,11 @@ export type Query = Pick<
   | "withPropertyRecord"
   | "withStreetPreview"
   | "sort"
+  | "includeAllByPrice"
   | "offset"
   | "limit"
 > & { rules: Rule[] };
+export type PriceFit = { eligible: number; positive: number; unverified: number };
 export type FieldCoverage = Rule & {
   otherwiseEligible: number;
   known: number;
@@ -216,6 +224,12 @@ export interface PropertySearchBackend {
   coverage(): Promise<Coverage[]>;
   findCandidates(
     input: Query,
-  ): Promise<{ total: number; homes: Ranked[]; fieldCoverage: FieldCoverage[]; unresolved: number }>;
+  ): Promise<{
+    total: number;
+    homes: Ranked[];
+    fieldCoverage: FieldCoverage[];
+    unresolved: number;
+    priceFit: PriceFit | null;
+  }>;
   details(propertyId: string, listingId?: string): Promise<Candidate | null>;
 }

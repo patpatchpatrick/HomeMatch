@@ -373,6 +373,24 @@ p[role="alert"] {
   margin-top: 6px;
   text-wrap: pretty;
 }
+.price-view {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.price-view button {
+  background: transparent;
+  color: var(--accent);
+  font-size: inherit;
+  border: 0;
+  min-height: 32px;
+  padding: 4px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .criteria-group {
   display: grid;
   grid-template-columns: 76px minmax(0, 1fr);

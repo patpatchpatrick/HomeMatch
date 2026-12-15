@@ -51,6 +51,35 @@ function ResultsTitle({ result }: { result: Results }) {
   );
 }
 
+function PriceView({ result, submit }: { result: Results; submit: (args: Record<string, unknown>) => void }) {
+  const { priceFit, criteria } = result;
+  if (!priceFit || priceFit.positive === priceFit.eligible) return null;
+  const all = criteria.includeAllByPrice;
+  const graded = result.appliedCriteria.some((rule) => rule.operator === "higher");
+  if (all && !priceFit.positive)
+    return <p className="notice">No confirmed preference matches. Showing all eligible homes.</p>;
+  return (
+    <div className="price-view">
+      {priceFit.positive > 0 && (
+        <span>
+          {all
+            ? "All homes meeting your requirements"
+            : graded
+              ? "Positive preference fit only"
+              : "At least one preference matched"}
+        </span>
+      )}
+      <button type="button" onClick={() => submit({ ...criteria, includeAllByPrice: !all, offset: 0 })}>
+        {all
+          ? `Show ${priceFit.positive.toLocaleString("en-US")} with a positive fit`
+          : priceFit.eligible === 1
+            ? "Show home"
+            : `Show all ${priceFit.eligible.toLocaleString("en-US")}`}
+      </button>
+    </div>
+  );
+}
+
 function Coverage({ result }: { result: Results }) {
   if (!result.covered.length) return null;
   return (
@@ -178,6 +207,7 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
           <>
             <ResultsTitle result={result} />
             <CriteriaSummary result={result} key={revision} />
+            <PriceView result={result} submit={submit} />
             {(result.uncovered.length > 0 || result.status === "empty") && result.alternatives.length > 0 && (
               <div className="examples">
                 {c.zipCode || c.radius ? (

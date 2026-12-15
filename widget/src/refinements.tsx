@@ -5,7 +5,11 @@ import { withRules } from "../../src/search/normalize.js";
 import { availableFields, initial, RuleRows, submittedRules } from "./rule-editor.js";
 
 export function refine(current: Criteria, draft: Rule[], sort: Criteria["sort"]) {
-  return { ...withRules(current, submittedRules(draft)), sort };
+  return {
+    ...withRules(current, submittedRules(draft)),
+    sort,
+    includeAllByPrice: sort === "relevance" ? undefined : current.includeAllByPrice,
+  };
 }
 
 export function Refinements({

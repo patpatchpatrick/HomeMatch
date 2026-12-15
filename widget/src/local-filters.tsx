@@ -45,6 +45,7 @@ export function Filters({
       cities,
       criteria,
       sort,
+      includeAllByPrice: sort === "relevance" ? undefined : current?.includeAllByPrice,
       withPropertyRecord: current?.withPropertyRecord,
       withStreetPreview: current?.withStreetPreview,
     });

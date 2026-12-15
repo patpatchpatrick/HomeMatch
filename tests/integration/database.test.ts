@@ -253,6 +253,56 @@ test("rank before limiting, preserve ties, disclose proxies and unknown evidence
   expect((await service.details(home.propertyId, home.listingId))?.price).toBe(home.price);
 });
 
+test("price sorting filters before pagination, keeps partial fits and can show all eligible homes", async () => {
+  const input = {
+    cities: [market],
+    minBedrooms: 3,
+    sort: "priceAsc",
+    preferences: [office, { ...yard, target: 9000 }],
+    limit: 1,
+  };
+  const first = await service.search(input);
+  expect(first).toMatchObject({
+    status: "matches",
+    total: 2,
+    priceFit: { eligible: 3, positive: 2, unverified: 0 },
+    homes: [{ price: 630000, score: 0.25 }],
+  });
+  expect(first.fieldCoverage.map((field) => field.otherwiseEligible)).toEqual([4, 3, 3]);
+  expect((await service.search({ ...input, offset: 1 })).homes).toMatchObject([{ price: 690000, score: 1 }]);
+  expect((await service.search({ ...input, sort: "priceDesc" })).homes).toMatchObject([{ price: 690000 }]);
+  const all = await service.search({ ...input, includeAllByPrice: true, limit: 10 });
+  expect(all.homes.map((h) => h.price)).toEqual([605000, 630000, 690000]);
+  expect(all.total).toBe(3);
+  expect(all.priceFit).toEqual(first.priceFit);
+  expect(await service.search({ ...input, preferences: [] })).toMatchObject({ total: 3, priceFit: null });
+  expect(await service.search({ ...input, sort: "relevance" })).toMatchObject({ total: 3, priceFit: null });
+});
+
+test("zero preference results never trigger changes to the requirements or hide review rows", async () => {
+  const input = { ...criteria, sort: "priceDesc", preferences: [{ ...yard, target: 12000 }] };
+  const misses = await service.search(input);
+  expect(misses).toMatchObject({
+    status: "no_preference_matches",
+    total: 0,
+    homes: [],
+    suggestions: [],
+    priceFit: { eligible: 2, positive: 0, unverified: 0 },
+  });
+  const unknown = await service.search({ ...input, preferences: [], preferWalkability: "low" });
+  expect(unknown).toMatchObject({
+    status: "no_preference_matches",
+    total: 0,
+    priceFit: { eligible: 2, positive: 0, unverified: 2 },
+  });
+  expect(unknown.message).toContain("can't verify");
+  const review = await service.search({
+    ...input,
+    criteria: [{ field: "pool", operator: "unknown", importance: "required" }],
+  });
+  expect(review).toMatchObject({ status: "unknown_only", total: 2, priceFit: null });
+});
+
 test("PostGIS radius is measured in miles", async () => {
   const radius = { latitude: 33.5, longitude: -111.92, miles: 1 };
   expect((await service.search({ ...criteria, radius })).total).toBe(2);
@@ -411,6 +461,12 @@ test("SQL ranks a pool above unknown and unknown above no before pagination", as
       unknown: 1,
       confirmedMatches: 1,
       confirmedFailures: 1,
+    });
+    const byPrice = await service.search({ ...args, sort: "priceAsc" });
+    expect(byPrice).toMatchObject({
+      total: 1,
+      homes: [{ price: 630000 }],
+      priceFit: { eligible: 3, positive: 1, unverified: 1 },
     });
     const hard = await service.search({ ...args, criteria: [{ ...poolRule, importance: "required" }, beds] });
     expect(hard.homes.map((h) => h.price)).toEqual([630000]);

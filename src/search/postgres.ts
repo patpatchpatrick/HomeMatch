@@ -2,6 +2,7 @@ import { weights, type Field } from "./fields.js";
 import type { Pool } from "pg";
 import type {
   Query,
+  PriceFit,
   Ranked,
   FieldCoverage,
   Candidate,
@@ -173,6 +174,18 @@ export class PostgresSearchBackend implements PropertySearchBackend {
         'confirmedMatches',count(*) FILTER(WHERE ${scope} AND ${matched} AND actual->${i}<>'null'::jsonb))`;
     });
     const score = max ? `(${sum(points)})/${max}::float8` : "null::float8";
+    // Keep the hard-filter population for coverage and the reversible price view.
+    // A review of unknown facts must always include every requested review row.
+    const priceView = input.sort !== "relevance" && max > 0 && !rules.some((r) => r.operator === "unknown");
+    const positiveOnly = priceView && !input.includeAllByPrice;
+    const unknowns = rules.flatMap((r, i) =>
+      r.importance === "required" ? [] : [`grades[${i + 1}] IS NULL`],
+    );
+    const priceStats = priceView
+      ? `(SELECT json_build_object(
+      'eligible',count(*), 'positive',count(*) FILTER (WHERE score > 0),
+      'unverified',count(*) FILTER (WHERE ${unknowns.join(" AND ")})) FROM eligible)`
+      : "null";
     const sorting = {
       relevance: 'score DESC NULLS LAST,"missWeight"',
       priceAsc: "price ASC NULLS LAST",
@@ -185,6 +198,7 @@ export class PostgresSearchBackend implements PropertySearchBackend {
       homes: Row[];
       stats: Counts[];
       unresolved: number;
+      priceFit: PriceFit | null;
     }>(
       `
       WITH measured AS (
@@ -196,18 +210,20 @@ export class PostgresSearchBackend implements PropertySearchBackend {
         SELECT *,${sum(failures)} AS fails,${sum(misses)} AS misses FROM measured
       ), eligible AS (
         SELECT *,${score} AS score,${sum(penalties)} AS "missWeight" FROM checked WHERE fails=0
+      ), visible AS (
+        SELECT * FROM eligible ${positiveOnly ? "WHERE score > 0" : ""}
       ), page AS (
-        SELECT * FROM eligible ORDER BY ${order} LIMIT ${bind(input.limit)} OFFSET ${bind(input.offset)}
+        SELECT * FROM visible ORDER BY ${order} LIMIT ${bind(input.limit)} OFFSET ${bind(input.offset)}
       ), details AS (
         SELECT ${projection},q.actual,q.grades,q.score,q."missWeight" ${joins} JOIN page q ON q."listingId"=l.id
       )
-      SELECT (SELECT count(*)::int FROM eligible) AS total,
+      SELECT (SELECT count(*)::int FROM visible) AS total, ${priceStats} AS "priceFit",
         coalesce((SELECT json_agg(details ORDER BY ${order}) FROM details),'[]') AS homes,
         count(*) FILTER(WHERE fails>0 AND misses=0)::int AS unresolved,
         json_build_array(${counts.join(",")}) AS stats FROM checked`,
       params,
     );
-    const { total, homes: page, stats, unresolved } = result.rows[0]!;
+    const { total, homes: page, stats, unresolved, priceFit } = result.rows[0]!;
     const homes = page.map(({ actual, grades, ...home }) => ({
       ...home,
       evaluations: grades.map((satisfaction, i) => ({ actual: actual[i]!, satisfaction })),
@@ -217,6 +233,6 @@ export class PostgresSearchBackend implements PropertySearchBackend {
       return { ...rules[i]!, ...counts, known, confirmedFailures: known - counts.confirmedMatches };
     });
     await this.attachPhotos(homes);
-    return { total, homes, fieldCoverage, unresolved };
+    return { total, homes, fieldCoverage, unresolved, priceFit };
   }
 }

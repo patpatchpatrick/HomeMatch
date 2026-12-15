@@ -8,6 +8,10 @@ A home can exist without an active listing. For the first demo, scope results to
 - Explain measurable proxies. A spare bedroom may suit home office use. Lot area includes the house and does not prove usable yard size. Straight-line distance says nothing about travel time. Exclude discriminatory filters and demographic steering.
 - Lead with price, location, beds, baths, size and one meaningful trade-off. Keep tools useful without a widget. Never invent facts, media, availability or exhaustive coverage.
 
+## Price sorting
+
+Best match ranks every home that passes the requirements. Lowest and highest price with scored preferences initially show homes with an unrounded fit above zero. A partial match qualifies. Compute this across the full eligible set before ordering by price and stable IDs, then paginate. Keep the full counts for coverage. **Show all** keeps the price direction and requirements and restores homes with zero or unverified fit. Requirements-only searches and explicit unknown-fact reviews skip this filter.
+
 ## Walkability and area descriptions
 
 Show the EPA National Walkability Index as an area measure on a 1–20 scale. For a stated EPA minimum use `walkability` with `gte`. For a general preference such as “more walkable”, disclose the EPA interpretation and use `walkability` with `higher` with low, medium or high importance. A named Walk Score, Bike Score or Transit Score requires independent data. Never infer a usable route or walking time.

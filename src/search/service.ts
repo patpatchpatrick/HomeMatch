@@ -108,6 +108,7 @@ export class SearchService {
     const common = {
       appliedCriteria: rules,
       fieldCoverage: [] as FieldCoverage[],
+      priceFit: null,
       unresolved: 0,
       criteria: input,
       disclosure: note,
@@ -149,7 +150,32 @@ export class SearchService {
     if (input.withStreetPreview && !covered.some((m) => m.streetPreviews))
       return unknown("No reviewed Street View embeds in the searched markets.");
     const query = { ...input, rules, cities: covered.map(({ city, state }) => ({ city, state })) };
-    const { homes: rows, fieldCoverage, total, unresolved } = await this.backend.findCandidates(query);
+    const {
+      homes: rows,
+      fieldCoverage,
+      total,
+      unresolved,
+      priceFit,
+    } = await this.backend.findCandidates(query);
+    if (!total && priceFit?.eligible) {
+      const n = priceFit.eligible;
+      const reason =
+        priceFit.unverified === n
+          ? "The available data can't verify any of your preferences."
+          : "We couldn't confirm a preference match.";
+      return {
+        ...common,
+        status: "no_preference_matches",
+        total,
+        fieldCoverage,
+        unresolved,
+        priceFit,
+        message:
+          prefix +
+          `${n} ${n === 1 ? "home meets" : "homes meet"} your requirements. ${reason} You can still view ${n === 1 ? "that home" : "all " + n + " homes"} by price.` +
+          offer,
+      };
+    }
     const homes = rows.map((h) => explain(h, rules));
     const review = rules.some((r) => r.operator === "unknown");
     const unavailable = rules.some((r) => {
@@ -181,6 +207,13 @@ export class SearchService {
         : unavailable
           ? "A required field is unavailable in the searched markets."
           : "No verified matches in this partial index.";
+    if (priceFit && priceFit.positive < priceFit.eligible) {
+      text += ` ${priceFit.positive} of ${priceFit.eligible} eligible homes earned preference points.`;
+      if (priceFit.unverified) text += ` All preference data is missing for ${priceFit.unverified}.`;
+      text += input.includeAllByPrice
+        ? " Showing all eligible homes by price."
+        : " Sorting only homes with preference points by price.";
+    }
     if (!review) text += coverageText(fieldCoverage, total);
     if (
       !total &&
@@ -211,6 +244,7 @@ export class SearchService {
       total: status === "unverifiable" ? null : total,
       homes,
       unresolved,
+      priceFit,
       fieldCoverage,
       message: prefix + text + offer,
     };

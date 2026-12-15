@@ -77,20 +77,22 @@ export async function suggestChanges(
     if (check.total) suggestions.push({ label, criteria: { ...trial, offset: 0 }, total: check.total });
     if (suggestions.length === 2) break;
   }
-  // Removing a single hard condition gives exactly its otherwise-eligible count.
-  // With no confirmed negatives the separate unknown review already covers it.
+  // Recount after removing a requirement. Price views may further narrow eligible homes.
   for (const [i, c] of coverage.entries()) {
     if (suggestions.length >= 2) break;
     if (c.importance !== "required" || !c.confirmedFailures) continue;
     if (definition(c.field).kind !== "boolean" && c.field !== "garageSpaces") continue;
-    suggestions.push({
-      label: "Search without the " + definition(c.field).label.toLowerCase() + " requirement",
-      criteria: withRules(
-        input,
-        query.rules.filter((_, j) => i !== j),
-      ),
-      total: c.otherwiseEligible,
-    });
+    const rules = query.rules.filter((_, j) => i !== j);
+    const total =
+      query.sort !== "relevance" && !query.includeAllByPrice && rules.some((r) => r.importance !== "required")
+        ? (await backend.findCandidates({ ...query, rules, offset: 0, limit: 1 })).total
+        : c.otherwiseEligible;
+    if (total)
+      suggestions.push({
+        label: "Search without the " + definition(c.field).label.toLowerCase() + " requirement",
+        criteria: withRules(input, rules),
+        total,
+      });
   }
   return suggestions;
 }

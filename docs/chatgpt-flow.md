@@ -33,6 +33,12 @@ ChatGPT writes the surrounding reply and may add its own map, follow-up question
 - **Narrow search** opens the same [rule editor](../widget/src/rule-editor.tsx) as the preview. **Add filter** offers unused fields. A new filter starts as a preference. Change its priority to **Must have** to exclude homes without a confirmed match. The × removes one row. **Cancel** and **Close filters** discard the draft.
 - **Apply changes** runs one read-only search from page one and sends the revised criteria and visible IDs to hosts accepting model context updates. It preserves the city, ZIP, radius, dataset, unsupported requests and untouched rules. ChatGPT can supply two bounds or targets for the same field. The editor keeps both rows and lets the buyer edit them independently.
 
+## Sorting by price
+
+For a price sort with preferences, `total` counts homes in the selected view. `priceFit.eligible` counts all homes meeting the requirements, `positive` counts those with a fit above zero, and `unverified` counts those lacking all requested preference evidence. **Show all** sends `includeAllByPrice: true` and resets the offset. The buyer can return to the shorter list. For searches without scored preferences, Best match and explicit missing-fact reviews, `priceFit` is null.
+
+If `status` is `no_preference_matches`, the buyer still has eligible options. Explain the gap and offer all eligible homes at the same price limits. Keep unknowns separate from confirmed misses. Only suggest relaxing requirements when no home meets them.
+
 ## How we show preferences we can’t verify
 
 For a buyer who works from home and has a dog, ChatGPT can mark a bedroom target as a proxy for office space and lot size as a proxy for yard space. Only the measurements appear under **Preferred**. Expand the gray panel to see how those measurements relate to the request. If the buyer also wants a dedicated office and a fenced yard, put those unverified features in `unsupportedPreferences`. They appear individually in the panel and carry no weight. If either is mandatory, use `unsupportedRequirements` and explain why an exact match cannot be confirmed.
@@ -45,7 +51,7 @@ The widget counts unscored requests separately from missing facts for a particul
 
 Wait for the buyer. The button resubmits the suggested criteria with `operator: "unknown"` on pool alone. The `unknown_only` page excludes recorded negatives and positives, preserves all other requirements and labels homes for review. Never count those homes as confirmed pool matches.
 
-“I'd love a pool” keeps all eligible homes. In the Austin sample, 13 report a pool, one is unknown and 167 report no pool. With pool as the only preference, relevance puts them in that order.
+With Best match, “I'd love a pool” keeps all eligible homes. In the Austin sample, 13 report a pool, one is unknown and 167 report no pool. With pool as the only preference, relevance puts them in that order.
 
 For each requirement, `fieldCoverage` counts homes meeting every other requirement. For each preference it counts the entire eligible set. `unresolved` counts homes whose only blockers are missing facts. A home missing both pool and bedroom information contributes to `unresolved` but cannot appear in a pool-only review when bedrooms are required. Never add the individual field counts together.
 

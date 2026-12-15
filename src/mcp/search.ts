@@ -11,7 +11,7 @@ import { streetOrigin, streetTicket } from "./street.js";
 import { criteria } from "../search/contracts.js";
 import { describeMarket, type SearchService } from "../search/service.js";
 
-const uri = "ui://homematch/search-v7.html";
+const uri = "ui://homematch/search-v8.html";
 const script = readFileSync(new URL("../../dist/widget/search.js", import.meta.url), "utf8");
 export function renderWidget(local = false, fixtures = false) {
   const street = fixtures ? "" : (streetOrigin() ?? "");
@@ -27,6 +27,7 @@ const searchInstructions = [
   "Name missing cities and say where you searched. Offer returned alternatives or counted changes and wait for a choice. Uncovered means unknown, never zero matches.",
   "Use criteria rules with field, operator (eq, gte, lte), value and importance (required filters, high/medium/low rank). Use USD, square feet and miles. Avoid duplicate legacy filters. Disclose proxies.",
   "Explain missing facts from fieldCoverage. Offer counted unknowns in plain language. Use unknown only for review after consent. Fit measures confirmed preferences. Unknowns earn zero and beat confirmed misses on ties.",
+  "Price sorts with preferences default to homes earning preference points. Use total for the current view and priceFit.eligible for all homes meeting the requirements. Offer includeAllByPrice=true for all eligible homes, including unknowns. Never relax requirements for no_preference_matches.",
   "Use straight-line proximity up to 2 miles. For 'near a park' offer a disclosed half-mile preference. Use required only for hard limits. Cite © OpenStreetMap contributors (https://www.openstreetmap.org/copyright) for mapped places.",
   "Use walkability with higher for a general preference or gte for an explicit EPA area threshold (1–20). Routes, private pool access, proprietary scores, central AC and demographic filters are unsupported.",
   "When cards render, give a short summary and at most one useful follow-up. Distinguish total eligible from the page shown. A 100 score only covers evaluated criteria. Keep the returned order for references like 'first'.",
@@ -97,7 +98,7 @@ export function registerSearch(server: McpServer, service: SearchService, fixtur
                 ? " Some preferences could not be verified and are excluded from scoring."
                 : "") +
               (result.status === "matches" && homes.length
-                ? ` Showing ${result.criteria.offset + 1}–${result.criteria.offset + homes.length} of ${result.total} eligible homes in the widget.`
+                ? ` Showing ${result.criteria.offset + 1}–${result.criteria.offset + homes.length} of ${result.total} ${result.priceFit && !result.criteria.includeAllByPrice ? "homes earning preference points" : "eligible homes"} in the widget.`
                 : ""),
           ),
         };
