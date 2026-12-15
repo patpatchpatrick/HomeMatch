@@ -1,9 +1,6 @@
 homematch.scapegoatsports.com {
-  header {
-    Cache-Control "no-store"
-    X-Content-Type-Options "nosniff"
-  }
-  @demo path /mcp /health
+  header X-Content-Type-Options "nosniff"
+  @demo path /mcp /health /icon.png /favicon.ico
   handle @demo {
     request_body {
       max_size 64KB

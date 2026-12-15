@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { once } from "node:events";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
@@ -51,6 +52,45 @@ test("an SDK client discovers and calls the read-only tool and fetches its widge
     ]);
   } finally {
     await client.close();
+  }
+});
+
+test("staging advertises the hosted icon and serves only the public PNG to cross-origin clients", async () => {
+  const demo = createHttpServer(undefined, false, "127.0.0.1");
+  demo.listen(0, "127.0.0.1");
+  await once(demo, "listening");
+  try {
+    const addr = demo.address();
+    if (!addr || typeof addr === "string") throw new Error("No listener");
+    const url = "http://127.0.0.1:" + addr.port;
+    for (const path of ["/icon.png", "/favicon.ico"]) {
+      const image = await fetch(url + path, { headers: { Origin: "https://example.com" } });
+      expect(image.status).toBe(200);
+      expect(image.headers.get("content-type")).toBe("image/png");
+      expect(image.headers.get("access-control-allow-origin")).toBe("*");
+      const source = readFileSync("widget/assets/HomeMatch-icon.png");
+      expect(Buffer.from(await image.arrayBuffer())).toEqual(source);
+      const head = await fetch(url + path, { method: "HEAD" });
+      expect(head.status).toBe(200);
+      expect(head.headers.get("content-length")).toBe(String(source.length));
+      expect((await fetch(url + path, { method: "POST" })).status).toBe(405);
+    }
+    const client = new Client({ name: "demo-icon", version: "1" });
+    try {
+      await client.connect(new StreamableHTTPClientTransport(new URL(url + "/mcp")));
+      const { tools } = await client.listTools();
+      const { resources } = await client.listResources();
+      for (const item of [client.getServerVersion(), ...tools, ...resources]) {
+        expect(item?.icons).toEqual([
+          { src: "https://127.0.0.1/icon.png", mimeType: "image/png", sizes: ["64x64"] },
+        ]);
+      }
+    } finally {
+      await client.close();
+    }
+  } finally {
+    demo.close();
+    await once(demo, "close");
   }
 });
 

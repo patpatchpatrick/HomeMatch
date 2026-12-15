@@ -1,5 +1,5 @@
 import type { SearchService } from "../search/service.js";
-import { brand, iconUrl } from "./branding.js";
+import { discoveryBrand, iconUrl } from "./branding.js";
 import { registerSearch } from "./search.js";
 import { readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/server";
@@ -25,7 +25,8 @@ const html = `<!doctype html>
 <output>Waiting for the connection check…</output>
 <script>${script.replace(/<\/script/gi, "<\\/script")}</script></html>`;
 
-export function createMcpServer(search?: SearchService, fixtures = false) {
+export function createMcpServer(search?: SearchService, fixtures = false, demoHost?: string) {
+  const brand = discoveryBrand(demoHost);
   const server = new McpServer({ name: "homematch", title: "HomeMatch", version: "0.1.0", ...brand });
   registerAppResource(server, "HomeMatch status", uri, brand, async () => ({
     contents: [{ uri, mimeType: RESOURCE_MIME_TYPE, text: html }],
@@ -48,6 +49,6 @@ export function createMcpServer(search?: SearchService, fixtures = false) {
       structuredContent: { connected: true },
     }),
   );
-  if (search) registerSearch(server, search, fixtures);
+  if (search) registerSearch(server, search, fixtures, brand);
   return server;
 }

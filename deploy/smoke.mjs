@@ -18,6 +18,21 @@ try {
   assert.equal((await fetch(url, { headers: { Origin: "https://example.com" } })).status, 403);
   await client.connect(new StreamableHTTPClientTransport(url));
   const { tools } = await client.listTools();
+  const { resources } = await client.listResources();
+  const icon = new URL("/icon.png", url);
+  for (const entry of [client.getServerVersion(), ...tools, ...resources]) {
+    assert.equal(entry.icons[0].src, icon.href);
+    assert.equal(entry.icons[0].mimeType, "image/png");
+  }
+  const png = await fetch(icon, { redirect: "error" });
+  assert.equal(png.status, 200);
+  assert.equal(png.headers.get("content-type"), "image/png");
+  const bytes = Buffer.from(await png.arrayBuffer());
+  assert.equal(bytes.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+  assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [64, 64]);
+  const favicon = await fetch(new URL("/favicon.ico", url), { redirect: "error" });
+  assert.deepEqual(Buffer.from(await favicon.arrayBuffer()), bytes);
+  console.log("Hosted PNG and favicon verified for server, tools and resources.");
   assert.equal(tools.length, 5);
   assert.ok(tools.every((t) => t.annotations?.readOnlyHint));
   assert.equal((await call("check_connection")).connected, true);

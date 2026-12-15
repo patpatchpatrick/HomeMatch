@@ -1,5 +1,6 @@
 import type { SearchService } from "../search/service.js";
 import { fallbackScriptHash, streetPage, validStreetTicket } from "./street.js";
+import { iconPath, mark } from "./branding.js";
 import { renderWidget } from "./search.js";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import {
@@ -21,6 +22,21 @@ export function createHttpServer(search?: SearchService, fixtures = false, demoH
     const path = req.url?.split("?")[0];
     const probe = demoHost && path === "/health" && req.socket.remoteAddress === "127.0.0.1";
     if (!probe && !validHost(req, res)) return;
+    if (demoHost && (path === iconPath || path === "/favicon.ico")) {
+      if (req.method !== "GET" && req.method !== "HEAD") {
+        res.writeHead(405, { Allow: "GET, HEAD" }).end();
+        return;
+      }
+      res
+        .writeHead(200, {
+          "Content-Type": "image/png",
+          "Content-Length": mark.length,
+          "Cache-Control": "public, max-age=3600",
+          "Access-Control-Allow-Origin": "*",
+        })
+        .end(req.method === "HEAD" ? undefined : mark);
+      return;
+    }
     if (demoHost) {
       res.setHeader("Cache-Control", "no-store");
       const origin = req.headers.origin;
@@ -69,7 +85,7 @@ export function createHttpServer(search?: SearchService, fixtures = false, demoH
     }
 
     try {
-      const server = createMcpServer(search, fixtures);
+      const server = createMcpServer(search, fixtures, demoHost);
       const transport = new NodeStreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
         enableJsonResponse: true,

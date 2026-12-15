@@ -6,7 +6,7 @@ import {
   RESOURCE_MIME_TYPE,
 } from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
-import { brand, iconUrl } from "./branding.js";
+import { type discoveryBrand, iconUrl } from "./branding.js";
 import { streetOrigin, streetTicket } from "./street.js";
 import { comparisonInput } from "../search/comparison.js";
 import { criteria } from "../search/contracts.js";
@@ -51,7 +51,12 @@ async function safely<T>(action: () => Promise<T>) {
     };
   }
 }
-export function registerSearch(server: McpServer, service: SearchService, fixtures = false) {
+export function registerSearch(
+  server: McpServer,
+  service: SearchService,
+  fixtures: boolean,
+  brand: ReturnType<typeof discoveryBrand>,
+) {
   const origin = fixtures ? null : streetOrigin();
   const frameDomains = origin?.startsWith("https://")
     ? ["https://www.google.com", origin]

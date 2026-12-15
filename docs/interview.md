@@ -44,6 +44,8 @@
 
 30. **Separated the demo from development.** I measured server capacity, transferred the indexed homes without calling the data providers again and ran HomeMatch with a database reader. I tested all five tools over private HTTPS first, then repeated the checks against the public Cloudflare hostname. The public Tempe comparison reproduced the same $41,000 trade-off as the local search. The signed-in ChatGPT rehearsal is still pending.
 
+31. **Tested the icon separately from the widget.** The embedded PNG still showed a broken image in the ChatGPT composer. I hosted it on the staging domain and verified the public image and the icon URL on every tool. ChatGPT’s mention still needs a signed-in check.
+
 **Demo to remember.** Across Phoenix, Scottsdale and Tempe, 966 homes had at least three bedrooms and cost up to $650k. Requiring a mapped park within half a mile left 658 matches. Raising the budget to $700k kept that requirement and brought back 72 more options. These are straight-line distances to mapped park areas in a partial snapshot.
 
 The first Austin search and photos rendered in ChatGPT. The revised controls and follow-ups after edits still need a signed-in check.
