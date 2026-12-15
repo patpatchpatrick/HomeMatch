@@ -34,6 +34,8 @@
 
 25. **Expanded coverage with a fixed budget.** I used five requests to add Tempe and expand Phoenix and Scottsdale. The import added 2,269 homes and refreshed 51. I reused the saved map, EPA and property data. Five new Scottsdale listings matched property records I already had. I checked the new cities through the MCP client and used Mesa to test the coverage gap.
 
+26. **Checked branding outside the widget.** The results looked right but a ChatGPT mention showed a broken icon. I switched the embedded icon to PNG and checked the bytes and size returned by the live server. Chrome rendered the icon at 20 pixels. The signed-in mention still needs a check.
+
 **Demo to remember.** Across Phoenix, Scottsdale and Tempe, 966 homes had at least three bedrooms and cost up to $650k. Requiring a mapped park within half a mile left 658 matches. Raising the budget to $700k kept that requirement and brought back 72 more options. These are straight-line distances to mapped park areas in a partial snapshot.
 
 The first Austin search and photos rendered in ChatGPT. The revised controls and follow-ups after edits still need a signed-in check.

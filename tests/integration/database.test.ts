@@ -277,7 +277,12 @@ test("SDK client searches the isolated database, refines and reads a listing", a
     ]);
     expect(tools.tools.every((t) => t.annotations?.readOnlyHint)).toBe(true);
     const brand = client.getServerVersion()?.icons;
-    expect(brand).toMatchObject([{ mimeType: "image/svg+xml", src: expect.stringMatching(/^data:image/) }]);
+    expect(brand).toMatchObject([
+      { mimeType: "image/png", sizes: ["64x64"], src: expect.stringMatching(/^data:image\/png;base64,/) },
+    ]);
+    const png = Buffer.from(brand![0]!.src.split(",")[1]!, "base64");
+    expect(png.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([64, 64]);
     for (const tool of tools.tools) expect(tool.icons).toEqual(brand);
     const coverage = await client.callTool({ name: "get_coverage", arguments: {} });
     expect(coverage.structuredContent).toMatchObject({

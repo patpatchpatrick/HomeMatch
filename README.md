@@ -145,6 +145,6 @@ See [OpenAI connection instructions](https://developers.openai.com/plugins/deplo
 
 ## Project guide
 
-The [widget wordmark](widget/assets/HomeMatch-logo.svg) follows the host theme. The [PNG wordmark](widget/assets/HomeMatch-logo.png) is available for presentations on dark backgrounds. The [square icon](widget/assets/HomeMatch-icon.svg) is embedded in the server and tool metadata.
+The [widget wordmark](widget/assets/HomeMatch-logo.svg) follows the host theme. The [PNG wordmark](widget/assets/HomeMatch-logo.png) is available for presentations on dark backgrounds. The server, tools and resources embed a transparent [64×64 PNG](widget/assets/HomeMatch-icon.png) exported from the [square SVG](widget/assets/HomeMatch-icon.svg). When changing the mark, update both files, rebuild, restart and refresh the connection in ChatGPT. Check the icon in a fresh @mention separately from the wordmark in the results.
 
 [Architecture](docs/ai/architecture.md) · [Decisions](docs/decisions.md) · [Implementation plan](docs/ai/plans/implementation.md) · [Phase checklist](docs/ai/plans/checklist.md) · [Engineering guides](docs/ai/README.md)
