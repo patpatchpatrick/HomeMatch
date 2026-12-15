@@ -1,7 +1,7 @@
 export const regions = {
   maricopa: {
     state: "AZ",
-    cities: ["Phoenix", "Scottsdale"],
+    cities: ["Phoenix", "Scottsdale", "Tempe"],
     bounds: [-113, 32, -110, 35],
     counties: ["04013"],
   },

@@ -756,3 +756,67 @@ test("the optional Street View browser key stays outside the widget and MCP sear
     vi.unstubAllEnvs();
   }
 });
+
+test("Tempe becomes searchable after ingestion and participates in both Arizona enrichment jobs", async () => {
+  const tempe = { city: "Tempe", state: "AZ" };
+  const homes = [
+    {
+      ...fixture,
+      ...tempe,
+      formattedAddress: "Fixture, Tempe",
+      id: "tempe-fixture",
+      zipCode: "85281",
+      latitude: 33.43,
+      longitude: -111.94,
+    },
+  ];
+  const provider: SaleProvider = {
+    id: "fixture-tempe",
+    capabilities: { activeSales: true, pageSize: 500 },
+    async fetchPage(request) {
+      return normalizePage(homes, request);
+    },
+  };
+  const query = {
+    cities: [tempe],
+    minWalkabilityIndex: 10,
+    nearby: [{ category: "park", importance: "required", maxMiles: 0.5 }],
+  };
+  expect((await service.search(query)).status).toBe("uncovered");
+  await ingest(pool, provider, { market: tempe, budget, pages: 1, offset: 0, retries: 0 });
+  expect((await service.search(query)).status).toBe("unverifiable");
+  const ring = [
+    [-111.95, 33.42],
+    [-111.93, 33.42],
+    [-111.93, 33.44],
+    [-111.95, 33.44],
+    [-111.95, 33.42],
+  ];
+  await indexWalkability(pool, {
+    source: "https://geodata.epa.gov/arcgis/rest/services/OA/WalkabilityIndex/MapServer/0/query",
+    retrievedAt: "2026-12-15T00:00:00Z",
+    count: 1,
+    features: [
+      {
+        properties: { GEOID20: "040130000003", NatWalkInd: 13 },
+        geometry: { type: "Polygon", coordinates: [ring] },
+      },
+    ],
+  });
+  await indexPlaces(pool, {
+    osm3s: { timestamp_osm_base: "2026-12-15T00:00:00Z" },
+    elements: [
+      {
+        type: "way",
+        id: 88,
+        tags: { leisure: "park", name: "Fixture park" },
+        geometry: ring.map(([lon, lat]) => ({ lon, lat })),
+      },
+    ],
+  });
+  expect(await service.search(query)).toMatchObject({
+    status: "matches",
+    total: 1,
+    homes: [{ city: "Tempe", nearby: { park: { name: "Fixture park" } } }],
+  });
+});
