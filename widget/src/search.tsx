@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Refinements } from "./refinements.js";
 import { Filters } from "./local-filters.js";
 import { createRoot } from "react-dom/client";
 import { connectHost, connectLocal, type Query } from "./connection.js";
@@ -86,7 +87,13 @@ function Coverage({ result }: { result: Results }) {
 
 function Search({ query, initial }: { query: Query; initial?: Results }) {
   const [result, setResult] = useState(initial);
-  const [editing, setEditing] = useState(!initial);
+  const [editing, setEditing] = useState(local && !initial);
+  const canRefine =
+    !local &&
+    result &&
+    result.covered.length > 0 &&
+    result.criteria.listingType === "sale" &&
+    !result.criteria.unsupportedRequirements.length;
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
@@ -117,20 +124,25 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
             {fixtures ? "Synthetic examples · No real listings" : "Local preview · Partial coverage"}
           </small>
         ) : null}
-        {local && c && (
+        {(local || canRefine) && c && (
           <button
             className="edit"
             disabled={busy}
             aria-expanded={editing}
-            aria-controls="builder"
+            aria-controls={local || editing ? "builder" : undefined}
             onClick={() => {
-              if (editing && !(document.getElementById("builder") as HTMLFormElement).reportValidity())
+              if (
+                local &&
+                editing &&
+                !(document.getElementById("builder") as HTMLFormElement).reportValidity()
+              )
                 return;
+              if (!local && editing) setError(false);
               setEditing(!editing);
             }}
           >
             <Icon name="edit" />
-            {editing ? "Hide search" : "Edit search"}
+            {local ? (editing ? "Hide search" : "Edit search") : editing ? "Close filters" : "Narrow search"}
           </button>
         )}
       </header>
@@ -145,11 +157,26 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
           current={c}
         />
       )}
+      {canRefine && editing && (
+        <Refinements
+          current={result.criteria}
+          rules={result.appliedCriteria}
+          busy={busy}
+          submit={submit}
+          cancel={() => {
+            setEditing(false);
+            setError(false);
+          }}
+        />
+      )}
       <section aria-live="polite">
+        {error && (
+          <p role="alert">
+            Could not search. Check the connection and try again. Previous results are unchanged.
+          </p>
+        )}
         {busy ? (
           <p role="status">Searching the index…</p>
-        ) : error ? (
-          <p role="alert">Could not search. Check the connection and try again.</p>
         ) : result && c ? (
           <>
             <ResultsTitle result={result} />

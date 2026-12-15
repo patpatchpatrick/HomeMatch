@@ -13,7 +13,7 @@ npm ci
 npm run preview
 ```
 
-Open [the synthetic preview](http://127.0.0.1:3101). This starts a disposable test database with ten clearly labeled examples and a separate MCP server. Search both cities at $650,000 with three beds, then change the budget to $700,000. Expect the fixture count to increase from eight to ten. Try prioritizing an extra bedroom and open Property facts. Stop with Ctrl+C. These records never enter the development index.
+Open [the synthetic preview](http://127.0.0.1:3101). This starts a disposable test database with ten clearly labeled examples and a separate MCP server. Search both cities at $650,000 with three beds, then change the budget to $700,000. Expect the fixture count to increase from eight to ten. Try prioritizing an extra bedroom and select **View property details**. Stop with Ctrl+C. These records never enter the development index.
 
 ### Search the real index
 
@@ -134,6 +134,8 @@ tunnel-client run --profile homematch
 4. Ask “Check the HomeMatch connection.” Verify the rendered card says “Connected” and then search for three bedrooms in Phoenix. Verify the displayed count against the local preview using the same budget. Record this separately from the automated client test.
 
 5. Ask for Austin sample homes up to $650k with three bedrooms. Check the sample label, navigate a gallery and require a park within half a mile. Then try Tempe, choose Scottsdale and ask for a budget change. Verify that ChatGPT retains the active city and unchanged criteria. Test photos, map links and optional frames separately.
+
+After changing tools or widgets, restart the server, select **Refresh** on the HomeMatch connection in ChatGPT Plugins and start a new chat. For a quick check, ask for three or more bedrooms in Austin with a pool and groceries within a mile as preferences. Open **View property details** inside a card. It should expand immediately. Choose **Narrow search**, cap the price at $650,000 and set Swimming pool to Must have. Check that the grocery preference stays in place. Ask which of the first two is closer to groceries to test whether the host retained the new order.
 
 See [OpenAI connection instructions](https://developers.openai.com/plugins/deploy/connect-chatgpt) and the [MCP Apps quickstart](https://developers.openai.com/plugins/build/app-quickstart). Do not expose this development server directly to the public internet.
 

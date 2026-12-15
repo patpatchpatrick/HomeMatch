@@ -1,3 +1,4 @@
+import { priorities } from "./presentation.js";
 import { Icon } from "./icon.js";
 import { useState, type FormEvent } from "react";
 import type { Results } from "../../src/search/service.js";
@@ -17,12 +18,6 @@ function initial(field: Field, importance: Rule["importance"] = "required"): Rul
   return { field, operator: spec.operators[0]!, importance, value: spec.initial };
 }
 const defaults = [initial("price"), initial("bedrooms")];
-const priorities = {
-  required: "Must have",
-  high: "Strong preference",
-  medium: "Preference",
-  low: "Nice to have",
-};
 function Condition({
   rule,
   available,

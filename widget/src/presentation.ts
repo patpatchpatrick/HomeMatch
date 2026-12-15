@@ -7,6 +7,13 @@ import {
 } from "../../src/search/fields.js";
 import type { Results } from "../../src/search/service.js";
 
+export const priorities = {
+  required: "Must have",
+  high: "Strong preference",
+  medium: "Preference",
+  low: "Nice to have",
+};
+
 export type ResultHome = Results["homes"][number];
 export const date = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });

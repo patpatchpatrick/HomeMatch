@@ -24,9 +24,11 @@
 
 20. **Separated the checklist from the score.** In the 414 three-bedroom Austin samples, a pool counted for three points and groceries within a mile counted for two. Meeting only the pool preference meant one of two matched and 60/100. I checked every page under all three sorts and made the active sort visible. I reused the same match indicators in Property facts and checked that asking for no pool reverses the result for a recorded negative.
 
+21. **Adjusted the design after trying it in ChatGPT.** The original widget showed one wide card and ChatGPT repeated the homes in a different order. I made room for two cards, asked the host to keep its summary short and moved more actions into the results. In a local replay, opening details needed no extra search. Setting a $650k limit and requiring a pool narrowed 414 Austin samples to 13 while preserving the grocery preference.
+
 **Demo to remember.** Across both cities, 265 homes had at least three bedrooms and cost up to $650k. Preferring a park within half a mile changed the order. Requiring it left 165 matches. Raising the budget to $700k kept that requirement and brought back 18 more options. These are straight-line distances to mapped park areas in a partial snapshot.
 
-Still to verify in ChatGPT — natural-language follow-ups and widget behavior inside the host.
+The first Austin search and photos rendered in ChatGPT. The revised controls and follow-ups after edits still need a signed-in check.
 
 ## What I would fund next
 

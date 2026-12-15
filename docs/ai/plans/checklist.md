@@ -3,7 +3,7 @@
 Check a gate only after observing the outcome. Record the command or manual scenario next to it.
 
 - [x] 0 — npm test verified HTTP health, MCP discovery, invocation and UI resource read. Local Chrome rendered the connected state with a simulated bridge. The built process exited cleanly on SIGTERM.
-- [ ] 0 — ChatGPT renders a tool result through the host bridge
+- [x] 0 — User screenshots showed the Austin result widget and a sample photo in ChatGPT through the tunnel on 2026-12-15.
 - [x] 1 — npm run db:migrate and npm run test:db verified fresh and repeat migrations, both GiST indexes, radius behavior, nulls, source identity and listing periods.
 - [x] 2 — Phoenix and Scottsdale CLI dry runs. Fixture tests verify paged upserts, failed attempts, retries and concurrent reservations.
 - [x] 2 — On 2026-12-14, verified the Developer plan and imported one RentCast sale page per city. `npm run db:stats` confirmed 485 homes in Phoenix and 469 in Scottsdale. These local snapshots cover only part of each market.
@@ -40,7 +40,8 @@ Check a gate only after observing the outcome. Record the command or manual scen
 - [ ] 7 — Verify Google Cloud API and referrer restrictions in the account. Test the HTTPS Street View frame in ChatGPT.
 - [x] 3, 4, 6 — Verified 19 field definitions, required and optional pools, coverage and review through local HTTP MCP and isolated Postgres tests. At 360px and 1080px Chrome reviewed 31 Scottsdale homes with unknown pool status, changed priority, switched to 181 Austin samples and required a park for 143. ChatGPT host verification remains open.
 - [x] 6 — Shared results redesign. Typecheck, 38 unit and transport tests, 18 isolated database tests and build passed. Local Chrome verified the carousel, disclosures, no-photo controls, 50 m blank and 150 m visible panorama, drafts, validation and recovery controls. A simulated host rendered the MCP resource with live local search responses. Checked long labels at widths from 320 to 1130 px, both color schemes and the difference between zero, missing, partial and absent preferences.
-- [ ] 6 — Recheck the redesigned widget in a signed-in ChatGPT session, including photo loading and the Street View frame under the host policy.
+- [ ] 6 — Recheck the two-column widget, inline details, host summary, refinements and Street View frame in a signed-in ChatGPT session.
 - [x] 6 — Local Chrome showed 100/100 on all six default cards and Unverified for Scottsdale pool review and missing pool preference evidence. Checked 1280px and 390px layouts.
 - [x] 6 — Verified all 414 Austin samples over HTTP MCP for Best match and both price sorts. Chrome checked unique dropdowns through 19 fields and removal, coverage and scoring disclosures, and card bounds across 16 widths from 320 to 1440 px.
 - [x] 6 — Local Chrome verified Property facts markers for mandatory bedrooms, optional pool, no pool, an unknown-only review, and unrequested fields. Checked widths down to 320 px.
+- [x] 4, 6 — Typecheck, build, 44 unit and transport tests, and 18 isolated database tests passed. Chrome with a simulated MCP Apps host and the live local server showed two cards at 768 px and one at 390 px. Inline details sent no tool call or chat message. One refinement brought 414 Austin samples down to 13 with a $650k cap and required pool. The host received updated context.

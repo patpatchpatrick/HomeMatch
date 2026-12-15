@@ -323,10 +323,16 @@ test("SDK client searches the isolated database, refines and reads a listing", a
     expect(detail.structuredContent).toMatchObject({
       home: { address: home.address, listingId: home.listingId },
     });
-    const resource = await client.readResource({ uri: "ui://homematch/search-v1.html" });
+    expect(search.content).toContainEqual({
+      type: "text",
+      text: expect.stringContaining("Showing 1–2 of 2 eligible"),
+    });
+    const ui = tools.tools.find((t) => t.name === "search_homes")?._meta?.ui as { resourceUri: string };
+    const resource = await client.readResource({ uri: ui.resourceUri });
     expect(resource.contents[0]).toMatchObject({
       text: expect.stringContaining('data-local="false"'),
       _meta: {
+        "openai/widgetDescription": expect.stringContaining("View property details"),
         ui: {
           csp: { frameDomains: ["https://www.google.com"], resourceDomains: ["https://cdn.repliers.io"] },
         },

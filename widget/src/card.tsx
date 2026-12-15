@@ -74,8 +74,11 @@ function Facts({ home: h, rules }: { home: ResultHome; rules: Rule[] }) {
     );
   }
   return (
-    <details>
-      <summary>Property facts</summary>
+    <details className="property-details">
+      <summary>
+        <span>View property details</span>
+        <span>Hide property details</span>
+      </summary>
       <dl>
         {row("price", h.price == null ? null : money(h.price))}
         {row("propertyType", h.propertyType)}
@@ -371,7 +374,10 @@ export function HomeCard({ home: h, mode, rules }: { home: ResultHome; mode: Fit
             <h3>{money(h.price)}</h3>
             <div className="address">{street}</div>
             {city && <div>{city}</div>}
-            <small>{h.propertyType}</small>
+            <small>
+              {h.propertyType}
+              {h.yearBuilt != null && ` · Built ${h.yearBuilt}`}
+            </small>
           </div>
           <Fit home={h} mode={mode} />
         </div>
@@ -405,8 +411,8 @@ export function HomeCard({ home: h, mode, rules }: { home: ResultHome; mode: Fit
               {e.explanation}
             </div>
           ))}
-        <Around home={h} />
         <Facts home={h} rules={rules} />
+        <Around home={h} />
         {!fixtures &&
           (missing ? (
             <div className="links">

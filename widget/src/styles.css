@@ -212,6 +212,24 @@ fieldset {
   padding: 0;
   min-width: 0;
 }
+.refine-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.refine-grid.priorities {
+  margin-top: 14px;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+.refine-actions {
+  display: flex;
+  justify-content: end;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  gap: 10px;
+}
 .controls {
   display: grid;
   grid-template-columns: 1.4fr 1fr auto auto;
@@ -365,7 +383,12 @@ p[role="alert"] {
   align-items: start;
   margin: 18px 0;
 }
-@container app (min-width:880px) {
+@container app (min-width:700px) and (max-width:880px) {
+  .grid {
+    gap: 12px;
+  }
+}
+@container app (min-width:700px) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -601,6 +624,13 @@ details[open] > summary:after {
 }
 summary:hover {
   color: var(--secondary);
+}
+.property-details summary {
+  color: var(--accent);
+}
+.property-details[open] summary span:first-child,
+.property-details:not([open]) summary span:last-child {
+  display: none;
 }
 .breakdown {
   margin: 10px 0 -5px;
@@ -1042,6 +1072,15 @@ iframe {
     grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1fr);
   }
 }
+@container app (min-width:320px) and (max-width:600px) {
+  .refine-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .refine-grid.priorities {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 @container app (max-width:390px) {
   .condition {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px;
@@ -1065,7 +1104,13 @@ iframe {
     grid-column: 2;
     grid-row: 1/5;
   }
-  .edit {
+  main[data-local="false"] header .brand h1 {
+    font-size: 20px;
+  }
+  main[data-local="false"] .edit {
+    padding-inline: 7px;
+  }
+  main[data-local="true"] .edit {
     margin: 0;
   }
 }

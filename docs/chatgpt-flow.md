@@ -25,6 +25,14 @@ See [searchable fields and market coverage](search-fields.md) for the exact filt
 5. **The widget draws the cards.** The host loads HomeMatch's React bundle and delivers the tool result. Photos load on demand. Missing photos leave a facts-first card with neighborhood context. Street View opens only after a click. Reviewed links take precedence. If configured, a dynamic embed searches within 50 meters and lets the buyer expand to 150 meters. An external map link remains available.
 6. **The buyer refines the search.** “Make the park a requirement” sends the full criteria again with `importance` set to `required` and the page reset. In the local Austin sample, 181 candidates become 143. A button uses the same tool through the [MCP Apps bridge](https://developers.openai.com/plugins/build/chatgpt-ui). The widget sends updated criteria, counts and visible IDs to hosts supporting `ui/update-model-context` for the next turn. There is no shared server-side conversation state.
 
+## What belongs to the widget
+
+ChatGPT writes the surrounding reply and may add its own map, follow-up questions or links. HomeMatch supplies a [widget description](https://developers.openai.com/plugins/reference) and asks for a brief summary that distinguishes the visible page from all eligible homes. These hints cannot enforce the host's wording or change how its own links behave.
+
+- **View property details** expands facts already in the card. The host can resize the widget without starting another conversation turn.
+- **Narrow search** can change price, beds, baths, size, home type, sort and priorities such as a pool or grocery distance. The draft stays local until **Apply changes**. One read-only search updates the cards. ChatGPT can pick up the new criteria and visible IDs on hosts that accept model context updates.
+- The form uses the applied rules, including older named filters. It preserves location constraints, dataset, review rules, proxies and unsupported requests. Complex ranges stay available through conversation.
+
 ## A buyer asks for a pool
 
 “Must have a pool” means only a reported pool qualifies. With three bedrooms and a $650k cap in Scottsdale, the local snapshot produces `insufficient_evidence`. A useful reply is “31 homes meet your other requirements. I couldn't verify a pool for any of them. Would you like to see those 31 homes?”
@@ -59,6 +67,7 @@ For each requirement, `fieldCoverage` counts homes meeting every other requireme
 | Measured alternative searches | [Relaxation](../src/search/relaxation.ts) |
 | SQL filters, scoring and pagination | [Postgres backend](../src/search/postgres.ts) |
 | Communication with ChatGPT or the local preview | [Widget connection](../widget/src/connection.ts) |
+| In-widget refinements | [Narrow search](../widget/src/refinements.tsx) |
 | Local preview form | [Browser-only controls](../widget/src/local-filters.tsx) |
 | Results and active criteria | [Search](../widget/src/search.tsx) |
 | Cards and neighborhood facts | [Property card](../widget/src/card.tsx) |
