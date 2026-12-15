@@ -60,6 +60,10 @@ For each requirement, `fieldCoverage` counts homes meeting every other requireme
 | SQL filters, scoring and pagination | [Postgres backend](../src/search/postgres.ts) |
 | Communication with ChatGPT or the local preview | [Widget connection](../widget/src/connection.ts) |
 | Local preview form | [Browser-only controls](../widget/src/local-filters.tsx) |
-| Cards and interactions | [Results](../widget/src/search.tsx) and [gallery](../widget/src/gallery.tsx) |
+| Results and active criteria | [Search](../widget/src/search.tsx) |
+| Cards and neighborhood facts | [Property card](../widget/src/card.tsx) |
+| Display labels and score bands | [Presentation helpers](../widget/src/presentation.ts) |
+| Listing photos and Street View | [Gallery](../widget/src/gallery.tsx) |
+| Host links, icons and styles | [Surface](../widget/src/surface.tsx), [icons](../widget/src/icon.tsx) and [styles](../widget/src/styles.css) |
 
 The local browser form supplies structured criteria directly. The simulated host checks message exchange. Only [testing in ChatGPT](../README.md#verify-in-chatgpt) verifies how natural language is interpreted and which external resources the actual host permits.

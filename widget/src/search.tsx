@@ -1,356 +1,24 @@
-import { definition, describeRule } from "../../src/search/fields.js";
 import { useState } from "react";
 import { Filters } from "./local-filters.js";
 import { createRoot } from "react-dom/client";
-import { App } from "@modelcontextprotocol/ext-apps";
 import { connectHost, connectLocal, type Query } from "./connection.js";
-import { Gallery } from "./gallery.js";
 import type { Results } from "../../src/search/service.js";
+import { definition } from "../../src/search/fields.js";
+import { HomeCard } from "./card.js";
+import { bridge, container, fixtures, local, Link } from "./surface.js";
+import { date, criterionText } from "./presentation.js";
+import { Icon } from "./icon.js";
 import styles from "./styles.css";
-import type { Destination } from "../../src/search/contracts.js";
-import { googleEmbed } from "../../src/domain/street.js";
 
 const style = document.createElement("style");
 style.textContent = styles;
 document.head.appendChild(style);
-const container = document.querySelector("main")!;
-const local = container.dataset.local === "true";
-const fixtures = container.dataset.fixtures === "true";
-const bridge = local ? null : new App({ name: "HomeMatch", version: "0.1.0" });
-const places: Record<Destination, string> = {
-  park: "Park",
-  grocery: "Groceries",
-  cafe: "Café",
-  restaurant: "Restaurant",
-  trailhead: "Trailhead",
-};
 const root = createRoot(container);
-const money = (n: number | null) =>
-  n === null
-    ? "Price unavailable"
-    : n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-const date = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-
-function Link({ url, children }: { url: string; children: string }) {
-  const [failed, setFailed] = useState(false);
-  return (
-    <>
-      <a
-        href={url}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={async (e) => {
-          if (!bridge) return;
-          e.preventDefault();
-          try {
-            setFailed(!!(await bridge.openLink({ url })).isError);
-          } catch {
-            setFailed(true);
-          }
-        }}
-      >
-        {children}
-      </a>
-      {failed && <small role="alert"> Couldn't open the link. Copy its address to your browser.</small>}
-    </>
-  );
-}
-function Street({ home: h }: { home: Results["homes"][number] }) {
-  const [open, setOpen] = useState(false);
-  const [wider, setWider] = useState(false);
-  const origin = container.dataset.street;
-  const reviewed = googleEmbed(h.streetPreview);
-  const fallback =
-    !h.photos.length && origin && (local || origin.startsWith("https://"))
-      ? origin + "/street/" + encodeURIComponent(h.propertyId)
-      : null;
-  const src = reviewed ?? fallback;
-  const point = encodeURIComponent(h.latitude + "," + h.longitude);
-  const url = "https://www.google.com/maps/@?api=1&map_action=";
-  return (
-    <div className="street">
-      {src && (
-        <>
-          <button
-            aria-expanded={open}
-            onClick={() => {
-              setWider(false);
-              setOpen(!open);
-            }}
-          >
-            {open ? "Close Street View" : reviewed ? "Explore nearby street" : "Try embedded Street View"}
-          </button>
-          {open && (
-            <>
-              <iframe
-                ref={(el) => {
-                  el?.scrollIntoView({ block: "nearest" });
-                }}
-                title={"Nearby road in " + h.city}
-                src={!reviewed && wider ? src + "?radius=150" : src}
-                referrerPolicy="strict-origin-when-cross-origin"
-                allowFullScreen
-              />
-              <small>
-                Google Street View · {reviewed ? "Nearby road" : `Search within ${wider ? 150 : 50} m`}. The
-                camera may show another home.
-              </small>
-              {!reviewed && (
-                <button onClick={() => setWider(!wider)}>
-                  {wider ? "Return to 50 m" : "Try a wider area · 150 m"}
-                </button>
-              )}
-            </>
-          )}
-        </>
-      )}
-      <div>
-        {!reviewed && (
-          <>
-            <Link url={url + "pano&viewpoint=" + point}>Try Street View ↗</Link> ·{" "}
-          </>
-        )}
-        <Link url={url + "map&zoom=18&center=" + point}>Google Maps ↗</Link>
-      </div>
-    </div>
-  );
-}
-type ResultHome = Results["homes"][number];
-
-function Around({ home: h }: { home: ResultHome }) {
-  const nearby = Object.entries(h.nearby).sort((a, b) => a[1].miles - b[1].miles);
-  const index = h.walkability;
-  if (!index && !nearby.length)
-    return fixtures ? null : <p className="missing">No area data for this home yet.</p>;
-  return (
-    <div className="around">
-      <h4>
-        <svg
-          aria-hidden="true"
-          width="17"
-          height="17"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-        >
-          <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
-          <circle cx="12" cy="10" r="3" />
-        </svg>
-        Around this home
-      </h4>
-      {index && (
-        <div className="area-index">
-          <div className="index-number">
-            {Number(index.score.toFixed(2))}
-            <small> / 20</small>
-          </div>
-          <div>
-            <b>EPA walkability</b>
-            <small>{h.area.band} · Census block group</small>
-          </div>
-        </div>
-      )}
-      {h.area.summary && <p>{h.area.summary}</p>}
-      <details>
-        <summary>{nearby.length ? `Nearby places (${nearby.length})` : "About this index"}</summary>
-        {nearby.map(([key, place]) => (
-          <div className="place" key={key}>
-            <div>
-              <small>{places[key as Destination]}</small>
-              {place.name}
-            </div>
-            <b>{place.miles.toFixed(2)} mi</b>
-          </div>
-        ))}
-        {nearby.length > 0 && (
-          <small className="source">
-            <Link url="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</Link> ·{" "}
-            {[...new Set(nearby.map(([, p]) => date(p.asOf)))].join(" and ")}. Partial coverage. Distances go
-            straight to mapped points or park areas.
-          </small>
-        )}
-        {index && (
-          <small className="source">
-            <Link url="https://www.epa.gov/smartgrowth/smart-location-mapping#walkability">
-              EPA National Walkability Index
-            </Link>{" "}
-            · 2021 methodology, 2019 boundaries. Higher scores reflect area conditions associated with
-            walking. Routes and access are unverified.
-          </small>
-        )}
-      </details>
-    </div>
-  );
-}
-
-function Fit({ home: h }: { home: ResultHome }) {
-  if (h.score === null) return null;
-  const unknown = h.evidence.filter((e) => e.weight && e.state === "unknown").length;
-  const pool = h.evidence.find((e) => e.field === "pool" && e.weight);
-  return (
-    <details className="fit">
-      <summary>
-        Preference fit <b>{h.evidenceCoverage ? Math.round(h.score * 100) + " / 100" : "unverified"}</b>
-        {pool
-          ? pool.actual === null
-            ? " · Pool unknown"
-            : pool.actual
-              ? " · Pool reported"
-              : " · No pool reported"
-          : unknown > 0 && ` · ${unknown} unknown`}
-      </summary>
-      <div className="meter" aria-hidden="true">
-        <div style={{ width: `${h.score * 100}%` }} />
-      </div>
-      {h.evidence
-        .filter((e) => e.weight > 0)
-        .map((e, i) => (
-          <div className="reason" key={i}>
-            <b>
-              {
-                (
-                  { met: "Meets", unmet: "Misses", graded: "Scaled", unknown: "Unknown" } as Record<
-                    string,
-                    string
-                  >
-                )[e.state]
-              }{" "}
-              · {e.weight === 3 ? "High" : e.weight === 2 ? "Medium" : "Low"}
-            </b>
-            <div>{e.explanation}</div>
-          </div>
-        ))}
-      <small>
-        Evidence covers {Math.round((h.evidenceCoverage ?? 0) * 100)}% of preference weight. Low, medium and
-        high count for 1, 2 and 3 points. Unknowns earn zero. At equal fit, confirmed misses rank lower.
-        Requirements only filter results.
-      </small>
-    </details>
-  );
-}
-
-function HomeCard({ home: h }: { home: ResultHome }) {
-  const facts = h.record;
-  return (
-    <article>
-      <Gallery home={h} />
-      <div className="headline">
-        <h3>{money(h.price)}</h3>
-        <small>{h.propertyType}</small>
-      </div>
-      <div className="address">{h.address}</div>
-      <div className="stats">
-        <span>
-          <b>{h.bedrooms ?? "?"}</b> beds
-        </span>
-        <span>
-          <b>{h.bathrooms ?? "?"}</b> baths
-        </span>
-        <span>
-          <b>{h.squareFootage?.toLocaleString() ?? "?"}</b> sq ft
-        </span>
-      </div>
-      {facts && (
-        <div className="highlights">
-          {facts.pool === true && <span>Pool on record</span>}
-          {facts.parkingType && (
-            <span>
-              {facts.parkingType}
-              {facts.parkingSpaces != null &&
-                ` · ${facts.parkingSpaces} ${facts.parkingSpaces === 1 ? "space" : "spaces"}`}
-            </span>
-          )}
-          {facts.coolingType && <span>{facts.coolingType} cooling</span>}
-        </div>
-      )}
-      <Fit home={h} />
-      {h.evidence
-        .filter((e) => !e.weight)
-        .map((e, i) => (
-          <div className="reason" key={i}>
-            {e.explanation}
-          </div>
-        ))}
-      <Around home={h} />
-      <details>
-        <summary>Property facts</summary>
-        <dl>
-          <dt>Year built</dt>
-          <dd>{h.yearBuilt ?? "Unknown"}</dd>
-          <dt>Lot size</dt>
-          <dd>{h.lotSize == null ? "Unknown" : h.lotSize.toLocaleString() + " sq ft"}</dd>
-          <dt>Monthly HOA</dt>
-          <dd>{h.monthlyHoa === null ? "Unknown" : money(h.monthlyHoa)}</dd>
-          {facts && (
-            <>
-              <dt>Pool</dt>
-              <dd>
-                {facts.pool === true
-                  ? (facts.poolType ?? "Reported") + ", access unknown"
-                  : facts.pool === false
-                    ? "No"
-                    : "Unknown"}
-              </dd>
-              {facts.patio && (
-                <>
-                  <dt>Patio</dt>
-                  <dd>{facts.patio}</dd>
-                </>
-              )}
-              {facts.heating && (
-                <>
-                  <dt>Heating</dt>
-                  <dd>{facts.heating}</dd>
-                </>
-              )}
-              {facts.roof && (
-                <>
-                  <dt>Roof</dt>
-                  <dd>{facts.roof}</dd>
-                </>
-              )}
-              {facts.rooms != null && (
-                <>
-                  <dt>Room records</dt>
-                  <dd>{facts.rooms}</dd>
-                </>
-              )}
-              <dt>Cooling</dt>
-              <dd>
-                {facts.coolingType ??
-                  (facts.cooling === true ? "Reported" : facts.cooling === false ? "No" : "Unknown")}
-              </dd>
-              <dt>Parking</dt>
-              <dd>
-                {facts.parkingType ?? "Unknown"}
-                {facts.parkingSpaces != null &&
-                  " · " + facts.parkingSpaces + (facts.parkingSpaces === 1 ? " space" : " spaces")}
-              </dd>
-            </>
-          )}
-        </dl>
-        {!fixtures && (
-          <small className="source">
-            {facts
-              ? (h.sample ? "Repliers sample · " : "RentCast property record · ") + date(facts.observedAt)
-              : "Pool, parking and cooling are unverified."}
-          </small>
-        )}
-        <small className="source">
-          {h.sample ? "Repliers sample" : h.source === "rentcast" ? "RentCast" : h.source} · Imported{" "}
-          {date(h.ingestedAt)}
-          {h.providerLastSeen && ` · Last seen by source ${date(h.providerLastSeen)}`}
-        </small>
-      </details>
-      {!fixtures && <Street home={h} />}
-    </article>
-  );
-}
 
 function Search({ query, initial }: { query: Query; initial?: Results }) {
   const [result, setResult] = useState(initial);
+  const [editing, setEditing] = useState(!initial);
+  const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   async function submit(args: Record<string, unknown>) {
@@ -358,9 +26,11 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
     setError(false);
     try {
       setResult(await query(args));
+      setEditing(false);
+      setRevision((r) => r + 1);
     } catch {
       setError(true);
-      setResult(undefined);
+      setEditing(true);
     } finally {
       setBusy(false);
     }
@@ -369,20 +39,38 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
   return (
     <>
       <header>
-        <strong>HomeMatch</strong>
-        {(local || container.dataset.fixtures === "true") && (
+        <div className="brand">
+          <Icon name="home" size={30} />
+          <h1>HomeMatch</h1>
+        </div>
+        {local || fixtures ? (
           <small>
-            {container.dataset.fixtures === "true"
-              ? "Synthetic examples · No real listings"
-              : "Local preview · Partial coverage"}
+            {fixtures ? "Synthetic examples · No real listings" : "Local preview · Partial coverage"}
           </small>
+        ) : null}
+        {local && c && (
+          <button
+            className="edit"
+            disabled={busy}
+            aria-expanded={editing}
+            aria-controls="builder"
+            onClick={() => {
+              if (editing && !(document.getElementById("builder") as HTMLFormElement).reportValidity())
+                return;
+              setEditing(!editing);
+            }}
+          >
+            <Icon name="edit" />
+            {editing ? "Hide search" : "Edit search"}
+          </button>
         )}
       </header>
       {local && (
         <Filters
           fixtures={fixtures}
           applied={result?.appliedCriteria}
-          key={JSON.stringify(c)}
+          key={revision}
+          editing={editing}
           submit={submit}
           busy={busy}
           current={c}
@@ -390,14 +78,67 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
       )}
       <section aria-live="polite">
         {busy ? (
-          <p>Searching the index…</p>
+          <p role="status">Searching the index…</p>
         ) : error ? (
-          <p>Could not search. Check the local database and try again.</p>
+          <p role="alert">Could not search. Check the connection and try again.</p>
         ) : result && c ? (
           <>
-            <h2>{c.cities.map((m) => m.city).join(" & ")}</h2>
-            {result.disclosure && <div className="demo">{result.disclosure}</div>}
-            <p>{result.message.slice(result.disclosure.length).trim()}</p>
+            <div className="results-head">
+              <h2>
+                Homes in {(result.covered.length ? result.covered : c.cities).map((m) => m.city).join(" & ")}
+              </h2>
+              {result.disclosure ? (
+                <b className="demo">{result.disclosure}</b>
+              ) : !fixtures &&
+                result.covered.length > 0 &&
+                result.homes.some((h) => h.source === "rentcast") ? (
+                <small>RentCast · Partial sales snapshot</small>
+              ) : null}
+            </div>
+            <p className="notice">{result.message.slice(result.disclosure.length).trim()}</p>
+            <div className="chips">
+              {c.zipCode && (
+                <span>
+                  <Icon name="check" />
+                  ZIP {c.zipCode}
+                </span>
+              )}
+              {c.radius && (
+                <span>
+                  <Icon name="check" />
+                  Within {c.radius.miles} mi
+                </span>
+              )}
+              {c.withPropertyRecord && (
+                <span>
+                  <Icon name="check" />
+                  With property records
+                </span>
+              )}
+              {c.withStreetPreview && (
+                <span>
+                  <Icon name="check" />
+                  With a nearby panorama
+                </span>
+              )}
+              {result.appliedCriteria
+                .toSorted((a, b) => Number(b.importance === "required") - Number(a.importance === "required"))
+                .map((rule, i) => {
+                  const required = rule.importance === "required";
+                  const review = rule.operator === "unknown";
+                  return (
+                    <span key={i} className={required ? "" : "preferred"}>
+                      <Icon size={15} name={review ? "help" : required ? "check" : "star"} />
+                      <span className="sr">
+                        {review ? "For review" : required ? "Must have" : "Preferred"}{" "}
+                      </span>
+                      {criterionText(rule)}
+                      {!required &&
+                        " · " + rule.importance[0]!.toUpperCase() + rule.importance.slice(1) + " priority"}
+                    </span>
+                  );
+                })}
+            </div>
             {(result.uncovered.length > 0 || result.status === "empty") && result.alternatives.length > 0 && (
               <div className="examples">
                 {c.zipCode || c.radius ? (
@@ -436,22 +177,6 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
                 </small>
               </p>
             )}
-            <div className="chips">
-              {c.zipCode && <span>ZIP {c.zipCode}</span>}
-              {c.radius && <span>Within {c.radius.miles} mi</span>}
-              {c.withPropertyRecord && <span>With property records</span>}
-              {c.withStreetPreview && <span>With a nearby panorama</span>}
-              {result.appliedCriteria.map((rule, i) => (
-                <span key={i}>
-                  {rule.operator === "unknown"
-                    ? "Review only"
-                    : rule.importance === "required"
-                      ? "Required"
-                      : "Prefer · " + rule.importance}{" "}
-                  · {describeRule(rule)}
-                </span>
-              ))}
-            </div>
             <div className="grid">
               {result.homes.map((h) => (
                 <HomeCard key={h.listingId} home={h} />

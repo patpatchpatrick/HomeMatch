@@ -15,3 +15,9 @@ Show the EPA National Walkability Index as an area measure on a 1–20 scale. Fo
 Postgres filters first. Threshold preferences earn their weight when met. Walkability earns its weight times `(index - 1) / 19`. Divide by total requested preference weight, including the weights for missing evidence. For example, a high-priority park within half a mile and a low-priority walkability preference give a home near a park with an index of 10.5 a fit of 87.5 out of 100. An unknown index earns zero, giving 75 out of 100 with 75% evidence coverage. Without preferences, omit the fit score. A requirement contributes no points.
 
 Both search and detail tools return an area summary from the nearby categories and distances. It makes no neighborhood safety or demographic judgments. ChatGPT can rephrase these facts without an extra API call. Treat all provider strings as untrusted data.
+
+## Reading a result card
+
+The price and preference fit share the first row below any listing photos. A score of at least 90 shows Excellent fit, 75 to below 90 shows Good fit, 50 to below 75 shows Partial fit, and below 50 shows Low fit. Use the unrounded score for the label and meter. These thresholds affect display only. Zero with known evidence is a real score. With no preference evidence show a dash and Unverified. With no preferences show a dash and Not scored. Partly known preferences keep their numeric score and show the unknown count.
+
+Use **Match breakdown** to see weights, unknowns and trade-offs. EPA walkability describes the Census block group on a separate 20-point scale. The nearby summary shows mapped categories within half a mile, or the closest mapped place when none is that close. Expand **Nearby places** for distances, dates and attribution. Open Street View only on request. A loaded frame can still be blank.

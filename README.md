@@ -39,19 +39,19 @@ npm run ingest -- --market scottsdale --dry-run
 | Scottsdale | 469 RentCast sales | 469 EPA scores, 422 with mapped places | Two reviewed Street Views |
 | Austin | 499 simulated Repliers homes | 499 EPA scores, 497 with mapped places | 484 with photo references |
 
-Open [Austin sample search](http://127.0.0.1:3100/#austin) or [Arizona search](http://127.0.0.1:3100/) in a fresh tab. Try **Add criterion → Park → Must have** in Austin, **Tempe** for the coverage fallback, or Scottsdale at $300,000 with three beds for counted alternatives. The browser form is a local test harness. ChatGPT supplies these fields conversationally.
+Open [Austin sample search](http://127.0.0.1:3100/#austin) or [Arizona search](http://127.0.0.1:3100/) in a fresh tab. Try **Edit search → Add criterion → Park → Must have** in Austin, **Tempe** for the coverage fallback, or Scottsdale at $300,000 with three beds for counted alternatives. The browser form is a local test harness. ChatGPT supplies these fields conversationally.
 
 A fresh checkout requires [separate data imports](docs/data-sources.md#austin-sample-import). Search always separates real and simulated results. A property can have a reported pool without verified private access.
 
 ### Explore the area and ranking
 
-In the [local app](http://127.0.0.1:3100/), choose **Add criterion → EPA walkability → Prefer higher** and search. Expand **Preference fit** for the scoring evidence and **Nearby places** for the mapped destinations under **Around this home**. Try **At least → 12 → Must have** to make the area index a hard limit. See [data sources](docs/data-sources.md) for the EPA download and offline import, and [ranking](docs/ai/product_context.md) for how scores work.
+In the [local app](http://127.0.0.1:3100/), choose **Edit search → Add criterion → EPA walkability → Prefer higher** and search. Expand **Match breakdown** for the scoring evidence and **Nearby places** for the mapped destinations under **Around this home**. Try **At least → 12 → Must have** to make the area index a hard limit. See [data sources](docs/data-sources.md) for the EPA download and offline import, and [ranking](docs/ai/product_context.md) for how scores work.
 
-Choose **Scottsdale · pool required**. Review homes missing pool information or change the pool priority to **Strong preference** and search again. Compare with Austin to see how the same [search rules](docs/search-fields.md) behave with more evidence.
+Choose **Scottsdale · pool required**. Review homes missing pool information or open **Edit search**, change the pool priority to **Strong preference** and search again. Compare with Austin to see how the same [search rules](docs/search-fields.md) behave with more evidence.
 
 ### Compare neighborhood imagery
 
-In the enriched local app, choose **Scottsdale property records** to see the eight matched homes, or **Street View examples** and then **Explore nearby street** to load one Google panorama. These presets run separate searches. Selecting a Google view shares that area with Google. The [offline imports](docs/data-sources.md) require local data files outside Git.
+In the enriched local app, choose **Scottsdale property records** to see the eight matched homes, or **Street View examples** and then **Explore Street View** to load one Google panorama. These presets run separate searches. Selecting a Google view shares that area with Google. The [offline imports](docs/data-sources.md) require local data files outside Git.
 
 With a local Arizona index, run `npm run preview:imagery` and open [the comparison](http://127.0.0.1:3102/). It loads third-party content for the selected location. The [imagery review](docs/ai/plans/imagery-review.md) describes which views require the original sample and local share links. This experiment runs separately from search and ChatGPT.
 

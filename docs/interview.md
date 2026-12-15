@@ -20,6 +20,8 @@
 
 18. **Tested the same request with different evidence.** I made each search field usable as a requirement or a preference. With three bedrooms and a $650k cap, all 31 Scottsdale homes lacked pool information. The Austin sample had 13 reported pools, one unknown and 167 negatives. I tested that an optional pool changed the order and a required pool admitted only confirmed matches. A home missing both bedroom and pool information stays out of a pool-only review.
 
+19. **Made the ranking visible.** I put preference fit beside the price and tested the same pool search in Austin and Scottsdale. A reported mismatch can score zero. Missing evidence gets a dash. The breakdown explains the difference. I also checked that a blank street panorama still gives the buyer a wider search and a Maps link.
+
 **Demo to remember.** Across both cities, 265 homes had at least three bedrooms and cost up to $650k. Preferring a park within half a mile changed the order. Requiring it left 165 matches. Raising the budget to $700k kept that requirement and brought back 18 more options. These are straight-line distances to mapped park areas in a partial snapshot.
 
 Still to verify in ChatGPT — natural-language follow-ups and widget behavior inside the host.
