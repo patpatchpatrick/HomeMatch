@@ -1,5 +1,6 @@
 import { App } from "@modelcontextprotocol/ext-apps";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { regions } from "../../src/domain/regions.js";
 import type { Results } from "../../src/search/service.js";
 
 export type Query = (args: Record<string, unknown>) => Promise<Results>;
@@ -71,7 +72,7 @@ export async function connectLocal(show: Render, fixtures: boolean) {
       : await query({
           cities: austin
             ? [{ city: "Austin", state: "TX" }]
-            : ["Phoenix", "Scottsdale"].map((city) => ({ city, state: "AZ" })),
+            : regions.maricopa.cities.map((city) => ({ city, state: regions.maricopa.state })),
           minBedrooms: 3,
           maxPrice: 650000,
         }),

@@ -1,5 +1,6 @@
 import { Icon } from "./icon.js";
 import { useState, type FormEvent } from "react";
+import { regions } from "../../src/domain/regions.js";
 import type { Results } from "../../src/search/service.js";
 import { type Rule } from "../../src/search/fields.js";
 import { availableFields, initial, RuleRows, submittedRules } from "./rule-editor.js";
@@ -22,9 +23,8 @@ export function Filters({
   busy: boolean;
   current?: Results["criteria"];
 }) {
-  const active = current?.cities;
-  const selected =
-    active?.length === 1 ? active[0]!.city : active?.some((c) => c.city === "Tempe") ? "Mixed" : "Both";
+  const allArizona = regions.maricopa.cities.join(" + ");
+  const selected = current?.cities.map(({ city }) => city).join(" + ") ?? "Phoenix + Scottsdale";
   const [rules, setRules] = useState(applied ?? defaults);
   const available = availableFields(rules);
   const nextField = available.includes("pool") ? "pool" : available[0];
@@ -37,10 +37,7 @@ export function Filters({
     (market !== selected || sort !== current.sort || JSON.stringify(criteria) !== JSON.stringify(applied));
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const city = market;
-    const cities = (
-      city === "Both" ? ["Phoenix", "Scottsdale"] : city === "Mixed" ? ["Scottsdale", "Tempe"] : [city]
-    ).map((city) => ({
+    const cities = market.split(" + ").map((city) => ({
       city,
       state: city === "Austin" ? "TX" : "AZ",
     }));
@@ -66,14 +63,17 @@ export function Filters({
             <label>
               Market
               <select name="city" value={market} onChange={(e) => setMarket(e.target.value)}>
-                <option value="Both">Both AZ cities</option>
+                {!fixtures && <option value={allArizona}>All three AZ cities</option>}
+                <option>Phoenix + Scottsdale</option>
                 <option>Phoenix</option>
                 <option>Scottsdale</option>
                 {!fixtures && (
                   <>
                     <option value="Austin">Austin · sample</option>
                     <option value="Tempe">Tempe</option>
-                    <option value="Mixed">Scottsdale + Tempe</option>
+                    <option>Scottsdale + Tempe</option>
+                    <option>Mesa</option>
+                    <option>Scottsdale + Mesa</option>
                   </>
                 )}
               </select>

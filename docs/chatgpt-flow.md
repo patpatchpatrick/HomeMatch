@@ -2,7 +2,7 @@
 
 HomeMatch answers questions about the local index. ChatGPT handles the conversation. The same search powers the cards and the text answer.
 
-See [searchable fields and market coverage](search-fields.md) for the exact filters, preferences and missing data in Austin and Scottsdale.
+See [searchable fields and market coverage](search-fields.md) for the exact filters, preferences and missing data across all four markets.
 
 ## Follow one request
 
@@ -20,7 +20,7 @@ See [searchable fields and market coverage](search-fields.md) for the exact filt
 }
 ```
 
-3. **HomeMatch checks the request.** `search_homes` validates the fields, resolves coverage and selects one dataset. Austin has simulated examples. Phoenix and Scottsdale have partial snapshots of real sales. PostgreSQL filters hard limits, ranks preferences, then returns one page. Missing facts cannot meet a requirement.
+3. **HomeMatch checks the request.** `search_homes` validates the fields, resolves coverage and selects one dataset. Austin has simulated examples. Phoenix, Scottsdale and Tempe have partial snapshots of real sale listings. PostgreSQL filters hard limits, ranks preferences, then returns one page. Missing facts cannot meet a requirement.
 4. **The answer travels in three parts.** The model receives short text and `structuredContent` with the interpreted criteria, sources, counts, explanations and property IDs. The widget also gets `_meta.galleries` keyed by listing ID. This keeps photo URLs out of chat context. The [MCP server guide](https://developers.openai.com/plugins/build/mcp-server) describes these channels.
 5. **The widget draws the cards.** The host loads HomeMatch's React bundle and delivers the tool result. Photos load on demand. Missing photos leave a facts-first card with neighborhood context. Street View opens only after a click. Reviewed links take precedence. For other homes, the widget uses a signed, short-lived path from `_meta.streetTickets`. The [preview server](data-sources.md#optional-street-view) can check nearby imagery on demand, aim the viewer toward the home and display a satellite map when no panorama is found. External map links remain available.
 6. **The buyer refines the search.** “Make the park a requirement” sends the full criteria again with `importance` set to `required` and the page reset. In the local Austin sample, 181 candidates become 143. A button uses the same tool through the [MCP Apps bridge](https://developers.openai.com/plugins/build/chatgpt-ui). The widget sends updated criteria, counts and visible IDs to hosts supporting `ui/update-model-context` for the next turn. There is no shared server-side conversation state.
@@ -41,7 +41,7 @@ The widget counts unscored requests separately from missing facts for a particul
 
 ## A buyer asks for a pool
 
-“Must have a pool” means only a reported pool qualifies. With three bedrooms and a $650k cap in Scottsdale, the local snapshot produces `insufficient_evidence`. A useful reply is “31 homes meet your other requirements. I couldn't verify a pool for any of them. Would you like to see those 31 homes?”
+“Must have a pool” means only a reported pool qualifies. With three bedrooms and a $650k cap in Scottsdale, one of 105 eligible homes has a pool on record. A useful reply is “One home has a reported pool. I couldn't verify pool status for the other 104. Would you like to review those separately?”
 
 Wait for the buyer. The button resubmits the suggested criteria with `operator: "unknown"` on pool alone. The `unknown_only` page excludes recorded negatives and positives, preserves all other requirements and labels homes for review. Never count those homes as confirmed pool matches.
 
@@ -53,12 +53,12 @@ For each requirement, `fieldCoverage` counts homes meeting every other requireme
 
 | Request | Expected behavior |
 | --- | --- |
-| Tempe | No coverage. The result count is unknown. Offer available cities, label the Austin demo and keep the buyer's requirements. Wait for a choice. |
-| Scottsdale and Tempe | Partial coverage. Show only Scottsdale results, identify the missing city and keep it in the requested criteria. |
+| Mesa | No coverage. The result count is unknown. Offer available cities, label the Austin demo and keep the buyer's requirements. Wait for a choice. |
+| Scottsdale and Mesa | Partial coverage. Show only Scottsdale results, identify the missing city and keep it in the requested criteria. |
 | Phoenix and Austin | Keep real and simulated records in separate searches. Default to Phoenix, offer Austin separately. An explicit `dataset` selection wins. |
 | Austin with real listings required | Report the coverage gap. Do not silently serve samples. |
 | New city with an existing ZIP or radius | Ask how the geographic restriction should change. The widget withholds automatic city buttons for these searches. |
-| Scottsdale, 3+ beds, up to $300k | Zero verified matches in the current snapshot. A $350k budget admits one. Allowing two bedrooms at the original price admits 17. Keep the original search until a change is selected. |
+| Scottsdale, 4+ beds, up to $400k | Zero verified matches in the current snapshot. A $450k budget admits two. Allowing three bedrooms at the original price admits 24. Keep the original search until a change is selected. |
 | A mandatory private pool | Report that access is unverifiable. A reported pool is insufficient. An unsupported preference is disclosed and contributes no score. |
 | Database failure | Return an error. Do not report zero matches or propose relaxing a filter. |
 

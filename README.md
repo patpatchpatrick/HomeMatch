@@ -29,17 +29,19 @@ Open [the local app](http://127.0.0.1:3100). A new database is empty. Run the [m
 ```sh
 npm run ingest -- --market phoenix --dry-run
 npm run ingest -- --market scottsdale --dry-run
+npm run ingest -- --market tempe --dry-run
 ```
 
-### Explore the three markets
+### Explore the four markets
 
-| Market | Local data on December 14, 2026 | Neighborhood evidence | Media |
+| Market | Local data on December 15, 2026 | Neighborhood evidence | Media |
 | --- | --- | --- | --- |
-| Phoenix | 485 RentCast sales | 485 EPA scores, 484 with mapped places | One reviewed Street View |
-| Scottsdale | 469 RentCast sales | 469 EPA scores, 422 with mapped places | Two reviewed Street Views |
+| Phoenix | 1,414 RentCast sales | 1,414 EPA scores, 1,407 with mapped places | One reviewed Street View |
+| Scottsdale | 1,389 RentCast sales | 1,389 EPA scores, 1,273 with mapped places | Two reviewed Street Views |
+| Tempe | 420 RentCast sales | 420 EPA scores, 420 with mapped places | On-demand area previews |
 | Austin | 499 simulated Repliers homes | 499 EPA scores, 497 with mapped places | 484 with photo references |
 
-Open [Austin sample search](http://127.0.0.1:3100/#austin) or [Arizona search](http://127.0.0.1:3100/) in a fresh tab. Try **Edit search → Add criterion → Park → Must have** in Austin, **Tempe** for the coverage fallback, or Scottsdale at $300,000 with three beds for counted alternatives. The browser form is a local test harness. ChatGPT supplies these fields conversationally.
+Open [Austin sample search](http://127.0.0.1:3100/#austin) or [Arizona search](http://127.0.0.1:3100/) in a fresh tab. Try **Edit search → Add criterion → Park → Must have** in Austin, **Tempe** for 206 matches at the default budget and bedroom count, **Mesa** for the coverage fallback, or Scottsdale at $400,000 with four beds for counted alternatives. The browser form is a local test harness. ChatGPT supplies these fields conversationally.
 
 A fresh checkout requires [separate data imports](docs/data-sources.md#austin-sample-import). Search always separates real and simulated results. A property can have a reported pool without verified private access.
 
@@ -51,7 +53,7 @@ Choose **Scottsdale · pool required**. Review homes missing pool information or
 
 ### Compare neighborhood imagery
 
-In the enriched local app, choose **Scottsdale property records** to see the eight matched homes, or **Street View examples** and then **Explore Street View** to load one Google panorama. These presets run separate searches. Selecting a Google view shares that area with Google. The [offline imports](docs/data-sources.md) require local data files outside Git.
+In the enriched local app, choose **Scottsdale property records** to page through the 13 matched homes, or **Street View examples** and then **Explore Street View** to load one Google panorama. These presets run separate searches. Selecting a Google view shares that area with Google. The [offline imports](docs/data-sources.md) require local data files outside Git.
 
 With a local Arizona index, run `npm run preview:imagery` and open [the comparison](http://127.0.0.1:3102/). It loads third-party content for the selected location. The [imagery review](docs/ai/plans/imagery-review.md) describes which views require the original sample and local share links. This experiment runs separately from search and ChatGPT.
 
@@ -135,7 +137,7 @@ tunnel-client run --profile homematch
 3. Confirm the four read-only tools appear. Install the plugin and select it with `@` in a new chat.
 4. Ask “Check the HomeMatch connection.” Verify the rendered card says “Connected” and then search for three bedrooms in Phoenix. Verify the displayed count against the local preview using the same budget. Record this separately from the automated client test.
 
-5. Ask for Austin sample homes up to $650k with three bedrooms. Check the sample label, navigate a gallery and require a park within half a mile. Then try Tempe, choose Scottsdale and ask for a budget change. Verify that ChatGPT retains the active city and unchanged criteria. Test photos, map links and optional frames separately.
+5. Ask for Austin sample homes up to $650k with three bedrooms. Check the sample label, navigate a gallery and require a park within half a mile. Then try Mesa, choose Scottsdale and ask for a budget change. Verify that ChatGPT retains the active city and unchanged criteria. Test photos, map links and optional frames separately.
 
 After changing tools or widgets, restart the server, select **Refresh** on the HomeMatch connection in ChatGPT Plugins and start a new chat. For a quick check, ask for three or more bedrooms in Austin with a pool and groceries within a mile as preferences. Open **View property details** inside a card. It should expand immediately. Choose **Narrow search → Add filter → Price**, set **At most** to 650000 and choose **Must have**. Change Pool to **Must have** and select **Apply changes**. Check that the grocery preference stays in place. Ask which of the first two is closer to groceries to test whether the host retained the new order.
 

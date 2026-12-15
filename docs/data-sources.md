@@ -10,6 +10,12 @@ Set RENTCAST_REQUEST_BUDGET to the lesser of 30 and the included quota allocated
 
 A page commits atomically. Later pages may fail independently. Inspect ingestion_runs before resuming. Reimports update by provider ID and never deactivate missing records. Future workers should overlap refresh windows, back off on transient failures, validate actual status before deactivation and share the same usage ledger.
 
+## Arizona expansion on December 15, 2026
+
+The first sales load covered offset 0 in Phoenix and Scottsdale. We continued each city at offsets 500 and 1,000 and fetched offset 0 in Tempe. Five calls returned 2,432 rows. We inserted 2,269 homes, refreshed 51 existing records and skipped 112 unsupported property types. The local ledger reached 10 attempts including earlier property lookups. Check the dashboard before spending more. A changing feed can shift between pages, so this remains partial coverage.
+
+After an import, rerun the offline EPA and OpenStreetMap jobs and replay saved property snapshots. This added five more exact Scottsdale property matches without another provider call. Run `npm run db:stats` to check counts. The next unrequested offsets are 1,500 for Phoenix and Scottsdale. Tempe returned 432 rows in the first 500-row page.
+
 ## Austin sample import
 
 The Repliers test feed is simulated. Use the sample test key only. Six paginated requests returned 557 Austin residential sale examples. We indexed 499 homes, excluded 57 unsupported styles including land, and skipped one invalid record. Of 469 single-family homes, 454 included photo references. Across all accepted types, 484 have at least one reference, 15 have none and 14,093 references were stored. The index stores URLs and attribution without copying image bytes. Reported photos may fail to load.
@@ -57,7 +63,7 @@ On December 14, 2026, one [area request](https://developers.rentcast.io/referenc
 
 Run `npm run enrich:features` to preview one cluster request. Pass `-- --property <local-uuid>` for one existing sale. Each invocation is dry unless explicitly authorized and run with `--live`. Both use the same reservation ledger as the sales importer. No automatic retries. The CLI writes a restricted, ignored snapshot of selected fields to `data/records/`. To replay a snapshot against new sales without API usage, run `npm run enrich:features -- --file data/records/<run-id>.json`.
 
-Only match the external ID, street, unit, city, state and ZIP together. Preserve the record observation date separately from the sale timestamp. Owner and contact fields are discarded. Four of the eight parking types were carports despite a true garage flag. Require the Garage type, affirmative flag and sufficient spaces. Two records reported pools, six omitted the field. The index cannot verify private use.
+Only match the external ID, street, unit, city, state and ZIP together. Preserve the record observation date separately from the sale timestamp. Owner and contact fields are discarded. The expanded snapshot has seven carports, four garages and two records with no parking type. Require the Garage type, affirmative flag and sufficient spaces. Three records reported pools and ten omitted the field. The index cannot verify private use.
 
 ## Offline neighborhood imports
 

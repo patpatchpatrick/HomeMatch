@@ -32,7 +32,9 @@
 
 24. **Let buyers refine without retyping.** The first ChatGPT panel let buyers adjust existing preferences but offered only a few new filters. I shared the preview editor with the widget and kept it collapsed while browsing. A new preference can change the order without hiding homes. Buyers can make it mandatory, remove it or cancel the draft. I verified that applying several edits takes one search and gives the host updated context.
 
-**Demo to remember.** Across both cities, 265 homes had at least three bedrooms and cost up to $650k. Preferring a park within half a mile changed the order. Requiring it left 165 matches. Raising the budget to $700k kept that requirement and brought back 18 more options. These are straight-line distances to mapped park areas in a partial snapshot.
+25. **Expanded coverage with a fixed budget.** I used five requests to add Tempe and expand Phoenix and Scottsdale. The import added 2,269 homes and refreshed 51. I reused the saved map, EPA and property data. Five new Scottsdale listings matched property records I already had. I checked the new cities through the MCP client and used Mesa to test the coverage gap.
+
+**Demo to remember.** Across Phoenix, Scottsdale and Tempe, 966 homes had at least three bedrooms and cost up to $650k. Requiring a mapped park within half a mile left 658 matches. Raising the budget to $700k kept that requirement and brought back 72 more options. These are straight-line distances to mapped park areas in a partial snapshot.
 
 The first Austin search and photos rendered in ChatGPT. The revised controls and follow-ups after edits still need a signed-in check.
 
