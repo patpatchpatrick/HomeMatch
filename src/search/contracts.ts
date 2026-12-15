@@ -167,7 +167,7 @@ export type FieldCoverage = Rule & {
   confirmedFailures: number;
 };
 export type Evaluation = { actual: string | number | boolean | null; satisfaction: number | null };
-export type Ranked = Candidate & { evaluations: Evaluation[]; missWeight: number };
+export type Ranked = Candidate & { homeNumber: number; evaluations: Evaluation[]; missWeight: number };
 export type Coverage = Market & {
   dataset: "real" | "sample";
   homesWithPhotos: number;
@@ -224,6 +224,7 @@ export interface PropertySearchBackend {
   coverage(): Promise<Coverage[]>;
   findCandidates(
     input: Query,
+    propertyIds?: string[],
   ): Promise<{
     total: number;
     homes: Ranked[];

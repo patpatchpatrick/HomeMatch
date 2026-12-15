@@ -3,9 +3,15 @@ import { marketKey, type Market } from "../domain/property.js";
 import { criteria, type Ranked, type FieldCoverage, type PropertySearchBackend } from "./contracts.js";
 import { definition, describeRule, formatValue, weights, type Rule, type Destination } from "./fields.js";
 import { rulesFor } from "./normalize.js";
+import {
+  buildComparison,
+  comparisonInput,
+  suggestComparison,
+  type ComparisonSuggestion,
+} from "./comparison.js";
 import { areaContext } from "./area.js";
 
-function explain({ evaluations, ...home }: Ranked, rules: Rule[]) {
+function explain({ evaluations, ...home }: Ranked, rules: Rule[], includeRequired = false) {
   let known = 0,
     total = 0;
   const evidence = rules
@@ -36,7 +42,9 @@ function explain({ evaluations, ...home }: Ranked, rules: Rule[]) {
                 : `${describeRule(rule)} · recorded ${formatValue(rule.field, actual)}`;
       return { field: rule.field, actual, satisfaction, state, weight, explanation };
     })
-    .filter((e) => e.weight || definition(e.field).kind === "distance" || e.state === "unknown");
+    .filter(
+      (e) => includeRequired || e.weight || definition(e.field).kind === "distance" || e.state === "unknown",
+    );
   return { ...home, area: areaContext(home), evidence, evidenceCoverage: total ? known / total : null };
 }
 
@@ -81,7 +89,13 @@ export class SearchService {
     return home ? { ...home, area: areaContext(home) } : null;
   }
   async search(raw: unknown) {
-    const parsed = criteria.parse(raw);
+    return this.run(criteria.parse(raw));
+  }
+  async compare(raw: unknown) {
+    const { propertyIds, criteria: original } = comparisonInput.parse(raw);
+    return buildComparison(await this.run(original, propertyIds), propertyIds);
+  }
+  private async run(parsed: ReturnType<typeof criteria.parse>, propertyIds?: string[]) {
     const markets = await this.backend.coverage();
     const keys = new Set(parsed.cities.map(marketKey));
     const requested = markets.filter((m) => keys.has(marketKey(m)));
@@ -107,6 +121,7 @@ export class SearchService {
     const rules = rulesFor(input);
     const common = {
       appliedCriteria: rules,
+      comparisonSuggestion: null as ComparisonSuggestion | null,
       fieldCoverage: [] as FieldCoverage[],
       priceFit: null,
       unresolved: 0,
@@ -156,7 +171,7 @@ export class SearchService {
       total,
       unresolved,
       priceFit,
-    } = await this.backend.findCandidates(query);
+    } = await this.backend.findCandidates(query, propertyIds);
     if (!total && priceFit?.eligible) {
       const n = priceFit.eligible;
       const reason =
@@ -176,7 +191,7 @@ export class SearchService {
           offer,
       };
     }
-    const homes = rows.map((h) => explain(h, rules));
+    const homes = rows.map((h) => explain(h, rules, !!propertyIds));
     const review = rules.some((r) => r.operator === "unknown");
     const unavailable = rules.some((r) => {
       if (r.importance !== "required" || r.operator === "unknown") return false;
@@ -189,7 +204,7 @@ export class SearchService {
       );
     });
     const suggestions = review ? [] : reviewUnknown(input, rules, fieldCoverage, total);
-    if (!total && !review && !unavailable)
+    if (!propertyIds && !total && !review && !unavailable)
       suggestions.unshift(...(await suggestChanges(this.backend, input, query, fieldCoverage)));
     const status = review
       ? "unknown_only"
@@ -243,6 +258,7 @@ export class SearchService {
       status,
       total: status === "unverifiable" ? null : total,
       homes,
+      comparisonSuggestion: !propertyIds && !review ? suggestComparison(homes) : null,
       unresolved,
       priceFit,
       fieldCoverage,

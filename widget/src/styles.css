@@ -1222,3 +1222,234 @@ iframe {
     margin: 0;
   }
 }
+
+/* In-session home selection */
+article.chosen {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.compare-choice,
+.compare-choice label,
+.compare-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+}
+.compare-choice {
+  margin: -7px 0 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.compare-choice label {
+  cursor: pointer;
+  min-height: 32px;
+  font-weight: 600;
+}
+.compare-choice input {
+  margin: 0;
+  min-height: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.compare-choice label:has(:checked) {
+  color: var(--accent);
+}
+.compare-choice label:has(:disabled) {
+  opacity: 0.55;
+  cursor: default;
+}
+.compare-bar {
+  position: sticky;
+  bottom: 8px;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  margin: 14px auto 0;
+  max-width: 650px;
+  padding: 10px 12px;
+  gap: 8px;
+  box-shadow: 0 5px 25px #0002;
+}
+.compare-bar p {
+  grid-column: 1/-1;
+}
+.compare-bar small,
+.compare-row small,
+.comparison > small {
+  display: block;
+}
+.comparison {
+  max-width: 900px;
+  margin: auto;
+  --columns: 2;
+  font-size: 14px;
+}
+.comparison.cols-3 {
+  --columns: 3;
+}
+.compare-title h2:focus {
+  outline: none;
+}
+.comparison > small {
+  margin: 6px 0 12px;
+}
+.compare-table {
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+.compare-row {
+  display: grid;
+  grid-template-columns: minmax(102px,0.76fr) repeat(var(--columns),minmax(0,1fr));
+}
+.compare-row + .compare-row {
+  border-top: 1px solid var(--border);
+}
+.compare-row > div {
+  padding: 10px 12px;
+}
+.compare-row > div:first-child {
+  color: var(--secondary);
+  font-size: 13px;
+  font-weight: 550;
+}
+.compare-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-block: 14px;
+  font-size: 13px;
+}
+.compare-head .compare-criteria {
+  background: var(--surface);
+  gap: 10px;
+  font-size: 12.5px;
+}
+.compare-criteria b {
+  color: var(--ink);
+}
+.compare-criteria small {
+  font-size: 11.5px;
+}
+.column-names b {
+  padding: 8px 12px;
+  font-size: 12px;
+}
+.compare-missing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  color: var(--muted);
+  text-align: center;
+}
+.compare-head img,
+.compare-missing {
+  aspect-ratio: 1.85;
+  object-fit: cover;
+  border-radius: 9px;
+  width: 100%;
+  margin: 4px 0;
+}
+.compare-head strong {
+  font-size: clamp(16px,3.2cqi,24px);
+  letter-spacing: -.04em;
+}
+.compare-head > div > small {
+  margin-bottom: 7px;
+}
+.compare-fit {
+  margin-top: auto;
+  border-radius: 10px;
+  background: color-mix(in srgb,var(--tone,var(--muted)) 8%,var(--card));
+  color: var(--tone,var(--muted));
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.compare-fit b {
+  display: block;
+  font-size: 23px;
+  line-height: 1.25;
+}
+.compare-fit b small {
+  display: inline;
+}
+.compare-row .difference {
+  color: var(--secondary);
+  font-weight: 550;
+}
+.takeaway {
+  background: color-mix(in srgb,var(--accent) 7%,var(--card));
+  padding: 14px;
+  border-radius: 12px;
+  margin: 14px 0;
+}
+.takeaway b {
+  display: block;
+  color: var(--accent);
+  margin-bottom: 3px;
+}
+.comparison > details {
+  border-top: 1px solid var(--border);
+}
+.comparison > details[open] {
+  padding-bottom: 12px;
+}
+.check-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+@container app (max-width: 605px) {
+  .compare-row {
+    grid-template-columns: repeat(var(--columns), minmax(0,1fr));
+    font-size: 13px;
+  }
+  .compare-row > div {
+    padding: 6px 7px 10px;
+  }
+  .compare-row > div:first-child {
+    grid-column: 1/-1;
+    padding-bottom: 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .compare-head > div:first-child,
+  .column-names > div:first-child {
+    display: none;
+  }
+  .column-names b {
+    padding: 6px 7px;
+  }
+  .compare-missing small {
+    font-size: 10px;
+  }
+  .compare-fit {
+    padding: 6px;
+  }
+  .compare-fit b {
+    font-size: 19px;
+  }
+  .compare-bar {
+    padding: 8px;
+    gap: 5px;
+    font-size: 13px;
+  }
+  .cols-3 .compare-head strong {
+    font-size: clamp(13px,4cqi,17px);
+  }
+  .cols-3 .compare-head small, .cols-3 .compare-fit {
+    font-size: 11px;
+  }
+}

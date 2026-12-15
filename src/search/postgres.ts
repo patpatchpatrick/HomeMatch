@@ -43,6 +43,7 @@ const comparisons = { eq: "=", gte: ">=", lte: "<=" };
 const sum = (terms: string[]) => terms.join(" + ") || "0";
 type Counts = Pick<FieldCoverage, "otherwiseEligible" | "unknown" | "confirmedMatches">;
 type Row = Candidate & {
+  homeNumber: number | null;
   actual: Ranked["evaluations"][number]["actual"][];
   grades: (number | null)[];
   missWeight: number;
@@ -120,7 +121,7 @@ export class PostgresSearchBackend implements PropertySearchBackend {
     return result.rows[0] ?? null;
   }
 
-  async findCandidates(input: Query) {
+  async findCandidates(input: Query, propertyIds?: string[]) {
     const params: unknown[] = [];
     function bind(value: unknown) {
       params.push(value);
@@ -192,6 +193,12 @@ export class PostgresSearchBackend implements PropertySearchBackend {
       priceDesc: "price DESC NULLS LAST",
     };
     const order = `${sorting[input.sort]},"propertyId","listingId"`;
+    // Number the full ranked set only for comparisons. IDs may span several pages.
+    // One extra row lets the service reject an ambiguous property with multiple listings.
+    const pageSql = propertyIds
+      ? `SELECT * FROM (SELECT *, row_number() OVER (ORDER BY ${order})::int AS "homeNumber" FROM visible) numbered
+          WHERE "propertyId" = ANY(${bind(propertyIds)}::uuid[]) LIMIT ${bind(propertyIds.length + 1)}`
+      : `SELECT *, null::int AS "homeNumber" FROM visible ORDER BY ${order} LIMIT ${bind(input.limit)} OFFSET ${bind(input.offset)}`;
     // Rank and count across the full scope. Only project details for this page.
     const result = await this.pool.query<{
       total: number;
@@ -213,9 +220,9 @@ export class PostgresSearchBackend implements PropertySearchBackend {
       ), visible AS (
         SELECT * FROM eligible ${positiveOnly ? "WHERE score > 0" : ""}
       ), page AS (
-        SELECT * FROM visible ORDER BY ${order} LIMIT ${bind(input.limit)} OFFSET ${bind(input.offset)}
+        ${pageSql}
       ), details AS (
-        SELECT ${projection},q.actual,q.grades,q.score,q."missWeight" ${joins} JOIN page q ON q."listingId"=l.id
+        SELECT ${projection},q.actual,q.grades,q.score,q."missWeight",q."homeNumber" ${joins} JOIN page q ON q."listingId"=l.id
       )
       SELECT (SELECT count(*)::int FROM visible) AS total, ${priceStats} AS "priceFit",
         coalesce((SELECT json_agg(details ORDER BY ${order}) FROM details),'[]') AS homes,
@@ -224,8 +231,9 @@ export class PostgresSearchBackend implements PropertySearchBackend {
       params,
     );
     const { total, homes: page, stats, unresolved, priceFit } = result.rows[0]!;
-    const homes = page.map(({ actual, grades, ...home }) => ({
+    const homes = page.map(({ actual, grades, homeNumber, ...home }, index) => ({
       ...home,
+      homeNumber: homeNumber ?? input.offset + index + 1,
       evaluations: grades.map((satisfaction, i) => ({ actual: actual[i]!, satisfaction })),
     }));
     const fieldCoverage = stats.map((counts, i) => {

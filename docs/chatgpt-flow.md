@@ -33,6 +33,13 @@ ChatGPT writes the surrounding reply and may add its own map, follow-up question
 - **Narrow search** opens the same [rule editor](../widget/src/rule-editor.tsx) as the preview. **Add filter** offers unused fields. A new filter starts as a preference. Change its priority to **Must have** to exclude homes without a confirmed match. The × removes one row. **Cancel** and **Close filters** discard the draft.
 - **Apply changes** runs one read-only search from page one and sends the revised criteria and visible IDs to hosts accepting model context updates. It preserves the city, ZIP, radius, dataset, unsupported requests and untouched rules. ChatGPT can supply two bounds or targets for the same field. The editor keeps both rows and lets the buyer edit them independently.
 
+## Comparing homes
+
+1. **Choose two or three.** Each card has a search-wide home number and a Compare checkbox. Paging keeps selections. Clear removes them. Applying a new search or sort resets them. The widget shares selected IDs and visible order with hosts that accept context updates.
+2. **Ask in chat or use the bar.** “Compare the first and third homes” refers to the latest visible order. “Home 7” uses its numbered label. Both paths call `compare_homes` with ordered `propertyIds` and the original `criteria`, including dataset, sort and preferences. ChatGPT can offer one optional comparison when a higher price buys more space or a higher fully evidenced preference score. The model chooses the wording and whether to ask.
+3. **Recheck the index.** The server reruns the original filters and ranking, numbers the eligible results before selecting by ID, and rejects missing or ambiguous choices. The index can change after a refresh. There is no saved search or comparison history.
+4. **Explain the differences.** The widget shows price and living area differences from the first selected home, fit, priority fields and a brief takeaway. Expand the checklist for exact requirements, misses and unknowns. The comparison sends only one available thumbnail per listing through widget metadata. Back to results restores the page or reruns the search when opened directly from chat.
+
 ## Sorting by price
 
 For a price sort with preferences, `total` counts homes in the selected view. `priceFit.eligible` counts all homes meeting the requirements, `positive` counts those with a fit above zero, and `unverified` counts those lacking all requested preference evidence. **Show all** sends `includeAllByPrice: true` and resets the offset. The buyer can return to the shorter list. For searches without scored preferences, Best match and explicit missing-fact reviews, `priceFit` is null.
@@ -76,6 +83,7 @@ For each requirement, `fieldCoverage` counts homes meeting every other requireme
 | Fields, comparisons and units | [Registry](../src/search/fields.ts) |
 | Valid filters and limits | [Search contract](../src/search/contracts.ts) |
 | Coverage, evidence and messages | [Search service](../src/search/service.ts) |
+| Comparison, follow-up suggestions and presentation | [Comparison service](../src/search/comparison.ts) and [side-by-side view](../widget/src/comparison.tsx) |
 | Measured alternative searches | [Relaxation](../src/search/relaxation.ts) |
 | SQL filters, scoring and pagination | [Postgres backend](../src/search/postgres.ts) |
 | Communication with ChatGPT or the local preview | [Widget connection](../widget/src/connection.ts) |

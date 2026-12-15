@@ -32,6 +32,8 @@ npm run ingest -- --market scottsdale --dry-run
 npm run ingest -- --market tempe --dry-run
 ```
 
+To compare homes, select **Compare** on two or three cards, then choose **Compare (2)** or **Compare (3)**. You can select homes on different pages of the same search. In ChatGPT, try “Compare the first and third homes for my priorities.” Both paths use the original criteria. See the [comparison flow](docs/chatgpt-flow.md#comparing-homes).
+
 ### Explore the four markets
 
 | Market | Local data on December 15, 2026 | Neighborhood evidence | Media |
@@ -63,7 +65,7 @@ Run `npm run preview:repliers` with the [local Repliers snapshot](docs/data-sour
 
 ### MCP client
 
-The server exposes four read-only tools. Use `get_coverage` to check current cities and freshness, `search_homes` to search, `get_home_details` with returned IDs and `check_connection` to test transport. Try this search after importing data.
+The server exposes five read-only tools. Use `get_coverage` to check current cities and freshness, `search_homes` to search, `get_home_details` with returned IDs, `compare_homes` for two or three homes from one search and `check_connection` to test transport. Try this search after importing data.
 
 ```json
 {
@@ -134,7 +136,7 @@ tunnel-client run --profile homematch
 
 1. Open ChatGPT Plugins and select **+ → Add custom MCP server**. Enter HomeMatch and a short description.
 2. Under **Connection**, select **Tunnel**, select the matching tunnel and choose no authentication for this local diagnostic. Review the warning, then select **Create as a plugin**.
-3. Confirm the four read-only tools appear. Install the plugin and select it with `@` in a new chat.
+3. Confirm the five read-only tools appear. Install the plugin and select it with `@` in a new chat.
 4. Ask “Check the HomeMatch connection.” Verify the rendered card says “Connected” and then search for three bedrooms in Phoenix. Verify the displayed count against the local preview using the same budget. Record this separately from the automated client test.
 
 5. Ask for Austin sample homes up to $650k with three bedrooms. Check the sample label, navigate a gallery and require a park within half a mile. Then try Mesa, choose Scottsdale and ask for a budget change. Verify that ChatGPT retains the active city and unchanged criteria. Test photos, map links and optional frames separately.

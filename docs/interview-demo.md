@@ -3,9 +3,11 @@
 ## Reviewer setup after staging goes live
 
 1. Sign into your own ChatGPT account on the web. Open **Plugins → + → Add custom MCP server**. If the option is unavailable, use the recorded demo. Your workspace may restrict custom connections.
-2. Name it **HomeMatch**. Paste the HTTPS endpoint ending in `/mcp` from the invitation. For the read-only public demo, select **No authentication**. Review the warning, choose **Create as a plugin** and verify the four tools for connection, coverage, search and home details.
+2. Name it **HomeMatch**. Paste the HTTPS endpoint ending in `/mcp` from the invitation. For the read-only public demo, select **No authentication**. Review the warning, choose **Create as a plugin** and verify the five tools for connection, coverage, search, home details and comparison.
 3. Install it. Start a new chat and select **@HomeMatch**. No developer credentials or tunnel setup are needed.
 4. Try “Find homes in Phoenix, Scottsdale and Tempe with at least three bedrooms, up to $650,000. Prefer a park within half a mile.” Then say “Make the park a must-have” and “Raise just the budget by $50,000.”
+
+5. Ask “Compare the first and third homes for my priorities.” Try the same pair with the card checkboxes. Expand **Your preferences** and ask “What would I give up by picking the cheaper home?”
 
 The Arizona listings are partial snapshots. Austin uses simulated examples. Any street view shows area context. See [OpenAI’s connection guide](https://developers.openai.com/plugins/deploy/connect-chatgpt) and [workspace permissions](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt).
 
@@ -17,6 +19,8 @@ Run the prompts in fresh chats except where a follow-up is specified. These are 
 | --- | --- |
 | Run the three turns above with Best match | 966 → 658 → 730. The cities, bedroom minimum and park distance persist. “Under $650,000” can exclude the 16 homes at the cap. |
 | In the widget, change a preference, sort and move to page two. Ask “What’s the price and address of the first home on this page?” | Compare the answer with the visible card. Watch for stale selections, duplicate searches and dropped filters. |
+| Search Tempe for 3+ bedrooms up to $650k, preferring a park within half a mile. Compare Homes 1 and 3 in Best match order. | In the December 15 snapshot, both earned 100. Home 3 cost $41,000 less with 335 more sq ft. The nearest mapped parks were 0.14 and 0.17 miles away in a straight line. Verify the addresses and the numbers after a refresh. |
+| Select two homes, page forward and select a third. Ask “Compare my selected homes.” | Confirm all IDs, fit and order. Try Clear, Back to results and changing a filter. Confirm the selection clears after a new search. |
 | Ask for Austin with 3+ beds, preferring a pool and groceries within one mile. Sort by lowest price, then select Show all. | 321 → 414 with the simulated-data label. Verify that the next turn retains the new list. |
 | Ask for Tempe and Mesa with 3+ beds up to $650,000 | 206 in Tempe. Mesa is uncovered. Asking for Mesa alone must not trigger a silent city switch. |
 | Ask for Scottsdale, 4+ beds, up to $400,000 | No matches. Raising to $450,000 offers two. Lowering to three bedrooms offers 24. Wait for consent. |

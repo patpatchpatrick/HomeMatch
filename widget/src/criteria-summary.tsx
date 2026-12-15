@@ -108,7 +108,13 @@ function SearchNotes({ excluded, proxies }: { excluded: string[]; proxies: Rule[
   );
 }
 
-export function CriteriaSummary({ result }: { result: Pick<Results, "criteria" | "appliedCriteria"> }) {
+export function CriteriaSummary({
+  result,
+  showRules = true,
+}: {
+  result: Pick<Results, "criteria" | "appliedCriteria">;
+  showRules?: boolean;
+}) {
   const { criteria: c, appliedCriteria } = result;
   const required: Chip[] = [];
   const preferred: Chip[] = [];
@@ -117,7 +123,7 @@ export function CriteriaSummary({ result }: { result: Pick<Results, "criteria" |
   if (c.radius) required.push({ icon: "pin", text: `Within ${c.radius.miles} mi` });
   if (c.withPropertyRecord) required.push({ icon: "check", text: "With property records" });
   if (c.withStreetPreview) required.push({ icon: "pin", text: "With a nearby panorama" });
-  for (const rule of appliedCriteria) {
+  for (const rule of showRules ? appliedCriteria : []) {
     const text = criterionText(rule);
     if (rule.operator === "unknown") review.push({ text, icon: "help" });
     else if (rule.importance === "required") required.push({ text, icon: icons[rule.field] ?? "check" });

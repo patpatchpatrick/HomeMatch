@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Refinements } from "./refinements.js";
 import { Filters } from "./local-filters.js";
 import { createRoot } from "react-dom/client";
-import { connectHost, connectLocal, type Query } from "./connection.js";
+import { connectHost, connectLocal, isComparison, type Choice, type Tools, type View } from "./connection.js";
 import type { Results } from "../../src/search/service.js";
 import { definition } from "../../src/search/fields.js";
+import { CompareHomes } from "./comparison.js";
 import { HomeCard } from "./card.js";
 import { bridge, container, fixtures, local, Link } from "./surface.js";
 import { CriteriaSummary } from "./criteria-summary.js";
@@ -113,8 +114,12 @@ function Coverage({ result }: { result: Results }) {
   );
 }
 
-function Search({ query, initial }: { query: Query; initial?: Results }) {
-  const [result, setResult] = useState(initial);
+function Search({ tools, initial }: { tools: Tools; initial?: View }) {
+  const [result, setResult] = useState(isComparison(initial) ? undefined : initial);
+  const [comparison, setComparison] = useState(isComparison(initial) ? initial : undefined);
+  const [selected, setSelected] = useState<Choice[]>([]);
+  const [compareError, setCompareError] = useState(false);
+  const [comparing, setComparing] = useState(false);
   const [editing, setEditing] = useState(local && !initial);
   const canRefine =
     !local &&
@@ -125,11 +130,40 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  async function submit(args: Record<string, unknown>) {
+  function select(next: Choice[]) {
+    setSelected(next);
+    setCompareError(false);
+    if (result) tools.context(result, next);
+  }
+  async function compare() {
+    if (!result || busy || comparing || selected.length < 2) return;
+    setError(false);
+    setComparing(true);
+    setCompareError(false);
+    try {
+      const next = await tools.compare(
+        selected.map((h) => h.propertyId),
+        result.criteria,
+      );
+      setComparison(next);
+      tools.context(next);
+    } catch {
+      setCompareError(true);
+    } finally {
+      setComparing(false);
+    }
+  }
+  async function submit(args: Record<string, unknown>, paging = false) {
+    if (comparing || busy) return;
+    setCompareError(false);
     setBusy(true);
     setError(false);
     try {
-      setResult(await query(args));
+      const next = await tools.query(args);
+      setResult(next);
+      setComparison(undefined);
+      if (!paging) setSelected([]);
+      tools.context(next, paging ? selected : []);
       setEditing(false);
       setRevision((r) => r + 1);
     } catch {
@@ -139,6 +173,19 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
       setBusy(false);
     }
   }
+  if (comparison)
+    return (
+      <CompareHomes
+        comparison={comparison}
+        busy={busy}
+        error={error}
+        back={() => {
+          if (!result) return void submit(comparison.criteria);
+          setComparison(undefined);
+          tools.context(result, selected);
+        }}
+      />
+    );
   const c = result?.criteria;
   return (
     <>
@@ -241,22 +288,66 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
             )}
             <Coverage result={result} key={revision} />
             <div className="grid">
-              {result.homes.map((h) => (
-                <HomeCard key={h.listingId} home={h} mode={fitMode(result)} rules={result.appliedCriteria} />
-              ))}
+              {result.homes.map((h) => {
+                const chosen = selected.some((s) => s.propertyId === h.propertyId);
+                return (
+                  <HomeCard
+                    key={h.listingId}
+                    home={h}
+                    mode={fitMode(result)}
+                    rules={result.appliedCriteria}
+                    selected={chosen}
+                    disabled={comparing || (!chosen && selected.length >= 3)}
+                    toggle={() =>
+                      select(
+                        chosen
+                          ? selected.filter((s) => s.propertyId !== h.propertyId)
+                          : [...selected, { propertyId: h.propertyId, homeNumber: h.homeNumber }],
+                      )
+                    }
+                  />
+                );
+              })}
             </div>
+            {selected.length > 0 && (
+              <div className="compare-bar">
+                <div role="status">
+                  <b>
+                    {selected.length} {selected.length === 1 ? "home" : "homes"} selected
+                  </b>
+                  <small>
+                    {selected.length === 1
+                      ? "Choose 2–3 homes"
+                      : "Homes " +
+                        selected.map((s) => s.homeNumber).join(", ") +
+                        (selected.length === 3 ? " · Limit reached" : "")}
+                  </small>
+                </div>
+                <button onClick={() => select([])} disabled={comparing}>
+                  Clear
+                </button>
+                <button className="primary" disabled={selected.length < 2 || comparing} onClick={compare}>
+                  {comparing ? "Comparing…" : `Compare (${selected.length})`}
+                </button>
+                {compareError && (
+                  <p role="alert">
+                    Couldn’t compare these homes. Retry or refresh the search and select again.
+                  </p>
+                )}
+              </div>
+            )}
             {result.total !== null && result.total > 0 && result.homes.length > 0 && (
               <nav>
                 <button
-                  disabled={!c.offset}
-                  onClick={() => submit({ ...c, offset: Math.max(0, c.offset - c.limit) })}
+                  disabled={comparing || !c.offset}
+                  onClick={() => submit({ ...c, offset: Math.max(0, c.offset - c.limit) }, true)}
                 >
                   Previous
                 </button>
                 {c.offset + 1}–{c.offset + result.homes.length} of {result.total}
                 <button
-                  disabled={c.offset + c.limit >= result.total}
-                  onClick={() => submit({ ...c, offset: c.offset + c.limit })}
+                  disabled={comparing || c.offset + c.limit >= result.total}
+                  onClick={() => submit({ ...c, offset: c.offset + c.limit }, true)}
                 >
                   Next
                 </button>
@@ -271,8 +362,8 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
   );
 }
 let sequence = 0;
-function show(query: Query, initial?: Results) {
-  root.render(<Search key={++sequence} query={query} initial={initial} />);
+function show(tools: Tools, initial?: View) {
+  root.render(<Search key={++sequence} tools={tools} initial={initial} />);
 }
 function unavailable() {
   root.render(<p>Cannot connect to HomeMatch. Please reconnect.</p>);

@@ -11,7 +11,7 @@ The demo should answer “What changes if I raise my budget by $50k?” using re
 
 ## Day two
 
-5. **ChatGPT** — connect search_homes and get_home_details. Keep full revised criteria in each call. Test natural-language refinements early. Add compare_homes for two to four IDs if time allows.
+5. **ChatGPT** — connect search_homes and get_home_details. Keep full revised criteria in each call. Test natural-language refinements early. Verify compare_homes with two or three IDs from the same search through both chat and card selection.
 6. **Presentation** — polish a responsive results card with criteria, freshness, match evidence and an unknown or trade-off. Design the text-only card first. Test small screens, dark mode and errors. Add coordinate search and counted relaxations before map tiles or enrichment.
 7. **Delivery** — run relevance cases, rehearse the demo, document installation and verify HTTPS with the host. Only consider deployment after capacity review and approval.
 

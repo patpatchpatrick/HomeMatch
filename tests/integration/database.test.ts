@@ -303,6 +303,54 @@ test("zero preference results never trigger changes to the requirements or hide 
   expect(review).toMatchObject({ status: "unknown_only", total: 2, priceFit: null });
 });
 
+test("comparison preserves search scores and selection order across pages", async () => {
+  const input = { ...criteria, maxPrice: 700000, preferences: [yard, office], sort: "priceAsc" };
+  const search = await service.search(input);
+  expect(search.comparisonSuggestion).toMatchObject({ homeNumbers: [1, 3] });
+  const order = [search.homes[2]!, search.homes[0]!, search.homes[1]!];
+  const propertyIds = order.map((h) => h.propertyId);
+  const result = await service.compare({
+    propertyIds,
+    criteria: { ...search.criteria, limit: 1, offset: 1 },
+  });
+  expect(result?.homes.map((h) => [h.homeNumber, h.propertyId, h.score, h.evidenceCoverage])).toEqual(
+    order.map((h) => [h.homeNumber, h.propertyId, h.score, h.evidenceCoverage]),
+  );
+  expect(result?.homes[1]).toMatchObject({
+    priceDifference: -85000,
+    areaDifference: null,
+    pricePerSqFt: null,
+  });
+  expect(result?.takeaway).toContain("$85,000");
+  expect(result?.appliedCriteria).toEqual(search.appliedCriteria);
+  expect(result?.homes[1]?.evidence.map((e) => e.field)).toEqual(search.appliedCriteria.map((r) => r.field));
+  expect(await service.compare({ propertyIds, criteria })).toBeNull();
+  expect(await service.compare({ propertyIds: [propertyIds[1], randomUUID()], criteria })).toBeNull();
+  expect(await service.compare({ propertyIds, criteria: { ...input, dataset: "sample" } })).toBeNull();
+  for (const ids of [
+    propertyIds.slice(0, 1),
+    [...propertyIds, randomUUID()],
+    [propertyIds[0], propertyIds[0]],
+  ]) {
+    await expect(service.compare({ propertyIds: ids, criteria: input })).rejects.toThrow();
+  }
+});
+
+test("comparison distinguishes missing evidence from a verified miss and honors price views", async () => {
+  const input = {
+    cities: [market],
+    preferences: [{ ...yard, target: 9000 }],
+    sort: "priceAsc",
+    includeAllByPrice: true,
+  };
+  const search = await service.search(input);
+  const propertyIds = search.homes.slice(0, 2).map((h) => h.propertyId);
+  const result = await service.compare({ propertyIds, criteria: search.criteria });
+  expect(result?.homes.map((h) => h.evidence[0]?.state)).toEqual(["unknown", "unmet"]);
+  expect(result?.takeaway).not.toContain("highest preference fit");
+  expect(await service.compare({ propertyIds, criteria: { ...input, includeAllByPrice: false } })).toBeNull();
+});
+
 test("PostGIS radius is measured in miles", async () => {
   const radius = { latitude: 33.5, longitude: -111.92, miles: 1 };
   expect((await service.search({ ...criteria, radius })).total).toBe(2);
@@ -324,6 +372,7 @@ test("SDK client searches the isolated database, refines and reads a listing", a
       "search_homes",
       "get_coverage",
       "get_home_details",
+      "compare_homes",
     ]);
     expect(tools.tools.every((t) => t.annotations?.readOnlyHint)).toBe(true);
     const brand = client.getServerVersion()?.icons;
@@ -342,6 +391,28 @@ test("SDK client searches the isolated database, refines and reads a listing", a
     const search = await client.callTool({ name: "search_homes", arguments: criteria });
     expect(search.structuredContent).toMatchObject({ total: 2 });
     const result = search.structuredContent as Awaited<ReturnType<typeof service.search>>;
+    const compareArgs = { propertyIds: result.homes.map((h) => h.propertyId), criteria: result.criteria };
+    const compared = await client.callTool({ name: "compare_homes", arguments: compareArgs });
+    expect(compared.structuredContent).toMatchObject({
+      kind: "comparison",
+      homes: [
+        { homeNumber: 1, score: null },
+        { homeNumber: 2, score: null },
+      ],
+    });
+    expect(compared._meta).toHaveProperty("galleries");
+    expect(JSON.stringify(compared.structuredContent)).not.toContain('"photos":');
+    const compareUi = tools.tools.find((t) => t.name === "compare_homes")?._meta?.ui as {
+      resourceUri: string;
+    };
+    expect((await client.readResource({ uri: compareUi.resourceUri })).contents[0]).toMatchObject({
+      text: expect.stringContaining("Compare homes"),
+    });
+    const stale = await client.callTool({
+      name: "compare_homes",
+      arguments: { ...compareArgs, criteria: { ...criteria, maxPrice: 610000 } },
+    });
+    expect(stale.isError).toBe(true);
     const next = await client.callTool({
       name: "search_homes",
       arguments: { ...result.criteria, maxPrice: 700000 },
@@ -362,6 +433,15 @@ test("SDK client searches the isolated database, refines and reads a listing", a
     const review = (missing.structuredContent as Awaited<ReturnType<typeof service.search>>).suggestions[0]!;
     const reviewed = await client.callTool({ name: "search_homes", arguments: review.criteria });
     expect(reviewed.structuredContent).toMatchObject({ status: "unknown_only", total: 2 });
+    const unknownComparison = await client.callTool({
+      name: "compare_homes",
+      arguments: { ...compareArgs, criteria: review.criteria },
+    });
+    expect(unknownComparison.structuredContent).toMatchObject({ status: "unknown_only" });
+    expect(unknownComparison.content).toContainEqual({
+      type: "text",
+      text: expect.stringContaining("Review only"),
+    });
     const optional = await client.callTool({
       name: "search_homes",
       arguments: { ...criteria, criteria: [{ ...poolRule, importance: "high" }] },

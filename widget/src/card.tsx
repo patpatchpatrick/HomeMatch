@@ -23,12 +23,12 @@ const places: Record<Destination, string> = {
   restaurant: "Restaurant",
   trailhead: "Trailhead",
 };
-const money = (n: number | null) =>
+export const money = (n: number | null) =>
   n === null
     ? "Price unavailable"
     : n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
-function Outcome({ state, description }: { state: string; description?: string }) {
+export function Outcome({ state, description }: { state: string; description?: string }) {
   const [icon, status] =
     state === "met"
       ? (["check", "Matched"] as const)
@@ -343,7 +343,21 @@ function Around({ home: h }: { home: ResultHome }) {
   );
 }
 
-export function HomeCard({ home: h, mode, rules }: { home: ResultHome; mode: FitMode; rules: Rule[] }) {
+export function HomeCard({
+  home: h,
+  mode,
+  rules,
+  selected,
+  disabled,
+  toggle,
+}: {
+  home: ResultHome;
+  mode: FitMode;
+  rules: Rule[];
+  selected: boolean;
+  disabled: boolean;
+  toggle: () => void;
+}) {
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState(false);
   const missing = !h.photos.length || failed;
@@ -357,7 +371,7 @@ export function HomeCard({ home: h, mode, rules }: { home: ResultHome; mode: Fit
     facts?.coolingType ?? (facts?.cooling ? "Cooling reported" : null),
   ].filter(Boolean);
   return (
-    <article>
+    <article className={selected ? "chosen" : undefined}>
       <Gallery
         home={h}
         index={index}
@@ -369,6 +383,19 @@ export function HomeCard({ home: h, mode, rules }: { home: ResultHome; mode: Fit
         }}
       />
       <div className="body">
+        <div className="compare-choice">
+          <b>Home {h.homeNumber}</b>
+          <label>
+            <input
+              type="checkbox"
+              aria-label={`Compare home ${h.homeNumber}`}
+              checked={selected}
+              disabled={disabled}
+              onChange={toggle}
+            />
+            Compare
+          </label>
+        </div>
         <div className="headline">
           <div>
             <h3>{money(h.price)}</h3>
