@@ -17,6 +17,7 @@ Check a gate only after observing the outcome. Record the command or manual scen
 - [x] 6 — Local Chrome preview on desktop and 360px mobile with a separate fixture index
 - [ ] 6 — Responsive results, details and comparison in ChatGPT
 - [x] 7 — [Public Mapillary viewer pilot](imagery-review.md) across 20 homes. Checked the local comparison report on desktop and mobile.
+- [x] 7 — `npm run preview:imagery` served three reviewed locations. Local Chrome loaded Google panorama tiles, attributed Mapillary frames and AZGeo aerials for each on desktop and in 360px touch emulation. ChatGPT embedding remains untested.
 - [ ] 7 — Optional licensed imagery with provenance
 - [ ] 8 — Relevance evaluation and manual demo
 - [ ] Delivery — installation, deployment, rollback and measured performance notes

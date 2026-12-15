@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>HomeMatch · Neighborhood views</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        padding: 0 4vw 40px;
+        max-width: 1560px;
+        background: #f5f6f1;
+        color: #19372e;
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+      }
+      header,
+      nav,
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        flex-wrap: wrap;
+      }
+      header,
+      .row {
+        justify-content: space-between;
+      }
+      header {
+        padding: 23px 0;
+        border-bottom: 1px solid #d7dfd5;
+      }
+      strong {
+        font-size: 20px;
+        letter-spacing: -0.05em;
+      }
+      small,
+      .tag {
+        font-size: 12px;
+        letter-spacing: 0.09em;
+        font-weight: 650;
+        text-transform: uppercase;
+        color: #4d665b;
+      }
+      h1 {
+        font: normal clamp(35px, 4vw, 60px)/1.05 Georgia;
+        letter-spacing: -0.045em;
+        margin: 34px 0 10px;
+      }
+      p {
+        color: #4a6158;
+        margin: 0;
+        max-width: 74ch;
+      }
+      nav {
+        margin: 24px 0 18px;
+      }
+      button {
+        border: 1px solid #cad5cc;
+        background: white;
+        border-radius: 24px;
+        padding: 10px 16px;
+        font: 600 14px system-ui;
+        color: inherit;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: #19624b;
+      }
+      button[aria-pressed="true"] {
+        background: #184f40;
+        border-color: #184f40;
+        color: white;
+      }
+      main {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+      }
+      article {
+        min-width: 0;
+        background: white;
+        border-radius: 18px;
+        border: 1px solid #dce2d8;
+        display: flex;
+        flex-direction: column;
+      }
+      h2 {
+        font-size: 19px;
+        letter-spacing: -0.035em;
+        margin: 0;
+      }
+      .row {
+        padding: 17px 18px;
+      }
+      .tag {
+        background: #eef4eb;
+        border-radius: 6px;
+        padding: 4px 7px;
+        font-size: 10px;
+      }
+      .media {
+        position: relative;
+        aspect-ratio: 1.35;
+        min-height: 240px;
+        display: grid;
+        place-items: center;
+        background: #e9eee6;
+        color: #486057;
+        text-align: center;
+        padding: 0 20px;
+      }
+      iframe,
+      img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        object-fit: cover;
+      }
+      .pin:after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 10px;
+        height: 10px;
+        border: 3px solid white;
+        background: #d45421;
+        border-radius: 100%;
+        box-shadow: 0 1px 5px #172d25;
+      }
+      .copy {
+        padding: 17px 18px;
+        flex: 1;
+      }
+      .copy p {
+        font-size: 14px;
+        margin-top: 5px;
+      }
+      a {
+        color: #176047;
+        text-underline-offset: 4px;
+      }
+      footer {
+        padding: 0 18px 19px;
+        font-size: 13px;
+      }
+      aside {
+        margin: 24px 0;
+        color: #52655b;
+        font-size: 13px;
+        max-width: 100ch;
+      }
+      @media (max-width: 1060px) {
+        main {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 720px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+        header {
+          padding: 16px 0;
+        }
+        nav {
+          gap: 6px;
+        }
+        button {
+          padding: 9px;
+          font-size: 13px;
+        }
+        .media {
+          min-height: 222px;
+        }
+        h1 {
+          margin-top: 25px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header><strong>HomeMatch</strong><small>Arizona · Local preview</small></header>
+    <h1>One location, three views</h1>
+    <p>
+      Compare the surrounding streets and block for each sampled home. None of these views confirms the home’s
+      exterior or amenities.
+    </p>
+    <nav aria-label="Sample home"></nav>
+    <main>
+      <article>
+        <div class="row">
+          <h2>Google Street View</h2>
+          <span class="tag">Panorama</span>
+        </div>
+        <div id="google" class="media"></div>
+        <div class="copy">
+          <b id="google-title"></b>
+          <p>Drag to look around. The camera may face another property.</p>
+        </div>
+        <footer><a id="maps" target="_blank" rel="noopener">Open area in Google Maps ↗</a></footer>
+      </article>
+      <article>
+        <div class="row">
+          <h2>Mapillary</h2>
+          <span class="tag">Street photo</span>
+        </div>
+        <div id="street" class="media"></div>
+        <div class="copy">
+          <b id="date"></b>
+          <p id="note"></p>
+        </div>
+        <footer>
+          <a id="capture" target="_blank" rel="noopener">View on Mapillary ↗</a> ·
+          <a
+            href="https://help.mapillary.com/hc/en-us/articles/115001770409-CC-BY-SA-license-for-open-data"
+            target="_blank"
+            rel="noopener"
+            >CC BY-SA</a
+          >
+        </footer>
+      </article>
+      <article>
+        <div class="row">
+          <h2>Arizona aerial</h2>
+          <span class="tag">2023</span>
+        </div>
+        <div id="aerial" class="media"></div>
+        <div class="copy">
+          <b>Approximate location</b>
+          <p>The dot marks the indexed coordinates. Property lines and current conditions are unknown.</p>
+        </div>
+        <footer>USDA NAIP via <a id="full" target="_blank" rel="noopener">AZGeo · Open aerial ↗</a></footer>
+      </article>
+    </main>
+    <aside>
+      Each sample comes from the local RentCast index. The numbers identify samples within each city. Changing
+      samples loads live views from the providers and shares the selected area with them. If a viewer stays
+      blank, use the link below it.
+    </aside>
+    <script type="module">
+      const byId = (id) => document.getElementById(id);
+      function viewer(id, url, title, empty) {
+        const container = byId(id);
+        container.replaceChildren();
+        if (!url) {
+          container.textContent = empty;
+          return;
+        }
+        const frame = document.createElement("iframe");
+        frame.title = title;
+        frame.allowFullscreen = true;
+        frame.src = url;
+        container.append(frame);
+      }
+      function select(example, button) {
+        for (const other of document.querySelectorAll("button"))
+          other.setAttribute("aria-pressed", String(other === button));
+        const { label, google, map, street, mapillary, aerial } = example;
+        viewer("google", google, label + " nearby panorama", "No panorama selected for this sample.");
+        byId("google-title").textContent = google
+          ? "Nearby road · selected by hand"
+          : "Explore in Google Maps";
+        byId("maps").href = map;
+        viewer(
+          "street",
+          street?.embed,
+          label + " nearby street photo",
+          "No reviewed capture for this sample.",
+        );
+        byId("date").textContent = street ? street.date + " · " + street.creator : "Coverage unknown";
+        byId("note").textContent = street?.note ?? "Check the map for nearby sequences.";
+        byId("capture").href = mapillary;
+        const area = byId("aerial");
+        area.classList.remove("pin");
+        area.textContent = "Loading aerial…";
+        const image = new Image();
+        image.alt = "2023 aerial centered near " + label;
+        image.onload = () => {
+          if (image.parentElement === area) {
+            area.replaceChildren(image);
+            area.classList.add("pin");
+          }
+        };
+        image.onerror = () => {
+          if (image.parentElement === area) area.textContent = "Aerial unavailable. Try the source below.";
+        };
+        image.src = aerial;
+        area.append(image);
+        byId("full").href = aerial;
+      }
+      const nav = document.querySelector("nav");
+      const examples = await (await fetch("/examples.json")).json();
+      for (const example of examples) {
+        const button = document.createElement("button");
+        button.textContent = example.label;
+        button.addEventListener("click", () => select(example, button));
+        nav.append(button);
+      }
+      nav.firstElementChild.click();
+    </script>
+  </body>
+</html>

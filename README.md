@@ -29,6 +29,10 @@ npm run ingest -- --market phoenix --dry-run
 npm run ingest -- --market scottsdale --dry-run
 ```
 
+### Compare neighborhood imagery
+
+With a local Arizona index, run `npm run preview:imagery` and open [the comparison](http://127.0.0.1:3102/). It loads third-party content for the selected location. The [imagery review](docs/ai/plans/imagery-review.md) describes which views require the original sample and local share links. This experiment runs separately from search and ChatGPT.
+
 ### MCP client
 
 The server exposes four read-only tools. Use `get_coverage` to check current cities and freshness, `search_homes` to search, `get_home_details` with returned IDs and `check_connection` to test transport. Try this search after importing data.

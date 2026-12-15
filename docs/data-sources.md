@@ -10,4 +10,10 @@ Set RENTCAST_REQUEST_BUDGET to the lesser of 30 and the included quota allocated
 
 A page commits atomically. Later pages may fail independently. Inspect ingestion_runs before resuming. Reimports update by provider ID and never deactivate missing records. Future workers should overlap refresh windows, back off on transient failures, validate actual status before deactivation and share the same usage ledger.
 
+## Optional property features
+
+The sale importer has no pool, cooling or garage facts. RentCast documents these in [property data](https://developers.rentcast.io/reference/property-data) under `features`. Keep the presence flags, types and `garageSpaces` separate. A pool flag alone cannot prove private access, and cooling alone cannot establish central AC.
+
+For a future pilot, check remaining quota and obtain approval for three [individual property lookups](https://developers.rentcast.io/reference/property-record-by-id) on the imagery samples. Verify the identifier, address and unit before joining. Measure populated, explicit negative and missing fields separately. Retain only supported facts and provenance. Discard owner and contact details. The [area endpoint](https://developers.rentcast.io/reference/property-records) can return 500 properties in a page, with no guarantee of overlap with the imported sales. No property lookups have run.
+
 Successful imports now return aggregate skip reasons without retaining rejected payloads. The database stores only the total skipped count. RentCast Standard and New Construction values are normalized in property source metadata as sale subtypes. Other or absent values remain unknown. See the [Arizona enrichment pilot](ai/plans/enrichment.md) for data completeness, mapped park results, and imagery options.

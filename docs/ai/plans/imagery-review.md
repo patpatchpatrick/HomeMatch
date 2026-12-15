@@ -21,6 +21,18 @@ Run `npm run review:imagery` locally and open `data/experiments/mapillary-review
 
 [Mapillary API](https://help.mapillary.com/hc/en-us/articles/360010234680-Accessing-imagery-and-data-through-the-Mapillary-API) access remains unverified. The unauthenticated probe returned an invalid-token error. A credentialed test requires a client token from the [developer dashboard](https://www.mapillary.com/dashboard/developers). Check age, distance, viewing direction, thumbnail availability, [attribution and licensing](https://help.mapillary.com/hc/en-us/articles/115001770409-CC-BY-SA-license-for-open-data) before adding any preview. No image files or provider credentials are in this report.
 
+## Interactive comparison
+
+Run `npm run preview:imagery` and open [the loopback page](http://127.0.0.1:3102/). It reads the same ordered sample once, closes the database pool and serves three examples. It makes no RentCast calls. Opening the page or switching samples contacts the image hosts and discloses the selected area. No images enter the index.
+
+- Google Street View uses a nearby road chosen in Maps through [Share → Embed a map](https://support.google.com/maps/answer/144361?hl=en). Direct panorama links failed in the local test browser even where an embedded road panorama loaded. The displayed address may differ from the listing. Keep the provider controls and attribution intact.
+- [Mapillary’s photo embed](https://help.mapillary.com/hc/en-us/articles/115001778705-How-to-embedding-a-Mapillary-capture-into-your-own-app) starts at the reviewed frame. The caption describes the initial frame. Navigating away can change the date and photographer.
+- [AZGeo’s 2023 NAIP layer](https://azgeo.az.gov/arcgis/rest/services/imagery_map/NAIP2023Map/MapServer) shows a neighborhood centered on the indexed point. The center marker gives no evidence of parcel boundaries or access to a visible pool.
+
+Google share links stay in ignored `data/experiments/google-embeds.json`. For the original snapshot, map each sample label (Scottsdale 6, Phoenix 3, Scottsdale 8) to its Google-provided iframe `src` string and restart the preview. Missing links fall back to the area map. A changed sample disables both sets of reviewed street views until rechecked. AZGeo still uses the current coordinates.
+
+For ChatGPT, start with a user-initiated external map link. [OpenAI’s widget guide](https://developers.openai.com/plugins/build/chatgpt-ui) requires explicit `_meta.ui.csp.frameDomains` for nested viewers. Reserve them for essential interactions and verify in the host. Dynamic [Google Street View embeds](https://developers.google.com/maps/documentation/embed/embedding-map) require a restricted key and [billing-enabled project](https://developers.google.com/maps/documentation/embed/get-api-key). Google currently lists [no charge for Maps Embed API](https://developers.google.com/maps/documentation/embed/usage-and-billing). Never turn a panorama into a cached card thumbnail. See [Google’s use guidelines](https://about.google/brand-resource-center/products-and-services/geo-guidelines/).
+
 ## Listing photography
 
 - [Zillow terms](https://www.zillow.com/corporate/terms-of-use/) restrict automated collection and displaying listing images through another service.
