@@ -2,11 +2,15 @@
 
 See the follow-up [buyer search research](search-demand.md) and [20-home street imagery review](imagery-review.md).
 
+## Current local pilot
+
+The [offline imports](../../data-sources.md) now support eight Scottsdale property records, three Google street previews and two regional OSM extracts. The December 14 index contains 884 park areas, 207 supermarkets, 423 cafés, 1,668 restaurants and 19 trailheads. Of 954 homes, 906 have a mapped destination within two straight-line miles. A park appears within half a mile of 507. A supermarket appears within a mile of 548. Sample boundaries differ, so missing evidence has no negative meaning. The snapshot below describes the initial sales import.
+
 ## Recommendation
 
 Use the existing homes to test a search for three bedrooms up to $650,000 with an extra room for work and a nearby park. Keep the two preferences optional. Explain the assumptions, let the user change them and measure what the additional data actually contributes before expanding coverage.
 
-## Snapshot on December 14, 2026
+## Initial sales snapshot on December 14, 2026
 
 The local index has 485 Phoenix and 469 Scottsdale sale records across 52 ZIP codes. All 954 have an address, coordinates, property type, price, bedroom and bathroom counts, reported build year, listing date and provider observation time. Living area is present on 941, lot area on 924 and monthly HOA on 601. No HOA entry explicitly reports zero. There are no stored listing links, photos, amenity records, office facts, broadband measurements or interior descriptions.
 

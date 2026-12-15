@@ -25,7 +25,10 @@
     "preview": "docker compose --profile test up -d --wait test-db && npm run widget && tsx tests/preview.ts",
     "evaluate:parks": "tsx src/enrichment/evaluate-parks.ts",
     "review:imagery": "tsx src/enrichment/review-imagery.ts",
-    "preview:imagery": "tsx src/enrichment/preview-imagery.ts"
+    "preview:imagery": "tsx src/enrichment/preview-imagery.ts",
+    "enrich:features": "tsx src/enrichment/features.ts",
+    "enrich:nearby": "tsx src/enrichment/nearby.ts",
+    "enrich:views": "tsx src/enrichment/views.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/client": "^2.5.0",

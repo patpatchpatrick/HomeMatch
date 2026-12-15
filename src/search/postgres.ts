@@ -10,7 +10,16 @@ const fields = {
   yearBuilt: "p.year_built",
 };
 
+const parking = "p.features#>>'{record,garageType}'";
+const street = `(SELECT image_url FROM property_images i WHERE i.property_id=p.id
+    AND i.provider='google-share' AND i.image_type='street' AND i.is_primary ORDER BY i.id LIMIT 1)`;
+const record = "p.features->'record'";
 const projection = `p.id AS "propertyId", l.id AS "listingId", p.formatted_address AS address,
+  ${street} AS "streetPreview",
+  coalesce(p.features->'nearby','{}'::jsonb) AS nearby,
+  CASE WHEN ${record} IS NOT NULL THEN
+    (${record}) - 'garage' - 'garageType' - 'garageSpaces' ||
+      jsonb_build_object('parkingType',${parking},'parkingSpaces',p.features#>'{record,garageSpaces}') END AS record,
   p.city,p.state,p.zip_code AS "zipCode",p.latitude,p.longitude,p.property_type AS "propertyType",
   l.price::float8 AS price,l.hoa_fee::float8 AS "monthlyHoa",p.bedrooms,p.bathrooms::float8 AS bathrooms,
   p.lot_size AS "lotSize",p.square_footage AS "squareFootage",p.year_built AS "yearBuilt",
@@ -25,7 +34,13 @@ export class PostgresSearchBackend implements PropertySearchBackend {
 
   async coverage() {
     const result = await this.pool.query<Coverage>(`SELECT city_or_region AS city,state,
-      property_count AS count,last_successful_sync_at AS "syncedAt", coverage_notes AS notes
+      property_count AS count,last_successful_sync_at AS "syncedAt", coverage_notes AS notes,
+      (SELECT count(*)::int FROM properties p WHERE p.city=city_or_region AND p.state=market_coverage.state
+        AND p.features ? 'record') AS "propertyRecords",
+      (SELECT count(*)::int FROM properties p WHERE p.city=city_or_region AND p.state=market_coverage.state
+        AND p.features->'nearby' <> '{}'::jsonb) AS "homesWithNearbyPlaces",
+      (SELECT count(DISTINCT p.id)::int FROM properties p JOIN property_images i ON i.property_id=p.id
+        WHERE p.city=city_or_region AND p.state=market_coverage.state AND i.provider='google-share' AND i.is_primary) AS "streetPreviews"
       FROM market_coverage WHERE last_successful_sync_at IS NOT NULL ORDER BY city_or_region,state`);
     return result.rows;
   }
@@ -61,9 +76,16 @@ export class PostgresSearchBackend implements PropertySearchBackend {
       ["p.year_built", ">=", input.minYearBuilt],
       ["p.year_built", "<=", input.maxYearBuilt],
       ["l.hoa_fee", "<=", input.maxMonthlyHoa],
+      ["(p.features#>>'{record,pool}')::boolean", "=", input.hasPool],
+      ["(p.features#>>'{record,cooling}')::boolean", "=", input.hasCooling],
     ] as const) {
       if (value !== undefined) filters.push(`${field} ${op} ${bind(value)}`);
     }
+    if (input.withPropertyRecord) filters.push(record + " IS NOT NULL");
+    if (input.withStreetPreview) filters.push(street + " IS NOT NULL");
+    if (input.minGarageSpaces)
+      filters.push(`${parking}='Garage' AND p.features#>>'{record,garage}'='true'
+      AND (p.features#>>'{record,garageSpaces}')::int >= ${bind(input.minGarageSpaces)}`);
     if (input.radius) {
       const { latitude, longitude, miles } = input.radius;
       filters.push(
@@ -74,7 +96,15 @@ export class PostgresSearchBackend implements PropertySearchBackend {
       (pref) =>
         `CASE WHEN ${fields[pref.field]} >= ${bind(pref.target)}::float8 THEN ${weights[pref.importance]} ELSE 0 END`,
     );
-    const max = input.preferences.reduce((sum, p) => sum + weights[p.importance], 0);
+    let max = input.preferences.reduce((sum, p) => sum + weights[p.importance], 0);
+    for (const pref of input.nearby) {
+      const condition = `(p.features->'nearby'->${bind(pref.category)}::text->>'miles')::float8 <= ${bind(pref.maxMiles)}`;
+      if (pref.importance === "required") filters.push(condition);
+      else {
+        max += weights[pref.importance];
+        terms.push(`CASE WHEN ${condition} THEN ${weights[pref.importance]} ELSE 0 END`);
+      }
+    }
     const score = max ? `(${terms.join(" + ")})::float8 / ${max}` : "null::float8";
     const ordering = { relevance: "score DESC", priceAsc: "price ASC", priceDesc: "price DESC" }[input.sort];
     const order = `${ordering} NULLS LAST,"propertyId","listingId"`;

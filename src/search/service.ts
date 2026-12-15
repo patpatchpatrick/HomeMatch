@@ -24,17 +24,33 @@ function explain(home: Candidate, input: Criteria) {
       explanation: `${label[pref.field]}: ${actual ?? "unknown"}, preferred ≥ ${pref.target}${proxy}`,
     };
   });
+  for (const pref of input.nearby) {
+    const place = home.nearby[pref.category];
+    if (pref.importance !== "required") {
+      total += weights[pref.importance];
+      if (place) known += weights[pref.importance];
+    }
+    evidence.push({
+      state: !place ? "unknown" : place.miles <= pref.maxMiles ? "met" : "unmet",
+      explanation: place
+        ? `${pref.category} · ${place.name} · ${place.miles.toFixed(2)} mi straight-line (target ≤ ${pref.maxMiles} mi)`
+        : `No verified ${pref.category} distance in this partial map sample.`,
+    });
+  }
   return { ...home, evidence, evidenceCoverage: total ? known / total : null };
 }
 export class SearchService {
   constructor(private readonly backend: PropertySearchBackend) {}
   async coverage() {
+    const markets = await this.backend.coverage();
     return {
-      markets: await this.backend.coverage(),
+      markets,
       listingTypes: ["sale"],
       partial: true,
-      imagery: false,
-      amenities: false,
+      imagery: markets.some((m) => m.streetPreviews > 0),
+      amenities: markets.some((m) => m.homesWithNearbyPlaces > 0),
+      limitations:
+        "Property records and nearby places have partial coverage. Street panoramas show nearby roads. Distances are straight-line from mapped OpenStreetMap features, with no access or route verification.",
     };
   }
   details(propertyId: string, listingId?: string) {
@@ -73,12 +89,40 @@ export class SearchService {
         total: null,
         message: "No indexed sales coverage for the requested cities.",
       };
+    const requiresFacts =
+      input.hasPool !== undefined ||
+      input.hasCooling !== undefined ||
+      input.minGarageSpaces !== undefined ||
+      input.withPropertyRecord;
+    if (
+      (requiresFacts && !covered.some((m) => m.propertyRecords)) ||
+      (input.nearby.some((n) => n.importance === "required") && !covered.some((m) => m.homesWithNearbyPlaces))
+    ) {
+      return {
+        ...common,
+        status: "unverifiable",
+        total: null,
+        message: "Missing property or neighborhood evidence for this requirement in the selected markets.",
+      };
+    }
     const result = await this.backend.findCandidates({ ...input, cities: covered });
     const homes = result.homes.map((h) => explain(h, input));
     const message = result.total
       ? `${result.total} matches in the partial index. Availability may have changed.`
       : "No verified matches in this partial index. Missing values cannot satisfy requirements.";
-    return { ...common, status: result.total ? "matches" : "empty", total: result.total, homes, message };
+    const caveat = requiresFacts
+      ? ` Only ${covered.reduce((sum, m) => sum + m.propertyRecords, 0)} homes in the selected markets have property records. Missing facts stay unknown.`
+      : "";
+    const mapNote = input.nearby.length
+      ? " Partial OpenStreetMap sample. Straight-line distances only. Routes and access unverified."
+      : "";
+    return {
+      ...common,
+      status: result.total ? "matches" : "empty",
+      total: result.total,
+      homes,
+      message: message + caveat + mapNote,
+    };
   }
 }
 export type Results = Awaited<ReturnType<SearchService["search"]>>;

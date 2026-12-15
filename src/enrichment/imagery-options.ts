@@ -1,11 +1,7 @@
 import { review, type Site } from "./imagery-sample.js";
 
-// Accept only the src from a Google Maps Share → Embed a map snippet.
-export function googleEmbed(value: unknown) {
-  if (typeof value !== "string" || !/^https:\/\/www\.google\.com\/maps\/embed\?pb=![\w.!%~-]+$/.test(value))
-    return null;
-  return value;
-}
+import { googleEmbed } from "../domain/street.js";
+export { googleEmbed };
 
 export function aerialUrl({ latitude, longitude }: Site) {
   // Request a 3:2 box in Web Mercator, about 240 m wide on the ground.

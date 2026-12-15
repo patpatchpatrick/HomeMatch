@@ -13,11 +13,15 @@ Check a gate only after observing the outcome. Record the command or manual scen
 - [ ] 4 — Verify natural-language refinement in ChatGPT
 - [x] 5 — PostGIS radius filtering tested at two distances
 - [x] 5 — [Offline park pilot](enrichment.md) measured straight-line proximity against a regional OpenStreetMap sample using `npm run evaluate:parks`.
-- [ ] 5 — Integrate amenity coverage, access evidence and ranking into search
+- [x] 5 — Two regional OSM imports, 906 homes with nearby places. Tested proximity requirements and weighted ranking in PostGIS. Access and routes remain unverified.
+- [x] 5 — Three RentCast requests enriched eight Scottsdale sales. Replaying the 278-record snapshot updated zero rows. Tested carport exclusion, missing facts and mismatched units.
 - [x] 6 — Local Chrome preview on desktop and 360px mobile with a separate fixture index
 - [ ] 6 — Responsive results, details and comparison in ChatGPT
 - [x] 7 — [Public Mapillary viewer pilot](imagery-review.md) across 20 homes. Checked the local comparison report on desktop and mobile.
 - [x] 7 — `npm run preview:imagery` served three reviewed locations. Local Chrome loaded Google panorama tiles, attributed Mapillary frames and AZGeo aerials for each on desktop and in 360px touch emulation. ChatGPT embedding remains untested.
 - [ ] 7 — Optional licensed imagery with provenance
+- [x] 7 — Three reviewed Google embeds in the local results widget. Chrome loaded Google panorama tiles on demand. The SDK test reads the frame policy. Actual ChatGPT rendering remains open.
 - [ ] 8 — Relevance evaluation and manual demo
 - [ ] Delivery — installation, deployment, rollback and measured performance notes
+
+- [x] Local demo — SDK client and 360px Chrome reproduced 265 → 165 → 183 results for the [interview scenario](../../interview.md).

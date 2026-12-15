@@ -11,6 +11,9 @@ import { SearchService } from "../../src/search/service.js";
 import { once } from "node:events";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { createHttpServer } from "../../src/mcp/http.js";
+import { applyRecords } from "../../src/ingestion/property-records.js";
+import { normalizeRecords } from "../../src/providers/property-records.js";
+import { indexPlaces } from "../../src/ingestion/places.js";
 
 const { db, pool, init, close } = isolatedDatabase();
 beforeAll(async () => {
@@ -291,10 +294,101 @@ test("SDK client searches the isolated database, refines and reads a listing", a
       home: { address: home.address, listingId: home.listingId },
     });
     const resource = await client.readResource({ uri: "ui://homematch/search-v1.html" });
-    expect(resource.contents[0]).toMatchObject({ text: expect.stringContaining('data-local="false"') });
+    expect(resource.contents[0]).toMatchObject({
+      text: expect.stringContaining('data-local="false"'),
+      _meta: { ui: { csp: { frameDomains: ["https://www.google.com"] } } },
+    });
   } finally {
     await client.close();
     server.close();
     await once(server, "close");
   }
+});
+
+test("exact ID and unit joins, safe replay and garage types protect mandatory requirements", async () => {
+  expect((await service.search({ ...criteria, hasPool: true })).status).toBe("unverifiable");
+  await pool.query(`INSERT INTO property_sources(property_id,provider,external_id)
+    SELECT property_id,'rentcast',external_id FROM property_sources WHERE provider='test-sales' ON CONFLICT DO NOTHING`);
+  const stamp = "2026-12-14T00:00:00Z";
+  const data = normalizeRecords(
+    [
+      {
+        ...fixture,
+        owner: { name: "Sensitive" },
+        features: { garage: true, garageType: "Carport", garageSpaces: 2, pool: false, secret: "ignore" },
+      },
+      {
+        ...fixture,
+        id: "home-b",
+        features: { garage: true, garageType: "Garage", garageSpaces: 2, pool: true },
+      },
+      { ...fixture, id: "home-c", addressLine2: "Unit B", features: { pool: true } },
+    ],
+    stamp,
+  );
+  expect(JSON.stringify(data)).not.toMatch(/Sensitive|secret|owner/);
+  expect((await applyRecords(pool, data)).updated).toBe(2);
+  expect((await applyRecords(pool, data)).updated).toBe(0);
+  expect((await service.search({ ...criteria, minGarageSpaces: 2 })).homes.map((h) => h.price)).toEqual([
+    630000,
+  ]);
+  expect((await service.search({ cities: [market], hasPool: true })).total).toBe(1);
+  const negative = await service.search({ cities: [market], hasPool: false });
+  expect(negative.total).toBe(1);
+  expect(negative.homes[0]?.record).toMatchObject({ parkingType: "Carport", parkingSpaces: 2 });
+  expect(negative.homes[0]?.record).not.toHaveProperty("garage");
+  await pool.query("UPDATE properties SET features=features-'record' WHERE city='Scottsdale'");
+});
+
+test("map enrichment ranks and filters by straight-line distances without overwriting property records", async () => {
+  await pool.query(`INSERT INTO property_sources(property_id,provider,external_id)
+    SELECT property_id,'rentcast',external_id FROM property_sources WHERE provider='test-sales' ON CONFLICT DO NOTHING`);
+  await applyRecords(
+    pool,
+    normalizeRecords({ ...fixture, id: "home-b", features: { pool: true } }, "2026-12-15T00:00:00Z"),
+  );
+  const osm3s = { timestamp_osm_base: "2026-12-14T00:00:00Z" };
+  const parks = {
+    osm3s,
+    elements: [
+      {
+        id: 20,
+        type: "way",
+        tags: { leisure: "park", name: "Park" },
+        geometry: [
+          { lat: 33.49, lon: -111.92 },
+          { lat: 33.51, lon: -111.92 },
+          { lat: 33.49, lon: -111.9 },
+          { lat: 33.49, lon: -111.92 },
+        ],
+      },
+    ],
+  };
+  const cafes = {
+    osm3s,
+    elements: [
+      { id: 15, type: "node", tags: { amenity: "cafe", name: "Test Café" }, lat: 33.4905, lon: -111.92 },
+    ],
+  };
+  await indexPlaces(pool, parks, cafes);
+  await indexPlaces(pool, parks, cafes);
+  const request = { category: "cafe", maxMiles: 0.1 };
+  const result = await service.search({ ...criteria, nearby: [request] });
+  expect(result.homes[0]?.nearby.cafe?.name).toBe("Test Café");
+  expect(result.homes[0]?.score).toBe(1);
+  expect(result.homes[0]?.evidence[0]?.explanation).toContain("straight-line");
+  expect(
+    (await service.search({ ...criteria, nearby: [{ ...request, importance: "required", maxMiles: 0.01 }] }))
+      .total,
+  ).toBe(0);
+  expect(
+    (await service.search({ ...criteria, hasPool: true, nearby: [{ ...request, importance: "required" }] }))
+      .total,
+  ).toBe(1);
+  await expect(service.search({ ...criteria, nearby: [{ ...request, maxMiles: 3 }] })).rejects.toThrow();
+  await expect(indexPlaces(pool, parks, { ...cafes, remark: "timed out" })).rejects.toThrow();
+  expect((await pool.query("SELECT count(*)::int FROM amenities WHERE provider='osm'")).rows[0].count).toBe(
+    2,
+  );
+  await pool.query("UPDATE properties SET features=features-'record' WHERE city='Scottsdale'");
 });

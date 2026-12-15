@@ -41,9 +41,9 @@ export function matchesReview(sites: Site[]) {
 export async function loadSample() {
   const db = openLocalDatabase();
   try {
-    const { rows } = await db.$client.query<Site>(
+    const { rows } = await db.$client.query<Site & { propertyId: string }>(
       `WITH ordered AS (
- SELECT p.city,p.latitude,p.longitude,
+ SELECT p.id AS "propertyId",p.city,p.latitude,p.longitude,
  row_number() OVER (PARTITION BY p.city ORDER BY md5('homematch-mapillary-v1:'||s.external_id),p.id)::int AS sample
  FROM properties p JOIN property_sources s ON s.property_id=p.id AND s.provider='rentcast'
  WHERE p.state='AZ' AND p.city IN ('Phoenix','Scottsdale')

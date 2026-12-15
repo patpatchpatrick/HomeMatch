@@ -24,7 +24,7 @@ MCP handlers validate and translate. Each HTTP request is stateless. Components 
 
 Add a SaleProvider in src/providers that validates its feed and returns normalized pages. Pass it to ingest from the CLI. Each fetchPage performs one request. Put pagination and retry policy in the orchestrator so the database reserves every attempt. Identity is scoped by provider. A second feed may describe the same physical home until an explicit identity rule exists.
 
-Use ImageryProvider for bounded lookups by property ID and coordinates. Persist results in property_images and label nearby street captures as previews. Use AmenityProvider for market-wide category pages and upsert amenities by provider and external ID. Track category coverage before enabling proximity filters. Both are future offline jobs with their own budgets. Search must never perform enrichment requests.
+The [offline importers](../data-sources.md) merge property facts and nearby evidence into separate JSONB keys, upsert the OSM catalog by provider ID, and register reviewed Google links in property_images. Street previews load only on user action. The imagery and amenity provider interfaces describe future automated lookups. Search never performs enrichment requests.
 
 ## Query path
 

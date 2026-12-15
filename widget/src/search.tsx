@@ -4,12 +4,23 @@ import { App } from "@modelcontextprotocol/ext-apps";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import type { Results } from "../../src/search/service.js";
 import styles from "./styles.css";
+import type { Destination } from "../../src/search/contracts.js";
+import { googleEmbed } from "../../src/domain/street.js";
 
 const style = document.createElement("style");
 style.textContent = styles;
 document.head.appendChild(style);
 const container = document.querySelector("main")!;
 const local = container.dataset.local === "true";
+const fixtures = container.dataset.fixtures === "true";
+const bridge = local ? null : new App({ name: "HomeMatch", version: "0.1.0" });
+const places: Record<Destination, string> = {
+  park: "Park",
+  grocery: "Groceries",
+  cafe: "Café",
+  restaurant: "Restaurant",
+  trailhead: "Trailhead",
+};
 const root = createRoot(container);
 const money = (n: number | null) =>
   n === null
@@ -35,54 +46,203 @@ function Filters({ submit, busy }: { submit: QueryHandler; busy: boolean }) {
         : priority === "office"
           ? [{ field: "bedrooms", target: Number(form.get("beds")) + 1, proxyFor: "office space" }]
           : [];
+    const feature = form.get("feature");
+    const [destination, mode] = String(form.get("destination") ?? "").split("/");
     submit({
       cities,
       preferences,
+      ...(feature === "pool"
+        ? { hasPool: true }
+        : feature === "garage"
+          ? { minGarageSpaces: 2 }
+          : feature === "cooling"
+            ? { hasCooling: true }
+            : {}),
+      ...(destination
+        ? {
+            nearby: [
+              {
+                category: destination,
+                maxMiles: destination === "park" ? 0.5 : 1,
+                importance: mode === "required" ? "required" : "high",
+              },
+            ],
+          }
+        : {}),
       minBedrooms: Number(form.get("beds")),
       ...(form.get("price") ? { maxPrice: Number(form.get("price")) } : {}),
       sort: form.get("sort"),
     });
   }
   return (
-    <form onSubmit={onSubmit}>
-      <label>
-        Arizona market
-        <select name="city">
-          <option value="Both">Both cities</option>
-          <option>Phoenix</option>
-          <option>Scottsdale</option>
-        </select>
-      </label>
-      <label>
-        Max price ($)
-        <input type="number" min="0" max="100000000" name="price" defaultValue="650000" placeholder="Any" />
-      </label>
-      <label>
-        Min beds
-        <input type="number" min="0" max="50" name="beds" defaultValue="3" required />
-      </label>
-      <label>
-        Prefer
-        <select name="priority">
-          <option value="">No preference</option>
-          <option value="lot">8,000+ sq ft lot</option>
-          <option value="office">Extra bedroom</option>
-        </select>
-      </label>
-      <label>
-        Sort
-        <select name="sort">
-          <option value="relevance">Best match</option>
-          <option value="priceAsc">Price ↑</option>
-          <option value="priceDesc">Price ↓</option>
-        </select>
-      </label>
-      <button disabled={busy}>Search homes</button>
-    </form>
+    <>
+      <form onSubmit={onSubmit}>
+        <label>
+          Arizona market
+          <select name="city">
+            <option value="Both">Both cities</option>
+            <option>Phoenix</option>
+            <option>Scottsdale</option>
+          </select>
+        </label>
+        <label>
+          Max price ($)
+          <input type="number" min="0" max="100000000" name="price" defaultValue="650000" placeholder="Any" />
+        </label>
+        <label>
+          Min beds
+          <input type="number" min="0" max="50" name="beds" defaultValue="3" required />
+        </label>
+        <label>
+          Prefer
+          <select name="priority">
+            <option value="">No preference</option>
+            <option value="lot">8,000+ sq ft lot</option>
+            <option value="office">Extra bedroom</option>
+          </select>
+        </label>
+        {!fixtures && (
+          <label>
+            Must have
+            <select name="feature">
+              <option value="">Any features</option>
+              <option value="pool">Pool on record</option>
+              <option value="garage">2+ garage spaces</option>
+              <option value="cooling">Cooling</option>
+            </select>
+          </label>
+        )}
+        {!fixtures && (
+          <label>
+            Nearby places
+            <select name="destination">
+              <option value="">No preference</option>
+              {["Prefer", "Require"].map((mode) => (
+                <optgroup key={mode} label={mode}>
+                  {Object.entries(places).map(([key, label]) => (
+                    <option key={key} value={mode === "Require" ? key + "/required" : key}>
+                      {mode} {label.toLowerCase()} · {key === "park" ? "½" : "1"} mi
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+        )}
+        <label>
+          Sort
+          <select name="sort">
+            <option value="relevance">Best match</option>
+            <option value="priceAsc">Price ↑</option>
+            <option value="priceDesc">Price ↓</option>
+          </select>
+        </label>
+        <button disabled={busy}>Search homes</button>
+      </form>
+      {!fixtures && (
+        <div className="examples">
+          <small>Try a separate search</small>
+          <button
+            disabled={busy}
+            type="button"
+            onClick={() =>
+              submit({
+                cities: [{ city: "Scottsdale", state: "AZ" }],
+                withPropertyRecord: true,
+                limit: 12,
+                sort: "priceAsc",
+              })
+            }
+          >
+            Scottsdale property records
+          </button>
+          <button
+            disabled={busy}
+            type="button"
+            onClick={() =>
+              submit({
+                cities: [
+                  { city: "Phoenix", state: "AZ" },
+                  { city: "Scottsdale", state: "AZ" },
+                ],
+                withStreetPreview: true,
+              })
+            }
+          >
+            Street View examples
+          </button>
+        </div>
+      )}
+    </>
   );
 }
 type QueryHandler = (args: Record<string, unknown>) => void;
+function Link({ url, children }: { url: string; children: string }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <>
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={async (e) => {
+          if (!bridge) return;
+          e.preventDefault();
+          try {
+            setFailed(!!(await bridge.openLink({ url })).isError);
+          } catch {
+            setFailed(true);
+          }
+        }}
+      >
+        {children}
+      </a>
+      {failed && <small role="alert"> Couldn't open the link. Copy its address to your browser.</small>}
+    </>
+  );
+}
+function Street({ home: h }: { home: Results["homes"][number] }) {
+  const [open, setOpen] = useState(false);
+  const src = googleEmbed(h.streetPreview);
+  const point = encodeURIComponent(h.latitude + "," + h.longitude);
+  const url = "https://www.google.com/maps/@?api=1&map_action=";
+  return (
+    <div className="street">
+      {src && (
+        <>
+          <button aria-expanded={open} onClick={() => setOpen(!open)}>
+            {open ? "Close Street View" : "Explore nearby street"}
+          </button>
+          {open && (
+            <>
+              <iframe
+                ref={(el) => {
+                  el?.scrollIntoView({ block: "nearest" });
+                }}
+                title={"Nearby road in " + h.city}
+                src={src}
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
+              <small>Google Street View · Nearby road. The camera may show another home.</small>
+            </>
+          )}
+        </>
+      )}
+      <div>
+        {!src && (
+          <>
+            <Link url={url + "pano&viewpoint=" + point}>Try Street View ↗</Link> ·{" "}
+          </>
+        )}
+        <Link url={url + "map&zoom=18&center=" + point}>Google Maps ↗</Link>
+      </div>
+    </div>
+  );
+}
 function HomeCard({ home: h }: { home: Results["homes"][number] }) {
+  const facts = h.record;
+  const nearby = Object.entries(h.nearby).sort((a, b) => a[1].miles - b[1].miles);
   return (
     <article>
       <small>{h.propertyType}</small>
@@ -97,6 +257,43 @@ function HomeCard({ home: h }: { home: Results["homes"][number] }) {
           <b>{e.state}</b> · {e.explanation}
         </div>
       ))}
+      {facts && (
+        <div className="facts">
+          <b>Property record</b>
+          <div>
+            Pool ·{" "}
+            {facts.pool === true ? "Reported, access unknown" : facts.pool === false ? "No" : "Unknown"}
+          </div>
+          <div>
+            Cooling ·{" "}
+            {facts.coolingType ??
+              (facts.cooling === true ? "Reported" : facts.cooling === false ? "No" : "Unknown")}
+          </div>
+          <div>
+            Parking · {facts.parkingType ?? "Unknown"}
+            {facts.parkingSpaces != null &&
+              " · " + facts.parkingSpaces + (facts.parkingSpaces === 1 ? " space" : " spaces")}
+          </div>
+          <small>RentCast · {date(facts.observedAt)}</small>
+        </div>
+      )}
+      {nearby.length > 0 && (
+        <details>
+          <summary>Nearby places · {nearby.length}</summary>
+          {nearby.map(([key, place]) => (
+            <div key={key} className="place">
+              <small>
+                {places[key as Destination]} · {place.miles.toFixed(2)} mi · {date(place.asOf)}
+              </small>
+              <div>{place.name}</div>
+            </div>
+          ))}
+          <small>
+            Straight-line distance to a mapped point or park area. Partial data. Access and routes unknown.{" "}
+            <Link url="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</Link>
+          </small>
+        </details>
+      )}
       <details>
         <summary>Property facts</summary>
         <p>
@@ -109,6 +306,7 @@ function HomeCard({ home: h }: { home: Results["homes"][number] }) {
           {h.providerLastSeen && ` · Last seen by source ${date(h.providerLastSeen)}`}
         </small>
       </details>
+      {!fixtures && <Street home={h} />}
     </article>
   );
 }
@@ -152,11 +350,28 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
           <>
             <h2>{c.cities.map((m) => m.city).join(" & ")}</h2>
             <p>{result.message}</p>
+            {c.nearby.length > 0 && (
+              <p>
+                <small>
+                  <Link url="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</Link>
+                </small>
+              </p>
+            )}
             <div className="chips">
               {c.maxPrice !== undefined && <span>Up to {money(c.maxPrice)}</span>}
               {c.minBedrooms !== undefined && <span>{c.minBedrooms}+ beds</span>}
               {c.minBathrooms !== undefined && <span>{c.minBathrooms}+ baths</span>}
               {c.propertyType && <span>{c.propertyType}</span>}
+              {c.withPropertyRecord && <span>With property records</span>}
+              {c.withStreetPreview && <span>With a nearby panorama</span>}
+              {c.hasPool !== undefined && <span>{c.hasPool ? "Pool on record" : "No pool on record"}</span>}
+              {c.hasCooling !== undefined && <span>{c.hasCooling ? "Cooling" : "No cooling"}</span>}
+              {c.minGarageSpaces && <span>{c.minGarageSpaces}+ garage spaces</span>}
+              {c.nearby.map((n, i) => (
+                <span key={i}>
+                  {n.importance === "required" ? "Require" : "Prefer"} {places[n.category]} ≤ {n.maxMiles} mi
+                </span>
+              ))}
               {c.preferences.map((p, i) => (
                 <span key={i}>
                   Prefer{" "}
@@ -228,7 +443,7 @@ async function start() {
     await client.connect(new StreamableHTTPClientTransport(new URL("/mcp", location.href)));
     show(async (args) => unpack(await client.callTool({ name: "search_homes", arguments: args })));
   } else {
-    const app = new App({ name: "HomeMatch", version: "0.1.0" });
+    const app = bridge!;
     const query: Query = async (args) =>
       unpack(await app.callServerTool({ name: "search_homes", arguments: args }));
     app.ontoolresult = (result) => {

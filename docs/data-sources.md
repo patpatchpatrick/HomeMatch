@@ -14,6 +14,29 @@ A page commits atomically. Later pages may fail independently. Inspect ingestion
 
 The sale importer has no pool, cooling or garage facts. RentCast documents these in [property data](https://developers.rentcast.io/reference/property-data) under `features`. Keep the presence flags, types and `garageSpaces` separate. A pool flag alone cannot prove private access, and cooling alone cannot establish central AC.
 
-For a future pilot, check remaining quota and obtain approval for three [individual property lookups](https://developers.rentcast.io/reference/property-record-by-id) on the imagery samples. Verify the identifier, address and unit before joining. Measure populated, explicit negative and missing fields separately. Retain only supported facts and provenance. Discard owner and contact details. The [area endpoint](https://developers.rentcast.io/reference/property-records) can return 500 properties in a page, with no guarantee of overlap with the imported sales. No property lookups have run.
+On December 14, 2026, one [area request](https://developers.rentcast.io/reference/property-records) for single-family homes with 3–4 bedrooms within 0.35 miles of a cluster in Scottsdale returned 278 properties. Six matched existing sales. Two [individual lookups](https://developers.rentcast.io/reference/property-record-by-id) on the Scottsdale imagery samples matched both. The account dashboard then showed 5 of 50 requests used. Both endpoints share the sale listings quota. [Developer pricing](https://www.rentcast.io/api) listed $0.20 per additional request. Recheck before future imports.
+
+Run `npm run enrich:features` to preview one cluster request. Pass `-- --property <local-uuid>` for one existing sale. Each invocation is dry unless explicitly authorized and run with `--live`. Both use the same reservation ledger as the sales importer. No automatic retries. The CLI writes a restricted, ignored snapshot of selected fields to `data/records/`. To replay a snapshot against new sales without API usage, run `npm run enrich:features -- --file data/records/<run-id>.json`.
+
+Only match the external ID, street, unit, city, state and ZIP together. Preserve the record observation date separately from the sale timestamp. Owner and contact fields are discarded. Four of the eight parking types were carports despite a true garage flag. Require the Garage type, affirmative flag and sufficient spaces. Two records reported pools, six omitted the field. The index cannot verify private use.
+
+## Offline neighborhood imports
+
+Use the [park pilot query](ai/plans/enrichment.md) for `data/experiments/parks.json`. This second, smaller regional sample came from [Overpass](https://wiki.openstreetmap.org/wiki/Overpass_API) in North America. Save its JSON as `data/experiments/places.json`.
+
+```text
+[out:json][timeout:85][bbox:33.35,-112.14,33.76,-111.75];
+(
+ nwr["amenity"="restaurant"]["name"];
+ nwr["amenity"="cafe"]["name"];
+ nwr["shop"="supermarket"]["name"];
+ nwr["highway"="trailhead"]["name"];
+);
+out center;
+```
+
+Run `npm run enrich:nearby -- data/experiments/places.json`. Omitting the path updates parks only. Use the same regional bounds for refreshes. An import recomputes the categories in its extract for Phoenix and Scottsdale. The catalog stores representative points. Search uses the closest mapped feature per category within two miles, measured to park polygons or destination points and approximate centers. Refresh after adding homes or changing coordinates. Access, operating status, routing and completeness remain unknown. Data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.
+
+Run `npm run enrich:views` to register the three manually reviewed [Google share URLs](ai/plans/imagery-review.md) in the original sample. Only the link and attribution are stored. No image bytes are downloaded. Other homes have an external Google Maps option. Mapillary and aerials remain in the separate experiment.
 
 Successful imports now return aggregate skip reasons without retaining rejected payloads. The database stores only the total skipped count. RentCast Standard and New Construction values are normalized in property source metadata as sale subtypes. Other or absent values remain unknown. See the [Arizona enrichment pilot](ai/plans/enrichment.md) for data completeness, mapped park results, and imagery options.

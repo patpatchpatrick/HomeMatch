@@ -11,6 +11,10 @@ const market = z.strictObject({
     .regex(/^[a-zA-Z]{2}$/),
 });
 const limitations = z.array(z.string().trim().min(1).max(100)).max(8).default([]);
+export const destinations = ["park", "grocery", "restaurant", "cafe", "trailhead"] as const;
+export type Destination = (typeof destinations)[number];
+const miles = z.number().positive().max(2);
+const priority = z.enum(["low", "medium", "high"]).default("medium");
 export const criteria = z.strictObject({
   cities: z.array(market).min(1).max(8),
   listingType: z.enum(["sale", "rental"]).default("sale"),
@@ -29,6 +33,21 @@ export const criteria = z.strictObject({
   minYearBuilt: year.optional(),
   maxYearBuilt: year.optional(),
   maxMonthlyHoa: count.optional(),
+  hasPool: z.boolean().optional(),
+  hasCooling: z.boolean().optional(),
+  minGarageSpaces: z.int().positive().max(50).optional(),
+  withPropertyRecord: z.literal(true).optional(),
+  withStreetPreview: z.literal(true).optional(),
+  nearby: z
+    .array(
+      z.strictObject({
+        category: z.enum(destinations),
+        maxMiles: miles,
+        importance: z.union([z.literal("required"), priority]).default("medium"),
+      }),
+    )
+    .max(5)
+    .default([]),
   radius: z
     .strictObject({
       latitude: z.number().min(-90).max(90),
@@ -41,7 +60,7 @@ export const criteria = z.strictObject({
       z.strictObject({
         field: z.enum(["bedrooms", "lotSize", "yearBuilt", "squareFootage", "bathrooms"]),
         target: z.number().positive().max(100000000),
-        importance: z.enum(["low", "medium", "high"]).default("medium"),
+        importance: priority,
         proxyFor: z.enum(["office space", "yard space", "less renovation"]).optional(),
       }),
     )
@@ -55,8 +74,26 @@ export const criteria = z.strictObject({
 });
 
 export type Criteria = z.infer<typeof criteria>;
-export type Coverage = Market & { count: number; syncedAt: string; notes: string };
+export type Coverage = Market & {
+  count: number;
+  syncedAt: string;
+  notes: string;
+  propertyRecords: number;
+  homesWithNearbyPlaces: number;
+  streetPreviews: number;
+};
 export type Candidate = Market & {
+  record: {
+    observedAt: string;
+    source: string;
+    pool?: boolean | null;
+    cooling?: boolean | null;
+    coolingType?: string | null;
+    parkingType?: string | null;
+    parkingSpaces?: number | null;
+  } | null;
+  nearby: Partial<Record<Destination, { name: string; miles: number; osmId: string; asOf: string }>>;
+  streetPreview: string | null;
   propertyId: string;
   listingId: string;
   address: string;

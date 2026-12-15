@@ -6,6 +6,8 @@ Build a conversational search for US homes through ChatGPT. Optimize for an hone
 
 Read [the docs index](docs/ai/README.md) and the relevant guides before changing behavior. Use the [implementation plan](docs/ai/plans/implementation.md) for priorities and the [checklist](docs/ai/plans/checklist.md) for verified progress. Keep durable guidance separate from temporary plans. Record consequential choices in [decisions](docs/decisions.md).
 
+At each milestone, keep [the interview walkthrough](docs/interview.md) current. Use a short, high-level list of decisions, experiments and what changed as a result. Keep unverified work separate.
+
 ## Working agreement
 
 - Use strict TypeScript, npm and the committed lockfile. Keep business logic out of MCP handlers and UI components.

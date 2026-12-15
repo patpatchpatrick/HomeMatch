@@ -19,6 +19,14 @@ async function savePage(pool: Pool, provider: string, market: Market, runId: str
         [provider, propertyExternalId],
       );
       const id = existing.rows[0]?.property_id;
+      if (id) {
+        await db.query(
+          `DELETE FROM property_images i USING properties p
+          WHERE i.property_id=p.id AND p.id=$1 AND i.provider='google-share'
+          AND (p.latitude<>$2 OR p.longitude<>$3)`,
+          [id, home.latitude, home.longitude],
+        );
+      }
       const property = await db.query(
         `
         INSERT INTO properties (id,formatted_address,address_line_1,address_line_2,city,state,zip_code,
@@ -30,6 +38,12 @@ async function savePage(pool: Pool, provider: string, market: Market, runId: str
           zip_code=excluded.zip_code, latitude=excluded.latitude, longitude=excluded.longitude,
           property_type=excluded.property_type, bedrooms=excluded.bedrooms, bathrooms=excluded.bathrooms,
           square_footage=excluded.square_footage, lot_size=excluded.lot_size,
+          features=properties.features -
+            (CASE WHEN (properties.latitude,properties.longitude) IS DISTINCT FROM
+            (excluded.latitude,excluded.longitude) THEN ARRAY['nearby'] ELSE ARRAY[]::text[] END) -
+            (CASE WHEN (properties.address_line_1,properties.address_line_2,properties.city,properties.state,properties.zip_code)
+              IS DISTINCT FROM (excluded.address_line_1,excluded.address_line_2,excluded.city,excluded.state,excluded.zip_code)
+              THEN ARRAY['record'] ELSE ARRAY[]::text[] END),
           year_built=excluded.year_built, updated_at=now()
         RETURNING id`,
         [

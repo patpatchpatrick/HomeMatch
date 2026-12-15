@@ -2,6 +2,8 @@
 
 Search a partial index of US homes for sale through ChatGPT or a local browser. PostgreSQL and PostGIS filter and rank the entire eligible set before pagination. The MCP server and React widget read only local data. Each refinement can reuse the full preceding criteria without any provider calls.
 
+See [How I built HomeMatch](docs/interview.md) for the short interview walkthrough.
+
 ## Try it locally
 
 Use Node 24, npm and Docker Compose. No staging host or ChatGPT account is needed for browser testing.
@@ -30,6 +32,8 @@ npm run ingest -- --market scottsdale --dry-run
 ```
 
 ### Compare neighborhood imagery
+
+In the enriched local app, choose **Scottsdale property records** to see the eight matched homes, or **Street View examples** and then **Explore nearby street** to load one Google panorama. These presets run separate searches. Selecting a Google view shares that area with Google. The [offline imports](docs/data-sources.md) require local data files outside Git.
 
 With a local Arizona index, run `npm run preview:imagery` and open [the comparison](http://127.0.0.1:3102/). It loads third-party content for the selected location. The [imagery review](docs/ai/plans/imagery-review.md) describes which views require the original sample and local share links. This experiment runs separately from search and ChatGPT.
 
