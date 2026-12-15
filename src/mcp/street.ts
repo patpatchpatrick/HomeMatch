@@ -1,3 +1,6 @@
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import type { Coordinates } from "../domain/property.js";
+import { lookupStreet, type StreetLookup } from "../providers/street-view.js";
 import { z } from "zod";
 import type { SearchService } from "../search/service.js";
 
@@ -14,17 +17,69 @@ export function streetOrigin() {
     throw new Error("Expected a public HTTPS or loopback origin");
   return origin;
 }
-export async function streetPage(search: SearchService, propertyId: string, radius: 50 | 150 = 50) {
+// Widget-only, per-property access. Restarting the server invalidates old URLs.
+const signingKey = randomBytes(32);
+function sign(id: string, expires: number) {
+  return createHmac("sha256", signingKey)
+    .update(id + "." + expires)
+    .digest("base64url");
+}
+export function streetTicket(id: string, now = Date.now()) {
+  const expires = now + 2 * 60 * 60 * 1000;
+  return expires + "." + sign(id, expires);
+}
+export function validStreetTicket(id: string, ticket: string, now = Date.now()) {
+  if (!z.uuid().safeParse(id).success || !/^\d{13}\.[a-zA-Z0-9_-]{43}$/.test(ticket)) return false;
+  const expires = Number(ticket.slice(0, 13));
+  return expires > now && timingSafeEqual(Buffer.from(ticket.slice(14)), Buffer.from(sign(id, expires)));
+}
+
+export type StreetMode = "auto" | "map" | 50 | 150 | 250;
+export function embedPage(home: Coordinates, key: string, mode: StreetMode, lookup?: StreetLookup) {
+  const point = home.latitude + "," + home.longitude;
+  const map = mode === "map" || lookup?.status === "empty";
+  const src = new URL("https://www.google.com/maps/embed/v1/" + (map ? "view" : "streetview"));
+  src.searchParams.set("key", key);
+  let caption: string;
+  if (map) {
+    src.searchParams.set("center", point);
+    src.searchParams.set("zoom", "18");
+    src.searchParams.set("maptype", "satellite");
+    caption =
+      lookup?.status === "empty"
+        ? "No outdoor panorama found within 250 m. Showing the area."
+        : "Satellite map centered on the property";
+  } else if (lookup?.status === "found") {
+    src.searchParams.set("pano", lookup.pano);
+    src.searchParams.set("location", point);
+    src.searchParams.set("radius", "250");
+    src.searchParams.set("source", "outdoor");
+    if (lookup.heading != null) src.searchParams.set("heading", String(lookup.heading));
+    caption =
+      (lookup.meters > 100 ? "Neighborhood preview" : "Nearby street") +
+      " · about " +
+      lookup.meters +
+      " m from the property";
+  } else {
+    const radius = mode === "auto" ? 150 : mode;
+    src.searchParams.set("location", point);
+    src.searchParams.set("radius", String(radius));
+    src.searchParams.set("source", "outdoor");
+    caption = "Nearby street · searching within " + radius + " m";
+  }
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><title>Nearby area</title>
+    <style>:root{color-scheme:light dark}body{margin:0;font:12px/1.35 system-ui;height:100dvh;display:flex;flex-direction:column}
+    iframe{border:0;width:100%;flex:1;min-height:200px}div{padding:5px 8px}</style>
+    <iframe title="${map ? "Google Maps" : "Google Street View"}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" src="${src.href.replaceAll("&", "&amp;")}"></iframe>
+    <div>${caption}</div></html>`;
+}
+
+export async function streetPage(search: SearchService, propertyId: string, mode: StreetMode = "auto") {
   const key = process.env.GOOGLE_MAPS_EMBED_BROWSER_KEY;
   if (!key || !streetOrigin() || !z.uuid().safeParse(propertyId).success) return;
   const home = await search.details(propertyId);
   if (!home) return;
-  const src = new URL("https://www.google.com/maps/embed/v1/streetview");
-  src.search = new URLSearchParams({
-    key,
-    location: home.latitude + "," + home.longitude,
-    radius: String(radius),
-    source: "outdoor",
-  }).toString();
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><title>Nearby street</title><style>body{margin:0}iframe{border:0;width:100%;height:100vh;display:block}</style><iframe title="Google Street View" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" src="${src.href.replaceAll("&", "&amp;")}"></iframe></html>`;
+  const metadataKey = process.env.GOOGLE_STREET_VIEW_METADATA_KEY;
+  const result = mode === "auto" && metadataKey ? await lookupStreet(home, metadataKey) : undefined;
+  return embedPage(home, key, mode, result);
 }

@@ -7,11 +7,11 @@ import {
 } from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
 import { brand, iconUrl } from "./branding.js";
-import { streetOrigin } from "./street.js";
+import { streetOrigin, streetTicket } from "./street.js";
 import { criteria } from "../search/contracts.js";
 import { describeMarket, type SearchService } from "../search/service.js";
 
-const uri = "ui://homematch/search-v4.html";
+const uri = "ui://homematch/search-v5.html";
 const script = readFileSync(new URL("../../dist/widget/search.js", import.meta.url), "utf8");
 export function renderWidget(local = false, fixtures = false) {
   const street = fixtures ? "" : (streetOrigin() ?? "");
@@ -84,9 +84,12 @@ export function registerSearch(server: McpServer, service: SearchService, fixtur
         // Keep potentially hundreds of photo URLs out of the conversation.
         const galleries = Object.fromEntries(result.homes.map((h) => [h.listingId, h.photos]));
         const homes = result.homes.map(({ photos, ...home }) => ({ ...home, photoCount: photos.length }));
+        const streetTickets = origin
+          ? Object.fromEntries(homes.map((h) => [h.propertyId, streetTicket(h.propertyId)]))
+          : undefined;
         return {
           structuredContent: { ...result, homes },
-          _meta: { galleries },
+          _meta: { galleries, streetTickets },
           content: text(
             (fixtures ? "Synthetic examples only. " : "") +
               result.message +

@@ -1,6 +1,6 @@
 import { indexWalkability } from "../../src/ingestion/walkability.js";
 import { randomUUID } from "node:crypto";
-import { streetPage } from "../../src/mcp/street.js";
+import { streetPage, streetTicket } from "../../src/mcp/street.js";
 import { renderWidget } from "../../src/mcp/search.js";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { applyMigrations } from "../../src/db/client.js";
@@ -13,7 +13,7 @@ import { PostgresSearchBackend } from "../../src/search/postgres.js";
 import { SearchService } from "../../src/search/service.js";
 import { once } from "node:events";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
-import { createHttpServer } from "../../src/mcp/http.js";
+import { createHttpServer, createStreetServer } from "../../src/mcp/http.js";
 import { applyRecords } from "../../src/ingestion/property-records.js";
 import { normalizeRecords } from "../../src/providers/property-records.js";
 import { indexPlaces } from "../../src/ingestion/places.js";
@@ -713,13 +713,46 @@ test("the optional Street View browser key stays outside the widget and MCP sear
     expect(await streetPage(service, home.propertyId)).toBeUndefined();
     vi.stubEnv("GOOGLE_MAPS_EMBED_BROWSER_KEY", value);
     expect(await streetPage(service, "not-an-id")).toBeUndefined();
-    const nearby = await streetPage(service, home.propertyId);
+    vi.stubEnv("GOOGLE_STREET_VIEW_METADATA_KEY", "");
+    const nearby = await streetPage(service, home.propertyId, 50);
     expect(nearby).toContain("https://www.google.com/maps/embed/v1/streetview?");
     expect(nearby).toContain("radius=50&amp;source=outdoor");
     expect(await streetPage(service, home.propertyId, 150)).toContain("radius=150&amp;source=outdoor");
-    expect(renderWidget()).not.toContain(value);
-    expect(JSON.stringify(await service.search(criteria))).not.toContain(value);
+    const frames = createStreetServer(service);
+    frames.listen(0, "127.0.0.1");
+    await once(frames, "listening");
+    try {
+      const addr = frames.address();
+      if (!addr || typeof addr === "string") throw new Error("No street listener");
+      const base = `http://127.0.0.1:${addr.port}`;
+      const path = `/street/${home.propertyId}/${streetTicket(home.propertyId)}`;
+      for (const route of ["/", "/mcp", "/health", "/street/" + home.propertyId, path + "?view=bad"])
+        expect((await fetch(base + route)).status).toBe(404);
+      const response = await fetch(base + path);
+      expect(response.headers.get("Cache-Control")).toContain("no-store");
+      expect(await response.text()).toContain("radius=150&amp;source=outdoor");
+      expect(await (await fetch(base + path + "?view=250")).text()).toContain("radius=250");
+      expect(await (await fetch(base + path + "?view=map")).text()).toContain("maptype=satellite");
+    } finally {
+      frames.close();
+      await once(frames, "close");
+    }
+    const metadataKey = "test-metadata-key";
+    vi.stubEnv("GOOGLE_STREET_VIEW_METADATA_KEY", metadataKey);
+    const lookup = vi.fn(async () => Response.json({ status: "ZERO_RESULTS" }));
+    vi.stubGlobal("fetch", lookup);
+    const fallback = await streetPage(service, home.propertyId);
+    expect(lookup).toHaveBeenCalledTimes(4);
+    expect(fallback).toContain("maptype=satellite");
+    expect(fallback).not.toContain(metadataKey);
+    await streetPage(service, home.propertyId, "map");
+    expect(lookup).toHaveBeenCalledTimes(4);
+    for (const key of [value, metadataKey]) {
+      expect(renderWidget()).not.toContain(key);
+      expect(JSON.stringify(await service.search(criteria))).not.toContain(key);
+    }
   } finally {
+    vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   }
 });

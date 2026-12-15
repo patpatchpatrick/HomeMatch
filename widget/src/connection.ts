@@ -10,8 +10,16 @@ type Response = { isError?: unknown; structuredContent?: unknown; _meta?: unknow
 function unpack(result: Response): Results {
   if (result.isError || !result.structuredContent) throw new Error("Search failed");
   const data = result.structuredContent as Results;
-  const media = (result._meta as { galleries?: Record<string, string[]> } | undefined)?.galleries;
-  return { ...data, homes: data.homes.map((h) => ({ ...h, photos: media?.[h.listingId] ?? [] })) };
+  const meta = result._meta as
+    { galleries?: Record<string, string[]>; streetTickets?: Record<string, string> } | undefined;
+  return {
+    ...data,
+    homes: data.homes.map((h) => ({
+      ...h,
+      photos: meta?.galleries?.[h.listingId] ?? [],
+      streetTicket: meta?.streetTickets?.[h.propertyId],
+    })),
+  };
 }
 
 export async function connectHost(app: App, show: Render, onError: () => void) {

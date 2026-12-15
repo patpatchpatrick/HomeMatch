@@ -14,7 +14,7 @@ export const priorities = {
   low: "Nice to have",
 };
 
-export type ResultHome = Results["homes"][number];
+export type ResultHome = Results["homes"][number] & { streetTicket?: string };
 export const date = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 

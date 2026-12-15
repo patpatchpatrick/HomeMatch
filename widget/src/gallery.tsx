@@ -63,15 +63,19 @@ export function Street({
   broken?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [wider, setWider] = useState(false);
+  const [view, setView] = useState<"auto" | "250" | "map">("auto");
   const [loading, setLoading] = useState(false);
-  const origin = container.dataset.street;
+  const origin = local ? location.origin : container.dataset.street;
   const reviewed = googleEmbed(h.streetPreview);
   const dynamic =
-    missing && origin && (local || origin.startsWith("https://"))
-      ? origin + "/street/" + encodeURIComponent(h.propertyId)
+    h.streetTicket && origin && (local || origin.startsWith("https://"))
+      ? origin + "/street/" + encodeURIComponent(h.propertyId) + "/" + encodeURIComponent(h.streetTicket)
       : null;
-  const src = reviewed ?? dynamic;
+  const src = view === "auto" ? (reviewed ?? dynamic) : dynamic && dynamic + "?view=" + view;
+  function selectView(next: typeof view) {
+    setLoading(true);
+    setView(next);
+  }
   const point = encodeURIComponent(h.latitude + "," + h.longitude);
   const url = "https://www.google.com/maps/@?api=1&map_action=";
   const external = url + "pano&viewpoint=" + point;
@@ -91,12 +95,12 @@ export function Street({
           <button
             aria-expanded={open}
             onClick={() => {
-              setWider(false);
+              setView("auto");
               setLoading(!open);
               setOpen(!open);
             }}
           >
-            {open ? "Close Street View" : "Explore Street View"}
+            {open ? "Close preview" : "Explore Street View"}
           </button>
         ) : (
           <Link url={external}>Street View</Link>
@@ -106,32 +110,35 @@ export function Street({
       {open && src && (
         <div className="panorama">
           <div className="frame">
-            {loading && <small role="status">Loading Street View…</small>}
+            {loading && <small role="status">Loading area preview…</small>}
             <iframe
-              key={String(wider)}
-              title={"Nearby road in " + h.city}
-              src={wider ? src + "?radius=150" : src}
+              key={src}
+              title={"Area preview in " + h.city}
+              src={src}
               referrerPolicy="strict-origin-when-cross-origin"
               allowFullScreen
               onLoad={() => setLoading(false)}
             />
           </div>
-          <small>
-            Google Street View · {reviewed ? "Nearby road" : `Search within ${wider ? 150 : 50} m`}. Street
-            View may show the surrounding area or another property.
-          </small>
-          {!reviewed && (
-            <button
-              onClick={() => {
-                setLoading(true);
-                setWider(!wider);
-              }}
-            >
-              {wider ? "Return to 50 m" : "Try a wider area · 150 m"}
-            </button>
+          {dynamic && (
+            <div className="view-options">
+              <button onClick={() => selectView(view === "map" ? "auto" : "map")}>
+                {view === "map" ? "Street View" : "Satellite map"}
+              </button>
+              {view !== "map" && (
+                <button onClick={() => selectView(view === "250" ? "auto" : "250")}>
+                  {view === "250" ? "Nearest view" : "Try up to 250 m"}
+                </button>
+              )}
+            </div>
           )}
+          {view !== "map" && <small>Street View shows nearby roads and may show a different home.</small>}
           <small>
-            If imagery doesn’t load, <Link url={external}>open Street View in Google Maps</Link>.
+            If imagery doesn’t load,{" "}
+            <Link url={view === "map" ? url + "map&zoom=18&center=" + point : external}>
+              open in Google Maps
+            </Link>
+            .
           </small>
         </div>
       )}

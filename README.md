@@ -115,7 +115,9 @@ Defaults work without a file. For overrides, copy `.env.example` to `.env` only 
 | RENTCAST_LIVE_SEARCH_ENABLED | Reserved and false. No provider requests through MCP. |
 | REPLIERS_API_KEY | Test key for Austin sample imports. Never supply a production key here. |
 | GOOGLE_MAPS_EMBED_BROWSER_KEY | Optional public browser key restricted to Maps Embed API and the serving website. |
-| HOMEMATCH_STREET_ORIGIN | Optional HomeMatch HTTPS origin or local http://127.0.0.1:3100 with no trailing slash. See [Street View setup](docs/data-sources.md#optional-street-view). |
+| HOMEMATCH_STREET_ORIGIN | HTTPS origin for the preview frames, or http://127.0.0.1:3100 for local testing. Omit the trailing slash. |
+| HOMEMATCH_STREET_PORT | Optional loopback port for an isolated HTTPS tunnel, e.g. 3115. See [Street View setup](docs/data-sources.md#optional-street-view). |
+| GOOGLE_STREET_VIEW_METADATA_KEY | Optional server key restricted to Street View Static API. HomeMatch calls only the free metadata endpoint to locate panoramas. |
 
 ## Verify in ChatGPT
 

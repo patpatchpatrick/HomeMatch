@@ -943,6 +943,15 @@ dd {
 .street button:hover {
   background: var(--hover);
 }
+.view-options {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.view-options button {
+  padding: 6px 10px;
+  min-height: 36px;
+}
 .panorama {
   margin: 12px 0;
   display: flex;
@@ -954,7 +963,7 @@ dd {
   position: relative;
   width: 100%;
   aspect-ratio: 16/9;
-  min-height: 240px;
+  min-height: 270px;
   display: grid;
   place-items: center;
   background: var(--surface);
