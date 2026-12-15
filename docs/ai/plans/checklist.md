@@ -10,8 +10,9 @@ Check a gate only after observing the outcome. Record the command or manual scen
 - [x] 3 — Local Chrome verified 265 homes with 3+ bedrooms at up to $650,000 across both cities (234 Phoenix, 31 Scottsdale). Raising only the budget to $700,000 returned 290 on the same snapshot.
 - [x] 3 — npm run test:db verified numeric filters, preference weights, proxy explanations, partial evidence and pagination on fixtures
 - [x] 4 — MCP SDK client verified search, details, coverage and a structured budget refinement
-- [x] 4 — Local SDK search with 3+ beds, up to $650k and a mapped park within half a mile returned `uncovered` and a null count for Tempe alone. Scottsdale plus Tempe returned 22 matches, all in Scottsdale. Only the structured fields identified the missing city.
-- [ ] 4 — Name missing cities in the model-readable message, offer indexed alternatives and verify that changing cities preserves applicable criteria in ChatGPT.
+- [x] 4 — Local SDK search with 3+ beds, up to $650k and a mapped park within half a mile returned `uncovered` and a null count for Tempe alone. Scottsdale plus Tempe returned 22 matches, all in Scottsdale. The original response identified missing cities only in structured fields.
+- [x] 4 — Local HTTP SDK and simulated MCP Apps host verified city suggestions, missing-city text, switched dataset, gallery and model context after paging. See [flows](../../chatgpt-flow.md).
+- [ ] 4 — Verify follow-ups after a widget click in ChatGPT itself.
 - [ ] 4 — Verify natural-language refinement in ChatGPT
 - [x] 5 — PostGIS radius filtering tested at two distances
 - [x] 5 — [Offline park pilot](enrichment.md) measured straight-line proximity against a regional OpenStreetMap sample using `npm run evaluate:parks`.
@@ -31,3 +32,8 @@ Check a gate only after observing the outcome. Record the command or manual scen
 - [ ] Delivery — installation, deployment, rollback and measured performance notes
 
 - [x] Local demo — SDK client and 360px Chrome reproduced 265 → 165 → 183 results for the [interview scenario](../../interview.md).
+- [x] 1 — Migration 0002 applied twice locally and on a fresh test database. A local EXPLAIN ANALYZE of the Street View lookup across 499 Austin homes changed from 499 scans of the image table to index probes. Single observations of 523 ms and 2.5 ms apply only to this query.
+- [x] 2 — Austin import retained 499 of 557 examples with 14,093 photo references. No new RentCast usage. Offline tests cover skipped rows, photo replacement on replay and dataset isolation.
+- [x] 5 — Joined 499 Austin coordinates to EPA groups with zero ambiguous hits. Repeat import changed zero rows. Regional OSM enrichment matched 497 homes. Verified Arizona counts stayed unchanged.
+- [x] 6 — Desktop and 360px Chrome navigated Austin photos, searched Tempe, switched to Scottsdale and back to Austin. HTTP SDK queries reproduced the 181 → 143 park refinement and verified two Scottsdale relaxation counts. A 390px Chrome check applied the budget suggestion, loaded a reviewed Street View on demand and reproduced the 143 park matches.
+- [ ] 7 — Dynamic Google embeds require a restricted browser key. The offline frame test verifies URL generation and key isolation. Test live Google responses and ChatGPT frame support separately.

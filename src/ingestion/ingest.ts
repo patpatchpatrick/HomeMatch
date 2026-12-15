@@ -4,12 +4,27 @@ import { marketKey, type Market, type SaleRecord } from "../domain/property.js";
 import { FeedError, type SaleProvider, type Page } from "../providers/contracts.js";
 import { BudgetExceeded, reserve, type Budget } from "./budget.js";
 
-async function savePage(pool: Pool, provider: string, market: Market, runId: string, page: Page<SaleRecord>) {
+async function savePage(
+  pool: Pool,
+  provider: string,
+  market: Market,
+  runId: string,
+  page: Page<SaleRecord>,
+  sample: boolean,
+) {
   const db = await pool.connect();
   try {
     await db.query("BEGIN");
     // Serialize mapping creation across markets for this provider only.
     await db.query("SELECT pg_advisory_xact_lock(hashtext($1))", [provider]);
+    // Keep a market in one dataset. A future real feed must get a separate market partition.
+    const current = await db.query(
+      "SELECT ingestion_status FROM market_coverage WHERE market_key=$1 FOR UPDATE",
+      [marketKey(market)],
+    );
+    const status = current.rows[0].ingestion_status;
+    if (status !== "pending" && (status === "sample") !== sample)
+      throw new FeedError("Market dataset mismatch");
     let inserted = 0;
     for (const record of page.records) {
       const { home, propertyExternalId, listingExternalId } = record;
@@ -76,14 +91,41 @@ async function savePage(pool: Pool, provider: string, market: Market, runId: str
           { providerLastSeen: record.providerLastSeen, saleSubtype: record.saleSubtype ?? null },
         ],
       );
-      await db.query(
+      if (record.facts)
+        await db.query(
+          `UPDATE properties SET features=coalesce(features,'{}'::jsonb) ||
+        jsonb_build_object('record',$2::jsonb || jsonb_build_object('source',$3::text,'observedAt',now())) WHERE id=$1`,
+          [propertyId, record.facts, provider],
+        );
+      const listing = await db.query(
         `INSERT INTO listings (property_id,provider,external_listing_id,listing_type,status,price,hoa_fee,listed_at)
-        VALUES ($1,$2,$3,'sale','active',$4,$5,$6)
+        VALUES ($1,$2,$3,'sale',$7,$4,$5,$6)
         ON CONFLICT (provider,listing_type,external_listing_id) DO UPDATE SET
           property_id=excluded.property_id, price=excluded.price, hoa_fee=excluded.hoa_fee,
-          listed_at=excluded.listed_at, status=excluded.status,last_seen_at=now()`,
-        [propertyId, provider, listingExternalId, record.price, record.hoaFee, record.listedAt],
+          listed_at=excluded.listed_at, status=excluded.status,last_seen_at=now() RETURNING id`,
+        [
+          propertyId,
+          provider,
+          listingExternalId,
+          record.price,
+          record.hoaFee,
+          record.listedAt,
+          sample ? "sample" : "active",
+        ],
       );
+      if (record.photos) {
+        const listingId = listing.rows[0].id;
+        await db.query(
+          "DELETE FROM property_images WHERE listing_id=$1 AND provider=$2 AND image_type='listing'",
+          [listingId, provider],
+        );
+        await db.query(
+          `INSERT INTO property_images(property_id,listing_id,provider,external_image_id,image_url,image_type,attribution,license,is_primary)
+          SELECT $1,$2,$3,photo->>'externalId',photo->>'url','listing',photo->>'attribution',photo->>'license',ord=1
+          FROM jsonb_array_elements($4::jsonb) WITH ORDINALITY AS t(photo,ord)`,
+          [propertyId, listingId, provider, JSON.stringify(record.photos)],
+        );
+      }
       if (!id) inserted++;
     }
     const count = page.records.length;
@@ -94,11 +136,19 @@ async function savePage(pool: Pool, provider: string, market: Market, runId: str
       [runId, page.received, inserted, count - inserted, page.received - count],
     );
     await db.query(
-      `UPDATE market_coverage SET ingestion_status='partial',
+      `UPDATE market_coverage SET ingestion_status=$4,
       property_count=(SELECT count(*) FROM properties WHERE city=$2 AND state=$3),
-      last_successful_sync_at=now(),coverage_notes='Partial snapshot of sale listings. Availability may change.'
+      last_successful_sync_at=now(),coverage_notes=$5
       WHERE market_key=$1`,
-      [marketKey(market), market.city, market.state],
+      [
+        marketKey(market),
+        market.city,
+        market.state,
+        sample ? "sample" : "partial",
+        sample
+          ? "Simulated listings for demonstration only."
+          : "Partial snapshot of sale listings. Availability may change.",
+      ],
     );
     await db.query("COMMIT");
   } catch (error) {
@@ -155,7 +205,7 @@ export async function ingest(pool: Pool, provider: SaleProvider, options: Import
           await delay(500 * 2 ** attempt);
         }
       }
-      await savePage(pool, provider.id, market, run.id, page);
+      await savePage(pool, provider.id, market, run.id, page, provider.capabilities.sample === true);
       if (page.skipped) {
         for (const key of Object.keys(page.skipped) as (keyof typeof page.skipped)[]) {
           skipped[key] += page.skipped[key];

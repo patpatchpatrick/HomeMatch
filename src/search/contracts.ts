@@ -17,6 +17,7 @@ const miles = z.number().positive().max(2);
 const priority = z.enum(["low", "medium", "high"]).default("medium");
 export const criteria = z.strictObject({
   cities: z.array(market).min(1).max(8),
+  dataset: z.enum(["real", "sample"]).optional(),
   listingType: z.enum(["sale", "rental"]).default("sale"),
   zipCode: z
     .string()
@@ -77,6 +78,9 @@ export const criteria = z.strictObject({
 
 export type Criteria = z.infer<typeof criteria>;
 export type Coverage = Market & {
+  dataset: "real" | "sample";
+  homesWithPhotos: number;
+  homesWithMonthlyHoa: number;
   count: number;
   syncedAt: string;
   notes: string;
@@ -86,11 +90,18 @@ export type Coverage = Market & {
   homesWithWalkability: number;
 };
 export type Candidate = Market & {
+  sample: boolean;
+  photos: string[];
   walkability: { source: string; blockGroup: string; score: number; retrievedAt: string } | null;
   record: {
     observedAt: string;
     source: string;
     pool?: boolean | null;
+    poolType?: string;
+    patio?: string;
+    heating?: string;
+    roof?: string;
+    rooms?: number;
     cooling?: boolean | null;
     coolingType?: string | null;
     parkingType?: string | null;

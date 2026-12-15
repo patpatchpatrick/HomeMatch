@@ -1,0 +1,50 @@
+# How a HomeMatch conversation works
+
+HomeMatch answers questions about the local index. ChatGPT handles the conversation. The same search powers the cards and the text answer.
+
+## Follow one request
+
+1. **The buyer describes a home.** “Find me three bedrooms in Austin up to $650k. I'd love to be near a park.”
+2. **ChatGPT creates a tool call.** The city, price and bedroom minimum are requirements. The park is a preference. ChatGPT should explain the half-mile, straight-line interpretation. A tool call could look like this.
+
+```json
+{
+  "cities": [{ "city": "Austin", "state": "TX" }],
+  "minBedrooms": 3,
+  "maxPrice": 650000,
+  "nearby": [{ "category": "park", "maxMiles": 0.5, "importance": "high" }]
+}
+```
+
+3. **HomeMatch checks the request.** `search_homes` validates the fields, resolves coverage and selects one dataset. Austin has simulated examples. Phoenix and Scottsdale have partial snapshots of real sales. PostgreSQL filters hard limits, ranks preferences, then returns one page. Missing facts cannot meet a requirement.
+4. **The answer travels in three parts.** The model receives short text and `structuredContent` with the interpreted criteria, sources, counts, explanations and property IDs. The widget also gets `_meta.galleries` keyed by listing ID. This keeps photo URLs out of chat context. The [MCP server guide](https://developers.openai.com/plugins/build/mcp-server) describes these channels.
+5. **The widget draws the cards.** The host loads HomeMatch's React bundle and delivers the tool result. Photos load on demand. Missing photos leave a facts-first card with neighborhood context. A reviewed Street View embed or external link opens only after a click.
+6. **The buyer refines the search.** “Make the park a requirement” sends the full criteria again with `importance` set to `required` and the page reset. In the local Austin sample, 181 candidates become 143. A button uses the same tool through the [MCP Apps bridge](https://developers.openai.com/plugins/build/chatgpt-ui). The widget sends updated criteria, counts and visible IDs to hosts supporting `ui/update-model-context` for the next turn. There is no shared server-side conversation state.
+
+## When a request cannot be fulfilled
+
+| Request | Expected behavior |
+| --- | --- |
+| Tempe | No coverage. The result count is unknown. Offer available cities, label the Austin demo and keep the buyer's requirements. Wait for a choice. |
+| Scottsdale and Tempe | Partial coverage. Show only Scottsdale results, identify the missing city and keep it in the requested criteria. |
+| Phoenix and Austin | Keep real and simulated records in separate searches. Default to Phoenix, offer Austin separately. An explicit `dataset` selection wins. |
+| Austin with real listings required | Report the coverage gap. Do not silently serve samples. |
+| New city with an existing ZIP or radius | Ask how the geographic restriction should change. The widget withholds automatic city buttons for these searches. |
+| Scottsdale, 3+ beds, up to $300k | Zero verified matches in the current snapshot. A $350k budget admits one. Allowing two bedrooms at the original price admits 17. Keep the original search until a change is selected. |
+| A mandatory private pool | Report that access is unverifiable. A reported pool is insufficient. An unsupported preference is disclosed and contributes no score. |
+| Database failure | Return an error. Do not report zero matches or propose relaxing a filter. |
+
+## Where to make a change
+
+| Change | File |
+| --- | --- |
+| Instructions ChatGPT reads and response formatting | [MCP tool registration](../src/mcp/search.ts) |
+| Valid filters, units and limits | [Search contract](../src/search/contracts.ts) |
+| Coverage, evidence and messages | [Search service](../src/search/service.ts) |
+| Measured alternative searches | [Relaxation](../src/search/relaxation.ts) |
+| SQL filters, scoring and pagination | [Postgres backend](../src/search/postgres.ts) |
+| Communication with ChatGPT or the local preview | [Widget connection](../widget/src/connection.ts) |
+| Local preview form | [Browser-only controls](../widget/src/local-filters.tsx) |
+| Cards and interactions | [Results](../widget/src/search.tsx) and [gallery](../widget/src/gallery.tsx) |
+
+The local browser form supplies structured criteria directly. The simulated host checks message exchange. Only [testing in ChatGPT](../README.md#verify-in-chatgpt) verifies how natural language is interpreted and which external resources the actual host permits.

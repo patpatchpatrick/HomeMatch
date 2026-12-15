@@ -1,0 +1,2 @@
+CREATE INDEX "images_primary_street" ON "property_images" USING btree ("property_id","id") WHERE "property_images"."image_type" = 'street' AND "property_images"."is_primary";--> statement-breakpoint
+CREATE INDEX "images_listing" ON "property_images" USING btree ("listing_id") WHERE "property_images"."image_type" = 'listing';

@@ -103,6 +103,8 @@ export const propertyImages = pgTable("property_images", {
   createdAt: instant("created_at").notNull().defaultNow(),
 }, t => [
   foreignKey({ columns: [t.propertyId, t.listingId], foreignColumns: [listings.propertyId, listings.id] }),
+  index("images_primary_street").on(t.propertyId, t.id).where(sql`${t.imageType} = 'street' AND ${t.isPrimary}`),
+  index("images_listing").on(t.listingId).where(sql`${t.imageType} = 'listing'`),
   check("image_confidence", sql`${t.associationConfidence} BETWEEN 0 AND 1`),
 ]);
 

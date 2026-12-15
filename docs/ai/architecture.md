@@ -31,3 +31,13 @@ The [offline importers](../data-sources.md) merge property facts and nearby evid
 The process creates one database pool and injects a SearchService with a PostgresSearchBackend. The backend accepts validated criteria, filters exact city/state pairs, applies inclusive numeric comparisons and uses ST_DWithin for a radius. Each requested preference earns its full weight when its threshold is met. Low, medium and high contribute 1, 2 and 3. Unknowns earn zero and reduce evidence coverage. Sorting uses stable IDs after the selected primary sort. Only the requested page reaches Node.
 
 The React results bundle uses the MCP Apps bridge in ChatGPT. The loopback browser preview adds a simple form and uses the SDK client over the same HTTP endpoint. Both displays share one results component. The separate fixture server uses tests/database.ts and a generated database on port 55433.
+
+## Adding a market
+
+For a new city on an existing authorized feed, check rights, quota and available fields first. Run a dry run and one small import. Compare skipped records and missing features, add regional boundaries and county identifiers in `src/domain/regions.ts`, and rerun the offline enrichment steps. The third migration adds indexes for listing media and primary Street View lookups. Coverage comes from completed imports, so chat suggestions update automatically. The local preview form has separate demo presets.
+
+For a paid MLS feed, confirm board approval, photo display rights, attribution, caching and removal obligations. Implement a new production provider and test with redacted fixtures. Preserve the board and listing identity, map property IDs when available, and validate units, listing status, refresh timestamps and photo rights. Replace removed media promptly and reconcile explicit status changes. A missed page never establishes delisting. Add a worker when maintaining the required update interval outgrows manual imports.
+
+Each market currently belongs to one dataset. Austin uses a separate sample status in both the listing and market rows. Ingestion refuses to change an existing market's dataset. To offer live Austin alongside samples, first partition market identity by dataset or move the demo to its own database. Changing credentials alone cannot convert the demo adapter into a licensed production integration.
+
+For the tool and widget responsibilities, see the [ChatGPT flow](../chatgpt-flow.md).

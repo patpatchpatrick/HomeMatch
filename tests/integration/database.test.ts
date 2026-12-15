@@ -1,6 +1,8 @@
 import { indexWalkability } from "../../src/ingestion/walkability.js";
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { streetPage } from "../../src/mcp/street.js";
+import { renderWidget } from "../../src/mcp/search.js";
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { applyMigrations } from "../../src/db/client.js";
 import { ingest } from "../../src/ingestion/ingest.js";
 import { reserve, BudgetExceeded } from "../../src/ingestion/budget.js";
@@ -25,7 +27,7 @@ afterAll(close);
 
 test("migrations run twice on an empty database and install both GiST indexes", async () => {
   const migrations = await db.query("SELECT id FROM drizzle.__drizzle_migrations");
-  expect(migrations.rowCount).toBe(2);
+  expect(migrations.rowCount).toBe(3);
   const indexes = await db.query(`
     SELECT indexname FROM pg_indexes WHERE schemaname = 'public'
     AND tablename IN ('properties', 'amenities') AND indexdef LIKE '%USING gist%'
@@ -117,6 +119,7 @@ const rows = [
   {
     ...fixture,
     id: "home-b",
+    hoa: { fee: 100 },
     formattedAddress: "B, Scottsdale",
     bedrooms: 4,
     price: 630000,
@@ -297,7 +300,11 @@ test("SDK client searches the isolated database, refines and reads a listing", a
     const resource = await client.readResource({ uri: "ui://homematch/search-v1.html" });
     expect(resource.contents[0]).toMatchObject({
       text: expect.stringContaining('data-local="false"'),
-      _meta: { ui: { csp: { frameDomains: ["https://www.google.com"] } } },
+      _meta: {
+        ui: {
+          csp: { frameDomains: ["https://www.google.com"], resourceDomains: ["https://cdn.repliers.io"] },
+        },
+      },
     });
   } finally {
     await client.close();
@@ -321,6 +328,7 @@ test("exact ID and unit joins, safe replay and garage types protect mandatory re
       {
         ...fixture,
         id: "home-b",
+        hoa: { fee: 100 },
         features: { garage: true, garageType: "Garage", garageSpaces: 2, pool: true },
       },
       { ...fixture, id: "home-c", addressLine2: "Unit B", features: { pool: true } },
@@ -457,5 +465,167 @@ test("walkability is opt-in, geographically unique and independent from eligibil
     await pool.query(
       "UPDATE properties SET longitude=-111.92, features=features-'walkability' WHERE city='Scottsdale'",
     );
+  }
+});
+
+test("a coverage gap keeps the criteria, and empty searches suggest only measured changes", async () => {
+  const tempe = { city: "Tempe", state: "AZ" };
+  const gap = await service.search({ ...criteria, cities: [tempe] });
+  expect(gap).toMatchObject({
+    status: "uncovered",
+    total: null,
+    homes: [],
+    criteria: { minBedrooms: 3 },
+    alternatives: [{ city: "Scottsdale", dataset: "real" }],
+  });
+  expect(gap.message).toContain("Scottsdale");
+  const mixed = await service.search({ ...criteria, cities: [market, tempe] });
+  expect(mixed.message).toContain("Tempe");
+  expect(mixed.message).toContain("Scottsdale");
+  expect(mixed.total).toBe(2);
+  const empty = await service.search({ ...criteria, maxPrice: 600000 });
+  expect(empty).toMatchObject({ status: "empty", homes: [], total: 0, criteria: { maxPrice: 600000 } });
+  const trial = empty.suggestions[0]!;
+  expect(trial).toMatchObject({ criteria: { maxPrice: 650000, minBedrooms: 3 }, total: 2 });
+  expect((await service.search(trial.criteria)).total).toBe(trial.total);
+});
+
+test("Austin samples stay separate on replay, in MCP and in regional enrichment", async () => {
+  const austin = { city: "Austin", state: "TX" };
+  const media = "https://cdn.repliers.io/sample/IMG-test_0.jpg?class=medium";
+  const demo: SaleProvider = {
+    id: "fixture-sample",
+    capabilities: { activeSales: true, sample: true, pageSize: 1 },
+    async fetchPage() {
+      const base = normalizePage([fixture], { market, offset: 0, limit: 1 }).records[0]!;
+      return {
+        records: [
+          {
+            ...base,
+            home: {
+              ...base.home,
+              ...austin,
+              latitude: 30.3,
+              longitude: -97.7,
+              formattedAddress: "Austin fixture",
+              zipCode: "78701",
+            },
+            facts: { pool: true, garage: true, garageType: "Garage", garageSpaces: 2 },
+            photos: [{ externalId: "000", url: media, attribution: "Sample", license: "testing" }],
+          },
+        ],
+        received: 1,
+        nextOffset: null,
+      };
+    },
+  };
+  const opts = { ...options, market: austin, pages: 1 };
+  await ingest(pool, demo, opts);
+  expect(await ingest(pool, demo, opts)).toMatchObject({ records_updated: 1 });
+  const query = { cities: [austin], minGarageSpaces: 2, hasPool: true };
+  const result = await service.search(query);
+  expect(await service.search({ ...query, maxMonthlyHoa: 0 })).toMatchObject({
+    status: "unverifiable",
+    total: null,
+  });
+  expect(result).toMatchObject({
+    total: 1,
+    criteria: { dataset: "sample" },
+    homes: [{ photos: [media], sample: true }],
+    covered: [{ homesWithPhotos: 1 }],
+  });
+  expect((await service.search({ ...query, dataset: "real" })).status).toBe("uncovered");
+  const mixed = await service.search({ ...criteria, cities: [market, austin] });
+  expect(mixed.homes.every((h) => !h.sample && h.city === market.city)).toBe(true);
+  expect(mixed.uncovered).toEqual([austin]);
+  const before = await service.search(criteria);
+  const epa = {
+    source: "https://geodata.epa.gov/arcgis/rest/services/OA/WalkabilityIndex/MapServer/0/query",
+    retrievedAt: "2026-12-14T00:00:00Z",
+    count: 1,
+    features: [
+      {
+        properties: { GEOID20: "484530000001", NatWalkInd: 12 },
+        geometry: {
+          type: "Polygon",
+          coordinates: [
+            [
+              [-98, 30],
+              [-97, 30],
+              [-97, 31],
+              [-98, 31],
+              [-98, 30],
+            ],
+          ],
+        },
+      },
+    ],
+  };
+  await expect(indexWalkability(pool, epa)).rejects.toThrow("Wrong EPA region");
+  expect(await indexWalkability(pool, epa, "austin")).toMatchObject([{ matched: 1 }]);
+  const ring = [
+    [-97.705, 30.295],
+    [-97.695, 30.295],
+    [-97.695, 30.305],
+    [-97.705, 30.305],
+    [-97.705, 30.295],
+  ].map(([lon, lat]) => ({ lat, lon }));
+  const parks = {
+    osm3s: { timestamp_osm_base: "2026-12-14T00:00:00Z" },
+    elements: [{ type: "way", id: 99887, tags: { leisure: "park", name: "Example Park" }, geometry: ring }],
+  };
+  await expect(indexPlaces(pool, parks)).rejects.toThrow("Wrong OSM region");
+  expect((await indexPlaces(pool, parks, undefined, "austin")).homesChecked).toBe(1);
+  expect((await service.search(criteria)).homes).toEqual(before.homes);
+  const app = createHttpServer(service);
+  app.listen(0, "127.0.0.1");
+  await once(app, "listening");
+  const addr = app.address();
+  if (!addr || typeof addr === "string") throw new Error();
+  const client = new Client({ name: "test", version: "1" });
+  try {
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL("http://127.0.0.1:" + addr.port + "/mcp")),
+    );
+    const search = await client.callTool({
+      name: "search_homes",
+      arguments: {
+        ...query,
+        minWalkabilityIndex: 12,
+        nearby: [{ category: "park", importance: "required", maxMiles: 0.5 }],
+      },
+    });
+    expect(search.structuredContent).toMatchObject({ total: 1, homes: [{ photoCount: 1, sample: true }] });
+    expect(JSON.stringify(search.structuredContent)).not.toContain(media);
+    expect(JSON.stringify(search._meta)).toContain(media);
+    expect(JSON.stringify(search.content)).toContain("simulated");
+    const info = await client.callTool({
+      name: "get_home_details",
+      arguments: { propertyId: result.homes[0]!.propertyId },
+    });
+    expect(info.structuredContent).toMatchObject({ home: { sample: true, photoCount: 1 } });
+    expect(JSON.stringify(info.content)).toContain("Simulated");
+  } finally {
+    await client.close();
+    app.close();
+  }
+});
+
+test("the optional Street View browser key stays outside the widget and MCP search", async () => {
+  const home = (await service.search(criteria)).homes[0]!;
+  const value = "browser-only-test-value";
+  try {
+    vi.stubEnv("HOMEMATCH_STREET_ORIGIN", "http://127.0.0.1:3100");
+    vi.stubEnv("GOOGLE_MAPS_EMBED_BROWSER_KEY", "");
+    expect(await streetPage(service, home.propertyId)).toBeUndefined();
+    vi.stubEnv("GOOGLE_MAPS_EMBED_BROWSER_KEY", value);
+    expect(await streetPage(service, "not-an-id")).toBeUndefined();
+    expect(await streetPage(service, home.propertyId)).toContain(
+      "https://www.google.com/maps/embed/v1/streetview?",
+    );
+    expect(renderWidget()).not.toContain(value);
+    expect(JSON.stringify(await service.search(criteria))).not.toContain(value);
+  } finally {
+    vi.unstubAllEnvs();
   }
 });

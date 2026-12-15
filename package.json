@@ -30,7 +30,8 @@
     "enrich:nearby": "tsx src/enrichment/nearby.ts",
     "enrich:views": "tsx src/enrichment/views.ts",
     "enrich:walkability": "tsx src/enrichment/walkability.ts",
-    "preview:repliers": "tsx src/enrichment/preview-repliers.ts"
+    "preview:repliers": "tsx src/enrichment/preview-repliers.ts",
+    "ingest:austin": "tsx src/ingestion/austin.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/client": "^2.5.0",

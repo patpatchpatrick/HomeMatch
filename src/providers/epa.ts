@@ -1,12 +1,12 @@
+import { regions, type Region } from "../domain/regions.js";
 import { z } from "zod";
 
 const endpoint = "https://geodata.epa.gov/arcgis/rest/services/OA/WalkabilityIndex/MapServer/0/query";
-const where = "STATEFP='04' AND COUNTYFP='013'";
 const coord = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
 const polygon = z.array(z.array(coord).min(4)).min(1);
 const feature = z.object({
   properties: z.object({
-    GEOID20: z.string().regex(/^04013\d{7}$/),
+    GEOID20: z.string().regex(/^\d{12}$/),
     NatWalkInd: z.number().min(1).max(20).nullable(),
   }),
   geometry: z.discriminatedUnion("type", [
@@ -28,7 +28,7 @@ export const areaSnapshot = z
     "Incomplete or duplicate block groups",
   );
 
-async function query(params: Record<string, string>) {
+async function query(where: string, params: Record<string, string>) {
   const response = await fetch(endpoint + "?" + new URLSearchParams({ where, ...params }), {
     signal: AbortSignal.timeout(60000),
     redirect: "error",
@@ -37,13 +37,16 @@ async function query(params: Record<string, string>) {
   return response.json();
 }
 
-// Download a whole county. No property addresses or coordinates leave the index.
-export async function fetchMaricopa() {
-  const total = z.object({ count }).parse(await query({ returnCountOnly: "true", f: "json" })).count;
+// Download regional counties. No property addresses or coordinates leave the index.
+export async function fetchRegion(region: Region) {
+  const where = regions[region].counties
+    .map((id) => "(STATEFP='" + id.slice(0, 2) + "' AND COUNTYFP='" + id.slice(2) + "')")
+    .join(" OR ");
+  const total = z.object({ count }).parse(await query(where, { returnCountOnly: "true", f: "json" })).count;
   const features: unknown[] = [];
   while (features.length < total) {
     const page = z.object({ features: z.array(z.unknown()).min(1).max(1000) }).parse(
-      await query({
+      await query(where, {
         outFields: "GEOID20,NatWalkInd",
         orderByFields: "OBJECTID",
         resultOffset: String(features.length),

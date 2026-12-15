@@ -402,3 +402,110 @@ dd {
     font-size: 25px;
   }
 }
+
+.demo,
+.eyebrow {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.eyebrow {
+  color: var(--muted);
+  margin-bottom: 9px;
+}
+.demo {
+  display: inline-block;
+  background: #ffedc7;
+  color: #674012;
+  padding: 6px 10px;
+  border-radius: 7px;
+  margin: 6px 0;
+}
+.gallery {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: -22px -22px 17px;
+  border-radius: 16px 16px 0 0;
+  background: var(--soft);
+  aspect-ratio: 1.7;
+  overflow: hidden;
+}
+.gallery img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gallery figcaption {
+  position: absolute;
+  inset: auto 12px 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+.gallery figcaption span {
+  color: white;
+  background: #101e19dc;
+  font-weight: 600;
+  font-size: 12px;
+  border-radius: 6px;
+  padding: 4px 9px;
+}
+.gallery button {
+  position: absolute;
+  left: 10px;
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  padding: 0 0 4px;
+  font: 26px/1 system-ui;
+  color: #17352c;
+  background: #fffffff0;
+  box-shadow: 0 1px 5px #0003;
+}
+.gallery button:last-child {
+  left: auto;
+  right: 10px;
+}
+.gallery button:hover {
+  background: white;
+}
+.examples + .chips {
+  margin-top: 14px;
+}
+@media (max-width: 480px) {
+  .gallery {
+    margin: -15px -15px 14px;
+    aspect-ratio: 1.45;
+  }
+}
+
+/* The host often gives the widget a tablet-width message column. */
+@media (min-width: 675px) and (max-width: 875px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  article {
+    padding: 15px;
+  }
+  .gallery {
+    margin: -15px -15px 14px;
+  }
+  .stats {
+    font-size: 13px;
+  }
+  .stats span + span {
+    margin-left: 7px;
+    padding-left: 7px;
+  }
+  .headline h3 {
+    font-size: 23px;
+  }
+  .area-index {
+    gap: 7px;
+  }
+}

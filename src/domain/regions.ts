@@ -1,0 +1,15 @@
+export const regions = {
+  maricopa: {
+    state: "AZ",
+    cities: ["Phoenix", "Scottsdale"],
+    bounds: [-113, 32, -110, 35],
+    counties: ["04013"],
+  },
+  austin: {
+    state: "TX",
+    cities: ["Austin"],
+    bounds: [-99, 29, -96, 31],
+    counties: ["48453", "48491", "48209"],
+  },
+};
+export type Region = keyof typeof regions;

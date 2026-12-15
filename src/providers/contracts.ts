@@ -11,7 +11,7 @@ export type SkipCounts = {
 export type Page<T> = { records: T[]; received: number; nextOffset: number | null; skipped?: SkipCounts };
 export interface SaleProvider {
   readonly id: string;
-  readonly capabilities: { activeSales: true; pageSize: number };
+  readonly capabilities: { sample?: true; activeSales: true; pageSize: number };
   fetchPage(request: PageRequest): Promise<Page<SaleRecord>>;
 }
 

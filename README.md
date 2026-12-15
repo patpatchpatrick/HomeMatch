@@ -1,8 +1,8 @@
 # HomeMatch
 
-Search a partial index of US homes for sale through ChatGPT or a local browser. PostgreSQL and PostGIS filter and rank the entire eligible set before pagination. The MCP server and React widget read only local data. Each refinement can reuse the full preceding criteria without any provider calls.
+Search a partial index of US homes for sale through ChatGPT or a local browser. PostgreSQL and PostGIS filter and rank the entire eligible set before pagination. Search and ranking use the local index. The widget can load third-party imagery. Each refinement reuses structured criteria without a listing API call.
 
-See [How I built HomeMatch](docs/interview.md) for the short interview walkthrough.
+Start with [the ChatGPT request and response walkthrough](docs/chatgpt-flow.md). See [How I built HomeMatch](docs/interview.md) for the short interview walkthrough.
 
 ## Try it locally
 
@@ -31,6 +31,18 @@ npm run ingest -- --market phoenix --dry-run
 npm run ingest -- --market scottsdale --dry-run
 ```
 
+### Explore the three markets
+
+| Market | Local data on December 14, 2026 | Neighborhood evidence | Media |
+| --- | --- | --- | --- |
+| Phoenix | 485 RentCast sales | 485 EPA scores, 484 with mapped places | One reviewed Street View |
+| Scottsdale | 469 RentCast sales | 469 EPA scores, 422 with mapped places | Two reviewed Street Views |
+| Austin | 499 simulated Repliers homes | 499 EPA scores, 497 with mapped places | 484 with photo references |
+
+Open [Austin sample search](http://127.0.0.1:3100/#austin) or [Arizona search](http://127.0.0.1:3100/) in a fresh tab. Try **Require park** in Austin, **Tempe** for the coverage fallback, or Scottsdale at $300,000 with three beds for counted alternatives. The browser form is a local test harness. ChatGPT supplies these fields conversationally.
+
+A fresh checkout requires [separate data imports](docs/data-sources.md#austin-sample-import). Search always separates real and simulated results. A property can have a reported pool without verified private access.
+
 ### Explore the area and ranking
 
 In the [local app](http://127.0.0.1:3100/), choose **EPA walkability → Prefer higher** and search. Expand **Preference fit** for the scoring evidence and **Nearby places** for the mapped destinations under **Around this home**. Try **Require 12+ of 20** to make the area index a hard limit. See [data sources](docs/data-sources.md) for the EPA download and offline import, and [ranking](docs/ai/product_context.md) for how scores work.
@@ -41,7 +53,7 @@ In the enriched local app, choose **Scottsdale property records** to see the eig
 
 With a local Arizona index, run `npm run preview:imagery` and open [the comparison](http://127.0.0.1:3102/). It loads third-party content for the selected location. The [imagery review](docs/ai/plans/imagery-review.md) describes which views require the original sample and local share links. This experiment runs separately from search and ChatGPT.
 
-### Explore sample listing photos
+### Original gallery experiment
 
 Run `npm run preview:repliers` with the [local Repliers snapshot](docs/data-sources.md#repliers-sample-gallery) and open the [Austin gallery](http://127.0.0.1:3103/). It shows simulated listings and loads photos from Repliers on demand. The gallery runs separately from Arizona search and ChatGPT.
 
@@ -97,6 +109,9 @@ Defaults work without a file. For overrides, copy `.env.example` to `.env` only 
 | RENTCAST_REQUEST_BUDGET | Persistent cap, 30 attempts by default. Lower after checking remaining account quota. |
 | RENTCAST_PERIOD_START | Fixed ledger window. Change only after confirming a new provider billing period. |
 | RENTCAST_LIVE_SEARCH_ENABLED | Reserved and false. No provider requests through MCP. |
+| REPLIERS_API_KEY | Test key for Austin sample imports. Never supply a production key here. |
+| GOOGLE_MAPS_EMBED_BROWSER_KEY | Optional public browser key restricted to Maps Embed API and the serving website. |
+| HOMEMATCH_STREET_ORIGIN | Optional HomeMatch HTTPS origin or local http://127.0.0.1:3100 with no trailing slash. See [Street View setup](docs/data-sources.md#optional-street-view). |
 
 ## Verify in ChatGPT
 
@@ -113,6 +128,8 @@ tunnel-client run --profile homematch
 2. Under **Connection**, select **Tunnel**, select the matching tunnel and choose no authentication for this local diagnostic. Review the warning, then select **Create as a plugin**.
 3. Confirm the four read-only tools appear. Install the plugin and select it with `@` in a new chat.
 4. Ask “Check the HomeMatch connection.” Verify the rendered card says “Connected” and then search for three bedrooms in Phoenix. Verify the displayed count against the local preview using the same budget. Record this separately from the automated client test.
+
+5. Ask for Austin sample homes up to $650k with three bedrooms. Check the sample label, navigate a gallery and require a park within half a mile. Then try Tempe, choose Scottsdale and ask for a budget change. Verify that ChatGPT retains the active city and unchanged criteria. Test photos, map links and optional frames separately.
 
 See [OpenAI connection instructions](https://developers.openai.com/plugins/deploy/connect-chatgpt) and the [MCP Apps quickstart](https://developers.openai.com/plugins/build/app-quickstart). Do not expose this development server directly to the public internet.
 

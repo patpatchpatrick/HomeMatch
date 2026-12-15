@@ -1,8 +1,12 @@
+import { regions, type Region } from "../domain/regions.js";
 import type { Pool } from "pg";
 import { areaSnapshot } from "../providers/epa.js";
 
-export async function indexWalkability(pool: Pool, raw: unknown) {
+export async function indexWalkability(pool: Pool, raw: unknown, region: Region = "maricopa") {
   const snapshot = areaSnapshot.parse(raw);
+  if (snapshot.features.some((f) => !regions[region].counties.includes(f.properties.GEOID20.slice(0, 5))))
+    throw new Error("Wrong EPA region");
+  const { state, cities } = regions[region];
   const db = await pool.connect();
   try {
     await db.query("BEGIN");
@@ -23,7 +27,7 @@ export async function indexWalkability(pool: Pool, raw: unknown) {
     WITH matches AS MATERIALIZED (
       SELECT p.id,p.city,count(g.geoid) AS hits,min(g.geoid) AS geoid,min(g.score) AS score
       FROM properties p LEFT JOIN groups_epa g ON ST_Covers(g.geom,p.point::geometry)
-      WHERE p.state='AZ' AND p.city IN ('Phoenix','Scottsdale')
+      WHERE p.state=$2 AND p.city=ANY($3::text[])
       GROUP BY p.id,p.city
     ), saved AS (
       UPDATE properties p SET features=CASE WHEN m.hits=1 AND m.score IS NOT NULL THEN
@@ -38,7 +42,7 @@ export async function indexWalkability(pool: Pool, raw: unknown) {
     SELECT m.city,count(*)::int AS checked,count(*) FILTER(WHERE hits=1 AND score IS NOT NULL)::int AS matched,
        count(*) FILTER(WHERE hits>1)::int AS ambiguous,count(s.id)::int AS changed
     FROM matches m LEFT JOIN saved s USING(id) GROUP BY m.city ORDER BY m.city`,
-      [snapshot.retrievedAt],
+      [snapshot.retrievedAt, state, cities],
     );
     if (result.rows.length && !result.rows.some((r) => r.matched > 0))
       throw new Error("No matching block groups");

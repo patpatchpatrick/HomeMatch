@@ -15,4 +15,4 @@ The demo should answer “What changes if I raise my budget by $50k?” using re
 6. **Presentation** — polish a responsive results card with criteria, freshness, match evidence and an unknown or trade-off. Design the text-only card first. Test small screens, dark mode and errors. Add coordinate search and counted relaxations before map tiles or enrichment.
 7. **Delivery** — run relevance cases, rehearse the demo, document installation and verify HTTPS with the host. Only consider deployment after capacity review and approval.
 
-The local Arizona enrichment pilots are complete. Defer additional markets, expanded enrichment and large benchmarks until the host conversation is verified. A partial index must always be labeled. See the [phase gates](checklist.md).
+The local Arizona snapshots and Austin sample are complete. Verify the [conversation flows](../../chatgpt-flow.md) in ChatGPT before adding Denver, Charlotte or more data sources. A partial index must always be labeled. See the [phase gates](checklist.md).

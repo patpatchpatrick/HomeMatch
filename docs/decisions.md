@@ -14,3 +14,5 @@ These decisions guide the build. See the [checklist](ai/plans/checklist.md) for 
 | Enrich offline | Avoid per-result latency and external requests. Label straight-line distances and image provenance. |
 | Separate properties and listings | A home persists across price changes and sale or rental offerings. |
 | MCP Apps with Streamable HTTP | Keep tool output useful in a text client and verify rendering independently in ChatGPT. |
+| Partition real and sample searches | One dataset per city for now. SQL filters by status. Label samples in results, details, coverage and cards. Split market identity before supporting both datasets for one city. |
+| Keep media separate from chat context | The local index stores authorized photo references, MCP returns photo counts and the widget receives galleries by listing ID. The browser loads media on demand. |

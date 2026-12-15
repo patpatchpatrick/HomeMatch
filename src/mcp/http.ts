@@ -1,4 +1,5 @@
 import type { SearchService } from "../search/service.js";
+import { streetPage } from "./street.js";
 import { renderWidget } from "./search.js";
 import { createServer } from "node:http";
 import {
@@ -22,6 +23,23 @@ export function createHttpServer(search?: SearchService, fixtures = false) {
           "X-Frame-Options": "DENY",
         })
         .end(renderWidget(true, fixtures));
+      return;
+    }
+    if (search && !fixtures && req.method === "GET" && path?.startsWith("/street/")) {
+      try {
+        const html = await streetPage(search, path.slice("/street/".length));
+        if (!html) return void res.writeHead(404).end();
+        res
+          .writeHead(200, {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "no-store",
+            "Content-Security-Policy":
+              "default-src 'none'; frame-src https://www.google.com; style-src 'unsafe-inline'; base-uri 'none'",
+          })
+          .end(html);
+      } catch {
+        res.writeHead(503).end();
+      }
       return;
     }
     if (path !== "/health" && path !== "/mcp") {

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const label = z.string().trim().max(240).nullish();
 const count = z.number().nonnegative().nullish();
-const details = z.object({
+export const details = z.object({
   propertyType: label,
   style: label,
   numBedrooms: count,
@@ -17,7 +17,7 @@ const details = z.object({
   patio: label,
   roofMaterial: label,
 });
-const image = z.string().regex(/^sample\/IMG-[a-zA-Z0-9_-]+\.jpg$/);
+export const image = z.string().regex(/^sample\/IMG-[a-zA-Z0-9_-]+\.jpg$/);
 const row = z.object({
   address: z.object({ city: z.literal("Austin"), state: z.literal("TX") }),
   listPrice: count,
@@ -26,7 +26,7 @@ const row = z.object({
   rooms: z.array(z.unknown()).nullish(),
 });
 
-// Test fixtures are intentionally isolated from SaleProvider and the real index.
+// The legacy 20-row gallery uses a separate projection without street details.
 // Reject non-sample media and strip all addresses, remarks, contacts and IDs.
 export const samples = z
   .array(

@@ -23,6 +23,20 @@ export type SaleRecord = {
   hoaFee: number | null;
   listedAt: Date | null;
   providerLastSeen: Date | null;
+  facts?: {
+    pool?: boolean;
+    poolType?: string;
+    cooling?: boolean;
+    coolingType?: string;
+    garageSpaces?: number;
+    garageType?: string;
+    garage?: boolean;
+    patio?: string;
+    heating?: string;
+    roof?: string;
+    rooms?: number;
+  };
+  photos?: { externalId: string; url: string; attribution: string; license: string }[];
   saleSubtype?: "standard" | "new_construction" | null;
 };
 export function marketKey({ city, state }: Market) {

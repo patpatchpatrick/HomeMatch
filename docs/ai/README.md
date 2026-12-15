@@ -6,6 +6,7 @@ For the short delivery narrative, see [How I built HomeMatch](../interview.md).
 
 | Changing | Guide |
 | --- | --- |
+| ChatGPT request, response and refinement flow | [Conversation guide](../chatgpt-flow.md) |
 | User experience and search | [Product and ranking](product_context.md) |
 | Modules, storage or transport | [Architecture](architecture.md) and [decisions](../decisions.md) |
 | Providers, credentials or hosting | [Data and security](privacy_security.md) |
