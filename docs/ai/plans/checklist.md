@@ -10,6 +10,8 @@ Check a gate only after observing the outcome. Record the command or manual scen
 - [x] 3 — Local Chrome verified 265 homes with 3+ bedrooms at up to $650,000 across both cities (234 Phoenix, 31 Scottsdale). Raising only the budget to $700,000 returned 290 on the same snapshot.
 - [x] 3 — npm run test:db verified numeric filters, preference weights, proxy explanations, partial evidence and pagination on fixtures
 - [x] 4 — MCP SDK client verified search, details, coverage and a structured budget refinement
+- [x] 4 — Local SDK search with 3+ beds, up to $650k and a mapped park within half a mile returned `uncovered` and a null count for Tempe alone. Scottsdale plus Tempe returned 22 matches, all in Scottsdale. Only the structured fields identified the missing city.
+- [ ] 4 — Name missing cities in the model-readable message, offer indexed alternatives and verify that changing cities preserves applicable criteria in ChatGPT.
 - [ ] 4 — Verify natural-language refinement in ChatGPT
 - [x] 5 — PostGIS radius filtering tested at two distances
 - [x] 5 — [Offline park pilot](enrichment.md) measured straight-line proximity against a regional OpenStreetMap sample using `npm run evaluate:parks`.
