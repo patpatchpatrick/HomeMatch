@@ -38,6 +38,8 @@
 
 27. **Tested what buyers see when they sort by price.** The cheapest listing could score 0/100. I made both price directions start with homes that satisfy at least part of the buyer’s preferences. A buyer can bring back every eligible home in one click. In Austin, 321 of 414 three-bedroom samples earned points for a pool or nearby groceries. I checked all pages in both directions.
 
+28. **Rehearsed independent access.** I ran two local MCP clients simultaneously. One raised an Arizona budget while the other changed an Austin price view. I checked the visible listing IDs after replaying the first search. The [reviewer checklist](interview-demo.md) keeps the signed-in tests separate from those server checks.
+
 **Demo to remember.** Across Phoenix, Scottsdale and Tempe, 966 homes had at least three bedrooms and cost up to $650k. Requiring a mapped park within half a mile left 658 matches. Raising the budget to $700k kept that requirement and brought back 72 more options. These are straight-line distances to mapped park areas in a partial snapshot.
 
 The first Austin search and photos rendered in ChatGPT. The revised controls and follow-ups after edits still need a signed-in check.

@@ -2,7 +2,7 @@
 
 Search a partial index of US homes for sale through ChatGPT or a local browser. PostgreSQL and PostGIS filter and rank the entire eligible set before pagination. Search and ranking use the local index. The widget can load third-party imagery. Each refinement reuses structured criteria without a listing API call.
 
-Start with [the ChatGPT request and response walkthrough](docs/chatgpt-flow.md). See [How I built HomeMatch](docs/interview.md) for the short interview walkthrough.
+Start with [the ChatGPT request and response walkthrough](docs/chatgpt-flow.md). See [How I built HomeMatch](docs/interview.md) for the short interview walkthrough. Use the [reviewer setup and rehearsal checklist](docs/interview-demo.md) before sharing the demo.
 
 ## Try it locally
 

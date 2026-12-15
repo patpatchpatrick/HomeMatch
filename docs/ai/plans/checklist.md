@@ -58,3 +58,5 @@ Check a gate only after observing the outcome. Record the command or manual scen
 - [ ] 6 — After refreshing the connection, check the prompt icon on a new HomeMatch mention in ChatGPT.
 - [x] 3, 4, 6 — HTTP MCP price searches returned 321 unique positive-fit Austin samples across all 27 pages in each direction, out of 414 eligible. Chrome in a simulated host exercised sort, pagination, Show all, restore and model context. Tempe’s pool preference showed 206 eligible homes with unknown pool status on request. 53 unit and transport tests and 21 database tests passed.
 - [ ] 6 — Confirm price sort, Show all and a conversational follow-up in signed-in ChatGPT.
+- [x] Delivery — Two local HTTP SDK clients independently refined Arizona and Austin searches and retrieved details. Replaying the Arizona request preserved the listing order. Checked 21 local MCP payloads for literal matches to configured credential values. This check excludes browser frames, logs and the future proxy.
+- [ ] Delivery — Complete the [signed-in rehearsal and external reviewer check](../../interview-demo.md) from an independent account on the final HTTPS hostname.
