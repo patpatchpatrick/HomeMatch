@@ -2,7 +2,7 @@
 
 The dedicated project is `homematch-staging` in `/opt/homematch` on the SSH alias `scapegoat-staging`. Confirm `hostname -s` before writes. The web app has a 256 MiB limit and PostGIS has 512 MiB. Neither publishes ports. Only the shared Caddy proxy joins the private edge network. Only the app joins both edge and database networks.
 
-The intended endpoint is `https://homematch.scapegoatsports.com/mcp`. This is an unauthenticated interview demo. Anyone with the URL can use it once activated. The public route accepts only MCP and health requests. The proxy bounds bodies to 64 KB. The process limits MCP to eight simultaneous responses and 90 requests per minute shared across clients. These controls limit load, but cannot prevent a determined party from copying results. Disable the route after the demo. The local search editor, ingestion tools, owner login, provider keys and tunnel configuration stay off the public app. External map links and existing indexed previews remain available. The dynamic Google viewer requires separate restricted credentials and a reviewed frame route before enabling it publicly.
+The live endpoint is `https://homematch.scapegoatsports.com/mcp`. This is an unauthenticated interview demo. Anyone with the URL can use it. The public route accepts only MCP and health requests. The proxy bounds bodies to 64 KB. The process limits MCP to eight simultaneous responses and 90 requests per minute shared across clients. These controls limit load, but cannot prevent a determined party from copying results. Disable the route after the demo. The local search editor, ingestion tools, owner login, provider keys and tunnel configuration stay off the public app. External map links and existing indexed previews remain available. The dynamic Google viewer requires separate restricted credentials and a reviewed frame route before enabling it publicly.
 
 ## Initial setup
 
@@ -84,7 +84,7 @@ df -h /
 free -m
 ```
 
-Verify from the local checkout with `node deploy/smoke.mjs`. It checks the public health response, allowed paths, blocked origin, five read-only tools, widget resources, Tempe comparisons, Austin samples and Mesa coverage. Then use the [ChatGPT rehearsal](interview-demo.md). Private TLS validation cannot confirm public DNS, browser trust or signed-in ChatGPT behavior.
+Use [the health endpoint](https://homematch.scapegoatsports.com/health) for a browser check. A browser GET on `/mcp` returns 405 because MCP requests use POST. Verify from the local checkout with `node deploy/smoke.mjs`. It checks the public health response, allowed paths, blocked origin, five read-only tools, widget resources, Tempe comparisons, Austin samples and Mesa coverage. Then use the [ChatGPT rehearsal](interview-demo.md). Private TLS validation cannot confirm public DNS, browser trust or signed-in ChatGPT behavior.
 
 ## Rollback
 

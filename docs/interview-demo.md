@@ -1,11 +1,11 @@
 # HomeMatch interview demo
 
-## Reviewer setup after staging goes live
+## Reviewer setup
 
 Verify the [staging checks](staging.md#routing-and-verification) before sending `https://homematch.scapegoatsports.com/mcp`.
 
 1. Sign into your own ChatGPT account on the web. Open **Plugins → + → Add custom MCP server**. If the option is unavailable, use the recorded demo. Your workspace may restrict custom connections.
-2. Name it **HomeMatch**. Paste the HTTPS endpoint ending in `/mcp` from the invitation. For the read-only public demo, select **No authentication**. Review the warning, choose **Create as a plugin** and verify the five tools for connection, coverage, search, home details and comparison.
+2. Name it **HomeMatch**. Use a direct connection and paste `https://homematch.scapegoatsports.com/mcp`. For the read-only public demo, select **No authentication**. Review the warning, choose **Create as a plugin** and verify the five tools for connection, coverage, search, home details and comparison.
 3. Install it. Start a new chat and select **@HomeMatch**. No developer credentials or tunnel setup are needed.
 4. Try “Find homes in Phoenix, Scottsdale and Tempe with at least three bedrooms, up to $650,000. Prefer a park within half a mile.” Then say “Make the park a must-have” and “Raise just the budget by $50,000.”
 
