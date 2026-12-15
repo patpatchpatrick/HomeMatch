@@ -375,9 +375,28 @@ nav {
   font-size: 14px;
   padding-bottom: 12px;
 }
-main > section > small {
-  display: block;
-  text-align: center;
+.results-head > span {
+  color: var(--secondary);
+  font-size: 14px;
+}
+.sort-label {
+  margin-left: auto;
+}
+.coverage {
+  color: var(--secondary);
+  font-size: 13px;
+}
+.coverage summary {
+  width: fit-content;
+  gap: 10px;
+  min-height: 30px;
+}
+.coverage p {
+  max-width: 88ch;
+  margin-top: 6px;
+}
+.coverage + .grid {
+  margin-top: 12px;
 }
 article {
   container: card / inline-size;
@@ -389,7 +408,7 @@ article {
 .gallery {
   position: relative;
   margin: 0;
-  aspect-ratio: 1.75;
+  aspect-ratio: 1.9;
   border-radius: 15px 15px 0 0;
   background: var(--surface);
   overflow: hidden;
@@ -586,14 +605,14 @@ summary:hover {
 .breakdown {
   margin: 10px 0 -5px;
 }
-.breakdown summary {
+.breakdown > summary {
   gap: 10px;
   padding: 6px 0;
 }
-.breakdown summary:after {
+.breakdown > summary:after {
   margin-left: 0;
 }
-.breakdown summary span:last-child {
+.breakdown > summary span:last-child {
   flex: none;
   font-size: 13px;
 }
@@ -617,9 +636,80 @@ summary:hover {
   font-size: 13px;
   color: var(--secondary);
 }
-.reason b {
-  font-weight: 600;
+.checklist {
+  list-style: none;
+  padding: 0;
+  margin: 0;
 }
+.checklist li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--border);
+  padding: 11px 0;
+  font-size: 13px;
+}
+.checklist small {
+  display: block;
+  margin-top: 2px;
+}
+.checklist b {
+  font-weight: 550;
+}
+.outcome svg {
+  stroke-width: 2.4;
+}
+.outcome.unknown,
+.outcome.graded {
+  color: var(--muted);
+}
+.actual {
+  text-align: right;
+  color: var(--secondary);
+}
+.scoring,
+.score-info > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.scoring {
+  border-top: 1px solid var(--border);
+  padding-top: 4px;
+}
+.scoring button {
+  font-size: 12.5px;
+  min-height: 34px;
+  background: none;
+  border: 0;
+  padding: 4px;
+  color: var(--secondary);
+  margin-left: auto;
+}
+.score-info {
+  max-width: min(370px, calc(100vw - 32px));
+  border-radius: 14px;
+  padding: 12px 18px 18px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 8px 36px #0002;
+}
+.score-info::backdrop {
+  background: #0004;
+}
+.score-info p {
+  font-size: 13px;
+  color: var(--secondary);
+  margin-top: 10px;
+}
+.score-info button {
+  min-width: 34px;
+}
+
 .source {
   font-size: 12px;
   color: var(--muted);
@@ -883,14 +973,16 @@ iframe {
   .around {
     padding: 12px 12px 0;
   }
-  .breakdown summary {
-    flex-wrap: wrap;
-    gap: 8px;
+  .breakdown > summary {
+    gap: 6px;
+  }
+  .checklist li {
+    gap: 6px;
   }
   .lead {
     font-size: 12.5px;
   }
-  .breakdown summary span:last-child {
+  .breakdown > summary span:last-child {
     font-size: 12.5px;
   }
   .address {
@@ -929,10 +1021,10 @@ iframe {
     width: 16px;
   }
   .lead {
-    flex-basis: 100%;
+    line-height: 1.4;
   }
-  .breakdown summary:after {
-    margin-left: auto;
+  .checklist li {
+    grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1fr);
   }
 }
 @container app (max-width:390px) {

@@ -1,4 +1,10 @@
-import { definition, describeRule, formatValue, type Rule } from "../../src/search/fields.js";
+import {
+  definition,
+  describeRule,
+  formatValue,
+  type Rule,
+  type Destination,
+} from "../../src/search/fields.js";
 import type { Results } from "../../src/search/service.js";
 
 export type ResultHome = Results["homes"][number];
@@ -73,13 +79,36 @@ export function criterionText(r: Rule) {
       : "Built in " + value + (r.operator === "gte" ? " or later" : " or earlier");
   return label + " · " + prefix.toLowerCase() + value;
 }
-export function evidenceText(e: ResultHome["evidence"][number]) {
-  if (e.actual === null) return e.explanation;
-  if (e.field === "pool") return e.actual ? "Pool reported" : "No pool reported";
-  if (typeof e.actual === "boolean")
-    return definition(e.field).label + (e.actual ? " reported" : " absent on record");
-  return e.explanation;
+type Evidence = ResultHome["evidence"][number];
+
+export function preferenceSummary(prefs: Pick<Evidence, "state">[]) {
+  const matched = prefs.filter((e) => e.state === "met").length;
+  const unknown = prefs.filter((e) => e.state === "unknown").length;
+  const scaled = prefs.filter((e) => e.state === "graded").length;
+  // A continuous EPA score has no pass/fail threshold.
+  const binary = prefs.length - scaled;
+  return [
+    binary && `${matched} of ${binary} matched`,
+    unknown && `${unknown} unknown`,
+    scaled && `${scaled} scaled`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
+
+export function actualFact(e: Pick<Evidence, "field" | "actual">, nearby: ResultHome["nearby"]) {
+  const spec = definition(e.field);
+  if (e.actual === null) return { value: spec.kind === "distance" ? "Distance unknown" : "Unknown" };
+  if (spec.kind === "distance" && typeof e.actual === "number")
+    return { value: e.actual.toFixed(2) + " mi", place: nearby[e.field as Destination]?.name };
+  if (e.field === "pool") return { value: e.actual ? "Pool reported" : "No pool recorded" };
+  if (e.field === "walkability" && typeof e.actual === "number")
+    return { value: Number(e.actual.toFixed(2)) + " / 20" };
+  if (e.field === "photos") return { value: e.actual ? "Photos available" : "No listing photos" };
+  if (typeof e.actual === "boolean") return { value: e.actual ? "Reported" : "Recorded as absent" };
+  return { value: formatValue(e.field, e.actual) };
+}
+
 export function addressLines(h: Pick<ResultHome, "address" | "city" | "state" | "zipCode">) {
   const city = h.city + ", " + h.state + " " + h.zipCode;
   const end = ", " + city;

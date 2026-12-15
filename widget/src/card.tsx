@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { definition, type Rule } from "../../src/search/fields.js";
+import { useState, useId } from "react";
 import type { Destination } from "../../src/search/contracts.js";
 import { Gallery, Street, Maps } from "./gallery.js";
 import { fixtures, Link } from "./surface.js";
@@ -6,7 +7,9 @@ import { Icon } from "./icon.js";
 import {
   date,
   fitDisplay,
-  evidenceText,
+  actualFact,
+  criterionText,
+  preferenceSummary,
   addressLines,
   type FitMode,
   type ResultHome,
@@ -134,44 +137,88 @@ function Fit({ home: h, mode }: { home: ResultHome; mode: FitMode }) {
   );
 }
 
-function Breakdown({ home: h }: { home: ResultHome }) {
-  const prefs = h.evidence.filter((e) => e.weight);
-  const lead = prefs.reduce((best, e) => (!best || e.weight > best.weight ? e : best), prefs[0]);
-  if (!lead) return null;
-  const state = lead.state;
+function Breakdown({ home: h, preferences }: { home: ResultHome; preferences: Rule[] }) {
+  const scoringId = useId();
+  // The service keeps preference evidence in applied rule order, even for two
+  // different targets on the same field in a conversational search.
+  const prefs = h.evidence.filter((e) => e.weight > 0);
+  if (!prefs.length) return null;
+  const summary = preferenceSummary(prefs);
+  const perfect = prefs.every((e) => e.state === "met");
+  const distances = prefs.some((e) => definition(e.field).kind === "distance");
   return (
     <details className="breakdown">
       <summary>
-        <span className={"lead " + state}>
-          <Icon
-            name={
-              state === "unknown" ? "help" : state === "met" ? "check" : state === "unmet" ? "close" : "star"
-            }
-          />
-          {evidenceText(lead)}
-        </span>
+        <span className={perfect ? "lead met" : "lead"}>{summary}</span>
         <span>Match breakdown</span>
       </summary>
-      {prefs.map((e, i) => (
-        <div className="reason" key={i}>
-          <b className={e.state}>
-            {e.state === "met"
-              ? "Meets"
+      <ul className="checklist">
+        {prefs.map((e, i) => {
+          const rule = preferences[i];
+          const { value, place } = actualFact(e, h.nearby);
+          const [icon, status] =
+            e.state === "met"
+              ? (["check", "Matched"] as const)
               : e.state === "unmet"
-                ? "Misses"
+                ? (["close", "Missed"] as const)
                 : e.state === "graded"
-                  ? "Scaled"
-                  : "Unknown"}{" "}
-            · {e.weight === 3 ? "High" : e.weight === 2 ? "Medium" : "Low"} priority
-          </b>
-          <div>{e.explanation}</div>
+                  ? (["star", "Scaled"] as const)
+                  : (["help", "Unknown"] as const);
+          return (
+            <li key={i}>
+              <span className={"outcome " + e.state} role="img" aria-label={status} title={status}>
+                <Icon name={icon} />
+              </span>
+              <div>
+                <b>{rule && rule.field === e.field ? criterionText(rule) : definition(e.field).label}</b>
+                <small>
+                  {e.weight === 3 ? "High" : e.weight === 2 ? "Medium" : "Low"} priority
+                  {e.state === "graded" ? " · Scaled" : ""}
+                </small>
+              </div>
+              <div className="actual">
+                {value}
+                {place && <small>{place}</small>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="scoring">
+        {distances && <small>Distances are straight-line.</small>}
+        <button type="button" popoverTarget={scoringId}>
+          <Icon name="help" size={15} />
+          How scoring works
+        </button>
+        <div className="score-info" id={scoringId} popover="auto">
+          <div>
+            <b>How scoring works</b>
+            <button
+              type="button"
+              aria-label="Close scoring explanation"
+              popoverTarget={scoringId}
+              popoverTargetAction="hide"
+            >
+              <Icon name="close" />
+            </button>
+          </div>
+          <p>
+            Each preference counts once in the checklist. The score gives high, medium and low priorities 3, 2
+            and 1 points each. Fit is the percentage of possible points earned.
+          </p>
+          {prefs.some((e) => e.state === "graded") && (
+            <p>
+              Higher EPA walkability earns a share of its points on a scale from 1 to 20. It has no pass or
+              fail cutoff.
+            </p>
+          )}
+          <p>
+            Evidence covers {Math.round((h.evidenceCoverage ?? 0) * 100)}% of this home’s preference weight.
+            Missing facts earn zero. At equal fit, Best match ranks confirmed misses lower.
+          </p>
+          <p>Must-haves filter the results. With only must-haves, a full match displays 100/100.</p>
         </div>
-      ))}
-      <small className="source">
-        Evidence covers {Math.round((h.evidenceCoverage ?? 0) * 100)}% of preference weight. Low, medium and
-        high count for 1, 2 and 3 points. Unknowns earn zero. Confirmed misses rank lower at equal fit.
-        Requirements only filter results.
-      </small>
+      </div>
     </details>
   );
 }
@@ -258,7 +305,15 @@ function Around({ home: h }: { home: ResultHome }) {
   );
 }
 
-export function HomeCard({ home: h, mode }: { home: ResultHome; mode: FitMode }) {
+export function HomeCard({
+  home: h,
+  mode,
+  preferences,
+}: {
+  home: ResultHome;
+  mode: FitMode;
+  preferences: Rule[];
+}) {
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState(false);
   const missing = !h.photos.length || failed;
@@ -315,7 +370,7 @@ export function HomeCard({ home: h, mode }: { home: ResultHome; mode: FitMode })
             ))}
           </div>
         )}
-        <Breakdown home={h} />
+        <Breakdown home={h} preferences={preferences} />
         {h.evidence
           .filter((e) => !e.weight)
           .map((e, i) => (

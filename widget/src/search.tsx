@@ -15,6 +15,75 @@ style.textContent = styles;
 document.head.appendChild(style);
 const root = createRoot(container);
 
+const sorts = { relevance: "Best match", priceAsc: "Price ↑", priceDesc: "Price ↓" };
+
+function ResultsTitle({ result }: { result: Results }) {
+  const { criteria: c, total, covered, uncovered, status } = result;
+  const matched = status === "matches";
+  const hasRentCast = result.homes.some((h) => h.source === "rentcast");
+  return (
+    <>
+      <div className="results-head">
+        <h2>Homes in {(covered.length ? covered : c.cities).map((m) => m.city).join(" & ")}</h2>
+        {matched && total !== null && (
+          <span>
+            {total.toLocaleString("en-US")}
+            {result.disclosure ? " sample" : ""} {total === 1 ? "match" : "matches"}
+          </span>
+        )}
+        {result.disclosure ? (
+          <b className="demo">Simulated listings · Repliers</b>
+        ) : !fixtures && hasRentCast ? (
+          <small>RentCast · Partial sales snapshot</small>
+        ) : null}
+        {matched && <small className="sort-label">{sorts[c.sort]}</small>}
+      </div>
+      {!matched && <p className="notice">{result.message.slice(result.disclosure.length).trim()}</p>}
+      {matched && uncovered.length > 0 && (
+        <p className="notice">
+          No coverage for {uncovered.map((m) => m.city + ", " + m.state).join(" / ")} in this dataset.
+        </p>
+      )}
+      {matched && c.unsupportedPreferences.length > 0 && (
+        <p className="notice">Unable to rank by {c.unsupportedPreferences.join(", ")}.</p>
+      )}
+    </>
+  );
+}
+
+function Coverage({ result }: { result: Results }) {
+  if (!result.covered.length) return null;
+  return (
+    <details className="coverage">
+      <summary>Data coverage &amp; sources</summary>
+      {result.disclosure && <p>{result.disclosure}</p>}
+      {result.covered.map((m) => (
+        <p key={m.city + m.state}>
+          <b>
+            {m.city}, {m.state}
+          </b>{" "}
+          · {m.count.toLocaleString("en-US")} indexed · Last sync {date(m.syncedAt)}
+        </p>
+      ))}
+      {result.status === "matches" && <p>{result.message.slice(result.disclosure.length).trim()}</p>}
+      {result.appliedCriteria.some((r) => definition(r.field).kind === "distance") && (
+        <p>
+          <Link url="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</Link> · Distances
+          to mapped points or park areas are straight-line. Routes and access are unverified.
+        </p>
+      )}
+      {result.appliedCriteria.some((r) => r.field === "walkability") && (
+        <p>
+          <Link url="https://www.epa.gov/smartgrowth/smart-location-mapping#walkability">
+            EPA National Walkability Index
+          </Link>{" "}
+          · Census block group measure.
+        </p>
+      )}
+    </details>
+  );
+}
+
 function Search({ query, initial }: { query: Query; initial?: Results }) {
   const [result, setResult] = useState(initial);
   const [editing, setEditing] = useState(!initial);
@@ -36,6 +105,7 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
     }
   }
   const c = result?.criteria;
+  const preferences = result?.appliedCriteria.filter((r) => r.importance !== "required") ?? [];
   return (
     <>
       <header>
@@ -83,19 +153,7 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
           <p role="alert">Could not search. Check the connection and try again.</p>
         ) : result && c ? (
           <>
-            <div className="results-head">
-              <h2>
-                Homes in {(result.covered.length ? result.covered : c.cities).map((m) => m.city).join(" & ")}
-              </h2>
-              {result.disclosure ? (
-                <b className="demo">{result.disclosure}</b>
-              ) : !fixtures &&
-                result.covered.length > 0 &&
-                result.homes.some((h) => h.source === "rentcast") ? (
-                <small>RentCast · Partial sales snapshot</small>
-              ) : null}
-            </div>
-            <p className="notice">{result.message.slice(result.disclosure.length).trim()}</p>
+            <ResultsTitle result={result} />
             <div className="chips">
               {c.zipCode && (
                 <span>
@@ -133,8 +191,6 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
                         {review ? "For review" : required ? "Must have" : "Preferred"}{" "}
                       </span>
                       {criterionText(rule)}
-                      {!required &&
-                        " · " + rule.importance[0]!.toUpperCase() + rule.importance.slice(1) + " priority"}
                     </span>
                   );
                 })}
@@ -170,16 +226,10 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
                 ))}
               </div>
             )}
-            {result.appliedCriteria.some((r) => definition(r.field).kind === "distance") && (
-              <p>
-                <small>
-                  <Link url="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</Link>
-                </small>
-              </p>
-            )}
+            <Coverage result={result} key={revision} />
             <div className="grid">
               {result.homes.map((h) => (
-                <HomeCard key={h.listingId} home={h} mode={fitMode(result)} />
+                <HomeCard key={h.listingId} home={h} mode={fitMode(result)} preferences={preferences} />
               ))}
             </div>
             {result.total !== null && result.total > 0 && result.homes.length > 0 && (
@@ -199,11 +249,6 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
                 </button>
               </nav>
             )}
-            <small>
-              {result.covered
-                .map((m) => `${m.city} · ${m.count} indexed · ${date(m.syncedAt)}`)
-                .join("  /  ")}
-            </small>
           </>
         ) : (
           <p>{local ? "Choose your criteria to search the local index." : "Waiting for results…"}</p>

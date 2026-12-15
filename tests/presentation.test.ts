@@ -1,6 +1,13 @@
 import { criteria } from "../src/search/contracts.js";
 import { expect, it } from "vitest";
-import { addressLines, criterionText, fitDisplay, fitMode } from "../widget/src/presentation.js";
+import {
+  actualFact,
+  preferenceSummary,
+  addressLines,
+  criterionText,
+  fitDisplay,
+  fitMode,
+} from "../widget/src/presentation.js";
 
 it.each([
   [1, 100, "Excellent fit", "excellent"],
@@ -98,4 +105,32 @@ it("shows 100 only on exact requirements-only matches when no preference score e
   expect(
     fitMode({ ...result, criteria: { ...result.criteria, unsupportedPreferences: ["private pool"] } }),
   ).toBe("preferences");
+});
+
+it("counts preferences independently of priority and separates unknowns and scaled scores", () => {
+  const met = { state: "met" },
+    miss = { state: "unmet" },
+    unknown = { state: "unknown" },
+    graded = { state: "graded" };
+  expect(preferenceSummary([met, met])).toBe("2 of 2 matched");
+  expect(preferenceSummary([miss, miss])).toBe("0 of 2 matched");
+  expect(preferenceSummary([miss, met])).toBe("1 of 2 matched");
+  expect(preferenceSummary([met, unknown])).toBe("1 of 2 matched · 1 unknown");
+  expect(preferenceSummary([unknown, unknown])).toBe("0 of 2 matched · 2 unknown");
+  expect(preferenceSummary([met, graded])).toBe("1 of 1 matched · 1 scaled");
+  expect(preferenceSummary([graded])).toBe("1 scaled");
+});
+
+it("reports explicit negatives separately from missing data and keeps destination names", () => {
+  expect(actualFact({ field: "pool", actual: false }, {}).value).toBe("No pool recorded");
+  expect(actualFact({ field: "pool", actual: null }, {}).value).toBe("Unknown");
+  expect(actualFact({ field: "grocery", actual: null }, {}).value).toBe("Distance unknown");
+  expect(
+    actualFact(
+      { field: "grocery", actual: 1.46 },
+      { grocery: { name: "Example store", miles: 1.46, asOf: "2026-12-15", osmId: "example" } },
+    ),
+  ).toEqual({ value: "1.46 mi", place: "Example store" });
+  expect(actualFact({ field: "monthlyHoa", actual: 0 }, {}).value).toBe("$0");
+  expect(actualFact({ field: "walkability", actual: 10.83 }, {}).value).toBe("10.83 / 20");
 });

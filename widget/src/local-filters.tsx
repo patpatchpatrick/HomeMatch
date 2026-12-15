@@ -23,7 +23,17 @@ const priorities = {
   medium: "Preference",
   low: "Nice to have",
 };
-function Condition({ rule, update, remove }: { rule: Rule; update: (r: Rule) => void; remove: () => void }) {
+function Condition({
+  rule,
+  available,
+  update,
+  remove,
+}: {
+  rule: Rule;
+  available: Field[];
+  update: (r: Rule) => void;
+  remove: () => void;
+}) {
   const spec = definition(rule.field);
   const reviewing = rule.operator === "unknown";
   const hidden = reviewing || rule.operator === "higher";
@@ -43,11 +53,13 @@ function Condition({ rule, update, remove }: { rule: Rule; update: (r: Rule) => 
           value={rule.field}
           onChange={(e) => update(initial(e.target.value as Field, rule.importance))}
         >
-          {fieldNames.map((field) => (
-            <option key={field} value={field}>
-              {definition(field).label}
-            </option>
-          ))}
+          {fieldNames
+            .filter((field) => field === rule.field || available.includes(field))
+            .map((field) => (
+              <option key={field} value={field}>
+                {definition(field).label}
+              </option>
+            ))}
         </select>
       </label>
       <label>
@@ -139,6 +151,8 @@ export function Filters({
   const selected =
     active?.length === 1 ? active[0]!.city : active?.some((c) => c.city === "Tempe") ? "Mixed" : "Both";
   const [rules, setRules] = useState(applied ?? defaults);
+  const available = fieldNames.filter((field) => !rules.some((rule) => rule.field === field));
+  const nextField = available.includes("pool") ? "pool" : available[0];
   const [market, setMarket] = useState(selected);
   const [sort, setSort] = useState(current?.sort ?? "relevance");
   const [invalid, setInvalid] = useState(false);
@@ -205,17 +219,8 @@ export function Filters({
             <button
               type="button"
               className="secondary"
-              disabled={rules.length >= maxRules}
-              onClick={() =>
-                setRules([
-                  ...rules,
-                  initial(
-                    ["pool" as const, ...fieldNames].find((field) => !rules.some((r) => r.field === field)) ??
-                      "price",
-                    "high",
-                  ),
-                ])
-              }
+              disabled={!nextField || rules.length >= maxRules}
+              onClick={() => nextField && setRules([...rules, initial(nextField, "high")])}
             >
               + Add criterion
             </button>
@@ -236,6 +241,7 @@ export function Filters({
             <Condition
               key={i}
               rule={rule}
+              available={available}
               update={(next) => setRules(rules.map((r, j) => (i === j ? next : r)))}
               remove={() => {
                 setInvalid(false);
