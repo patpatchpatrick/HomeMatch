@@ -15,6 +15,8 @@ Check a gate only after observing the outcome. Record the command or manual scen
 - [x] 5 — [Offline park pilot](enrichment.md) measured straight-line proximity against a regional OpenStreetMap sample using `npm run evaluate:parks`.
 - [x] 5 — Two regional OSM imports, 906 homes with nearby places. Tested proximity requirements and weighted ranking in PostGIS. Access and routes remain unverified.
 - [x] 5 — Three RentCast requests enriched eight Scottsdale sales. Replaying the 278-record snapshot updated zero rows. Tested carport exclusion, missing facts and mismatched units.
+- [x] 5 — EPA block groups matched 485 Phoenix and 469 Scottsdale homes without ambiguous assignments. Offline replay made zero changes. Browser and SDK searches returned 265 homes with walkability preferred and 109 with EPA ≥ 12 plus a required park within half a mile, holding 3+ bedrooms and $650k fixed.
+- [x] 6 — “Around this home” and preference fit checked locally in desktop light mode and 360px dark mode. SDK results and details agree on the area summary.
 - [x] 6 — Local Chrome preview on desktop and 360px mobile with a separate fixture index
 - [ ] 6 — Responsive results, details and comparison in ChatGPT
 - [x] 7 — [Public Mapillary viewer pilot](imagery-review.md) across 20 homes. Checked the local comparison report on desktop and mobile.

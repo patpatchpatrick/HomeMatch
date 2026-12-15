@@ -14,8 +14,10 @@ const parking = "p.features#>>'{record,garageType}'";
 const street = `(SELECT image_url FROM property_images i WHERE i.property_id=p.id
     AND i.provider='google-share' AND i.image_type='street' AND i.is_primary ORDER BY i.id LIMIT 1)`;
 const record = "p.features->'record'";
+const walkability = "(p.features#>>'{walkability,score}')::float8";
 const projection = `p.id AS "propertyId", l.id AS "listingId", p.formatted_address AS address,
   ${street} AS "streetPreview",
+  p.features->'walkability' AS walkability,
   coalesce(p.features->'nearby','{}'::jsonb) AS nearby,
   CASE WHEN ${record} IS NOT NULL THEN
     (${record}) - 'garage' - 'garageType' - 'garageSpaces' ||
@@ -35,6 +37,8 @@ export class PostgresSearchBackend implements PropertySearchBackend {
   async coverage() {
     const result = await this.pool.query<Coverage>(`SELECT city_or_region AS city,state,
       property_count AS count,last_successful_sync_at AS "syncedAt", coverage_notes AS notes,
+      (SELECT count(*)::int FROM properties p WHERE p.city=city_or_region AND p.state=market_coverage.state
+        AND ${walkability} IS NOT NULL) AS "homesWithWalkability",
       (SELECT count(*)::int FROM properties p WHERE p.city=city_or_region AND p.state=market_coverage.state
         AND p.features ? 'record') AS "propertyRecords",
       (SELECT count(*)::int FROM properties p WHERE p.city=city_or_region AND p.state=market_coverage.state
@@ -76,6 +80,7 @@ export class PostgresSearchBackend implements PropertySearchBackend {
       ["p.year_built", ">=", input.minYearBuilt],
       ["p.year_built", "<=", input.maxYearBuilt],
       ["l.hoa_fee", "<=", input.maxMonthlyHoa],
+      [walkability, ">=", input.minWalkabilityIndex],
       ["(p.features#>>'{record,pool}')::boolean", "=", input.hasPool],
       ["(p.features#>>'{record,cooling}')::boolean", "=", input.hasCooling],
     ] as const) {
@@ -97,6 +102,11 @@ export class PostgresSearchBackend implements PropertySearchBackend {
         `CASE WHEN ${fields[pref.field]} >= ${bind(pref.target)}::float8 THEN ${weights[pref.importance]} ELSE 0 END`,
     );
     let max = input.preferences.reduce((sum, p) => sum + weights[p.importance], 0);
+    if (input.preferWalkability) {
+      const weight = weights[input.preferWalkability];
+      max += weight;
+      terms.push(`coalesce((${walkability} - 1) / 19 * ${weight}, 0)`);
+    }
     for (const pref of input.nearby) {
       const condition = `(p.features->'nearby'->${bind(pref.category)}::text->>'miles')::float8 <= ${bind(pref.maxMiles)}`;
       if (pref.importance === "required") filters.push(condition);

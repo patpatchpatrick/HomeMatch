@@ -10,7 +10,15 @@
 8. **Compared visuals.** I tried Google Street View, Mapillary and aerial imagery at the same locations. A nearby camera can face the wrong home, so I label those views as neighborhood context.
 9. **Tested the cost of better data.** One area request matched six Scottsdale listings. Two individual lookups added two more. Four of the eight records marked as having a garage actually listed a carport, so I check the type before counting garage spaces.
 10. **Combined sources.** I joined OpenStreetMap places to homes in PostGIS and added optional Street View previews. Buyers can make proximity a requirement or a preference and see which place explains the match.
+11. **Made the neighborhood evidence visible.** I matched all 954 homes to EPA Census block groups. “Around this home” pairs the area score with a short summary grounded in mapped places. Buyers can inspect the distances and see what influenced their preference score.
 
 **Demo to remember.** Across both cities, 265 homes had at least three bedrooms and cost up to $650k. Preferring a park within half a mile changed the order. Requiring it left 165 matches. Raising the budget to $700k kept that requirement and brought back 18 more options. These are straight-line distances to mapped park areas in a partial snapshot.
 
 Still to verify in ChatGPT — natural-language follow-ups and widget behavior inside the host.
+
+## What I would fund next
+
+- **Walk Score, Bike Score and Transit Score.** Evaluate the [Walk Score API](https://www.walkscore.com/professional/pricing.php) and license offline ranking and display where needed. Check coverage against the EPA baseline.
+- **Verified listing photos and facts.** License a feed with photo rights and richer fields, then measure how many unknowns it resolves for pools, garages and home offices.
+- **Walking, cycling and commute routes.** Use entrances, route networks and travel times for requests like “a ten-minute walk to groceries.”
+- **Broader coverage and refreshes.** Increase the data budget for more markets, fresher prices and faster detection of inactive listings.

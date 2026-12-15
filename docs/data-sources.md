@@ -39,4 +39,10 @@ Run `npm run enrich:nearby -- data/experiments/places.json`. Omitting the path u
 
 Run `npm run enrich:views` to register the three manually reviewed [Google share URLs](ai/plans/imagery-review.md) in the original sample. Only the link and attribution are stored. No image bytes are downloaded. Other homes have an external Google Maps option. Mapillary and aerials remain in the separate experiment.
 
+## EPA National Walkability Index
+
+Run `npm run enrich:walkability -- --download` to save the [EPA map service](https://geodata.epa.gov/arcgis/rest/services/OA/WalkabilityIndex/MapServer/0) polygons and scores for Maricopa County. The request sends county and state identifiers only. The CLI checks the expected count, unique Census IDs and score range before replacing the ignored file. Run `npm run enrich:walkability` offline to join the snapshot to Phoenix and Scottsdale properties. Repeat after coordinates change or homes are added.
+
+The local extract has 2,505 Census block groups. PostGIS requires a single covering polygon and a valid score. Ambiguous or absent assignments stay unknown. The local retrieval date records when we downloaded the file. The service describes 2019 Census boundaries. The [EPA methodology](https://www.epa.gov/smartgrowth/national-walkability-index-user-guide-and-methodology) dates to 2021. Intersection density, transit proximity and diversity of land uses inform the national comparison. It cannot verify sidewalks, destination access, walking times or present-day conditions on a particular street.
+
 Successful imports now return aggregate skip reasons without retaining rejected payloads. The database stores only the total skipped count. RentCast Standard and New Construction values are normalized in property source metadata as sale subtypes. Other or absent values remain unknown. See the [Arizona enrichment pilot](ai/plans/enrichment.md) for data completeness, mapped park results, and imagery options.

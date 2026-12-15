@@ -31,6 +31,10 @@ npm run ingest -- --market phoenix --dry-run
 npm run ingest -- --market scottsdale --dry-run
 ```
 
+### Explore the area and ranking
+
+In the [local app](http://127.0.0.1:3100/), choose **EPA walkability → Prefer higher** and search. Expand **Preference fit** for the scoring evidence and **Nearby places** for the mapped destinations under **Around this home**. Try **Require 12+ of 20** to make the area index a hard limit. See [data sources](docs/data-sources.md) for the EPA download and offline import, and [ranking](docs/ai/product_context.md) for how scores work.
+
 ### Compare neighborhood imagery
 
 In the enriched local app, choose **Scottsdale property records** to see the eight matched homes, or **Street View examples** and then **Explore nearby street** to load one Google panorama. These presets run separate searches. Selecting a Google view shares that area with Google. The [offline imports](docs/data-sources.md) require local data files outside Git.

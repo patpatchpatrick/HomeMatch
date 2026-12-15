@@ -47,10 +47,16 @@ function Filters({ submit, busy }: { submit: QueryHandler; busy: boolean }) {
           ? [{ field: "bedrooms", target: Number(form.get("beds")) + 1, proxyFor: "office space" }]
           : [];
     const feature = form.get("feature");
+    const walk = form.get("walk");
     const [destination, mode] = String(form.get("destination") ?? "").split("/");
     submit({
       cities,
       preferences,
+      ...(walk === "prefer"
+        ? { preferWalkability: "high" }
+        : walk
+          ? { minWalkabilityIndex: Number(walk) }
+          : {}),
       ...(feature === "pool"
         ? { hasPool: true }
         : feature === "garage"
@@ -126,6 +132,17 @@ function Filters({ submit, busy }: { submit: QueryHandler; busy: boolean }) {
                   ))}
                 </optgroup>
               ))}
+            </select>
+          </label>
+        )}
+        {!fixtures && (
+          <label>
+            EPA walkability
+            <select name="walk">
+              <option value="">Any score</option>
+              <option value="prefer">Prefer higher</option>
+              <option value="12">Require 12+ of 20</option>
+              <option value="15">Require 15+ of 20</option>
             </select>
           </label>
         )}
@@ -240,69 +257,193 @@ function Street({ home: h }: { home: Results["homes"][number] }) {
     </div>
   );
 }
-function HomeCard({ home: h }: { home: Results["homes"][number] }) {
-  const facts = h.record;
+type ResultHome = Results["homes"][number];
+
+function Around({ home: h }: { home: ResultHome }) {
   const nearby = Object.entries(h.nearby).sort((a, b) => a[1].miles - b[1].miles);
+  const index = h.walkability;
+  if (!index && !nearby.length)
+    return fixtures ? null : <p className="missing">No area data for this home yet.</p>;
+  return (
+    <div className="around">
+      <h4>
+        <svg
+          aria-hidden="true"
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        >
+          <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+          <circle cx="12" cy="10" r="3" />
+        </svg>
+        Around this home
+      </h4>
+      {index && (
+        <div className="area-index">
+          <div className="index-number">
+            {Number(index.score.toFixed(2))}
+            <small> / 20</small>
+          </div>
+          <div>
+            <b>EPA walkability</b>
+            <small>{h.area.band} · Census block group</small>
+          </div>
+        </div>
+      )}
+      {h.area.summary && <p>{h.area.summary}</p>}
+      <details>
+        <summary>{nearby.length ? `Nearby places (${nearby.length})` : "About this index"}</summary>
+        {nearby.map(([key, place]) => (
+          <div className="place" key={key}>
+            <div>
+              <small>{places[key as Destination]}</small>
+              {place.name}
+            </div>
+            <b>{place.miles.toFixed(2)} mi</b>
+          </div>
+        ))}
+        {nearby.length > 0 && (
+          <small className="source">
+            <Link url="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</Link> ·{" "}
+            {[...new Set(nearby.map(([, p]) => date(p.asOf)))].join(" and ")}. Partial coverage. Distances go
+            straight to mapped points or park areas.
+          </small>
+        )}
+        {index && (
+          <small className="source">
+            <Link url="https://www.epa.gov/smartgrowth/smart-location-mapping#walkability">
+              EPA National Walkability Index
+            </Link>{" "}
+            · 2021 methodology, 2019 boundaries. Higher scores reflect area conditions associated with
+            walking. Routes and access are unverified.
+          </small>
+        )}
+      </details>
+    </div>
+  );
+}
+
+function Fit({ home: h }: { home: ResultHome }) {
+  if (h.score === null) return null;
+  const unknown = h.evidence.filter((e) => e.state === "unknown").length;
+  return (
+    <details className="fit">
+      <summary>
+        Preference fit <b>{Math.round(h.score * 100)} / 100</b>
+        {unknown > 0 && ` · ${unknown} unknown`}
+      </summary>
+      <div className="meter" aria-hidden="true">
+        <div style={{ width: `${h.score * 100}%` }} />
+      </div>
+      {h.evidence
+        .filter((e) => e.weight > 0)
+        .map((e, i) => (
+          <div className="reason" key={i}>
+            <b>
+              {
+                (
+                  { met: "Meets", unmet: "Misses", graded: "Scaled", unknown: "Unknown" } as Record<
+                    string,
+                    string
+                  >
+                )[e.state]
+              }{" "}
+              · {e.weight === 3 ? "High" : e.weight === 2 ? "Medium" : "Low"}
+            </b>
+            <div>{e.explanation}</div>
+          </div>
+        ))}
+      <small>
+        Evidence covers {Math.round((h.evidenceCoverage ?? 0) * 100)}% of preference weight. Low, medium and
+        high count for 1, 2 and 3 points. Unknowns earn zero. Requirements only filter results.
+      </small>
+    </details>
+  );
+}
+
+function HomeCard({ home: h }: { home: ResultHome }) {
+  const facts = h.record;
   return (
     <article>
-      <small>{h.propertyType}</small>
-      <h3>{money(h.price)}</h3>
-      <div>{h.address}</div>
-      <p>
-        <b>{h.bedrooms ?? "?"}</b> beds · <b>{h.bathrooms ?? "?"}</b> baths ·{" "}
-        <b>{h.squareFootage?.toLocaleString() ?? "?"}</b> sq ft
-      </p>
-      {h.evidence.map((e, i) => (
-        <div className="reason" key={i}>
-          <b>{e.state}</b> · {e.explanation}
-        </div>
-      ))}
+      <div className="headline">
+        <h3>{money(h.price)}</h3>
+        <small>{h.propertyType}</small>
+      </div>
+      <div className="address">{h.address}</div>
+      <div className="stats">
+        <span>
+          <b>{h.bedrooms ?? "?"}</b> beds
+        </span>
+        <span>
+          <b>{h.bathrooms ?? "?"}</b> baths
+        </span>
+        <span>
+          <b>{h.squareFootage?.toLocaleString() ?? "?"}</b> sq ft
+        </span>
+      </div>
       {facts && (
-        <div className="facts">
-          <b>Property record</b>
-          <div>
-            Pool ·{" "}
-            {facts.pool === true ? "Reported, access unknown" : facts.pool === false ? "No" : "Unknown"}
-          </div>
-          <div>
-            Cooling ·{" "}
-            {facts.coolingType ??
-              (facts.cooling === true ? "Reported" : facts.cooling === false ? "No" : "Unknown")}
-          </div>
-          <div>
-            Parking · {facts.parkingType ?? "Unknown"}
-            {facts.parkingSpaces != null &&
-              " · " + facts.parkingSpaces + (facts.parkingSpaces === 1 ? " space" : " spaces")}
-          </div>
-          <small>RentCast · {date(facts.observedAt)}</small>
+        <div className="highlights">
+          {facts.pool === true && <span>Pool on record</span>}
+          {facts.parkingType && (
+            <span>
+              {facts.parkingType}
+              {facts.parkingSpaces != null &&
+                ` · ${facts.parkingSpaces} ${facts.parkingSpaces === 1 ? "space" : "spaces"}`}
+            </span>
+          )}
+          {facts.coolingType && <span>{facts.coolingType} cooling</span>}
         </div>
       )}
-      {nearby.length > 0 && (
-        <details>
-          <summary>Nearby places · {nearby.length}</summary>
-          {nearby.map(([key, place]) => (
-            <div key={key} className="place">
-              <small>
-                {places[key as Destination]} · {place.miles.toFixed(2)} mi · {date(place.asOf)}
-              </small>
-              <div>{place.name}</div>
-            </div>
-          ))}
-          <small>
-            Straight-line distance to a mapped point or park area. Partial data. Access and routes unknown.{" "}
-            <Link url="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</Link>
-          </small>
-        </details>
-      )}
+      <Fit home={h} />
+      {h.evidence
+        .filter((e) => !e.weight)
+        .map((e, i) => (
+          <div className="reason" key={i}>
+            {e.explanation}
+          </div>
+        ))}
+      <Around home={h} />
       <details>
         <summary>Property facts</summary>
-        <p>
-          Built {h.yearBuilt ?? "unknown"} · Lot {h.lotSize?.toLocaleString() ?? "unknown"} sq ft
-          <br />
-          Monthly HOA {h.monthlyHoa === null ? "unknown" : money(h.monthlyHoa)}
-        </p>
-        <small>
-          {h.source} · Imported {date(h.ingestedAt)}
+        <dl>
+          <dt>Year built</dt>
+          <dd>{h.yearBuilt ?? "Unknown"}</dd>
+          <dt>Lot size</dt>
+          <dd>{h.lotSize == null ? "Unknown" : h.lotSize.toLocaleString() + " sq ft"}</dd>
+          <dt>Monthly HOA</dt>
+          <dd>{h.monthlyHoa === null ? "Unknown" : money(h.monthlyHoa)}</dd>
+          {facts && (
+            <>
+              <dt>Pool</dt>
+              <dd>
+                {facts.pool === true ? "Reported, access unknown" : facts.pool === false ? "No" : "Unknown"}
+              </dd>
+              <dt>Cooling</dt>
+              <dd>
+                {facts.coolingType ??
+                  (facts.cooling === true ? "Reported" : facts.cooling === false ? "No" : "Unknown")}
+              </dd>
+              <dt>Parking</dt>
+              <dd>
+                {facts.parkingType ?? "Unknown"}
+                {facts.parkingSpaces != null &&
+                  " · " + facts.parkingSpaces + (facts.parkingSpaces === 1 ? " space" : " spaces")}
+              </dd>
+            </>
+          )}
+        </dl>
+        {!fixtures && (
+          <small className="source">
+            {facts
+              ? "RentCast property record · " + date(facts.observedAt)
+              : "Pool, parking and cooling are unverified."}
+          </small>
+        )}
+        <small className="source">
+          {h.source === "rentcast" ? "RentCast" : h.source} · Imported {date(h.ingestedAt)}
           {h.providerLastSeen && ` · Last seen by source ${date(h.providerLastSeen)}`}
         </small>
       </details>
@@ -367,6 +508,10 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
               {c.hasPool !== undefined && <span>{c.hasPool ? "Pool on record" : "No pool on record"}</span>}
               {c.hasCooling !== undefined && <span>{c.hasCooling ? "Cooling" : "No cooling"}</span>}
               {c.minGarageSpaces && <span>{c.minGarageSpaces}+ garage spaces</span>}
+              {c.minWalkabilityIndex !== undefined && (
+                <span>EPA area index ≥ {c.minWalkabilityIndex}/20</span>
+              )}
+              {c.preferWalkability && <span>Prefer higher EPA index · {c.preferWalkability}</span>}
               {c.nearby.map((n, i) => (
                 <span key={i}>
                   {n.importance === "required" ? "Require" : "Prefer"} {places[n.category]} ≤ {n.maxMiles} mi
@@ -441,7 +586,16 @@ async function start() {
   if (local) {
     const client = new Client({ name: "homematch-preview", version: "0.1.0" });
     await client.connect(new StreamableHTTPClientTransport(new URL("/mcp", location.href)));
-    show(async (args) => unpack(await client.callTool({ name: "search_homes", arguments: args })));
+    const query: Query = async (args) =>
+      unpack(await client.callTool({ name: "search_homes", arguments: args }));
+    const initial = fixtures
+      ? undefined
+      : await query({
+          cities: ["Phoenix", "Scottsdale"].map((city) => ({ city, state: "AZ" })),
+          minBedrooms: 3,
+          maxPrice: 650000,
+        });
+    show(query, initial);
   } else {
     const app = bridge!;
     const query: Query = async (args) =>

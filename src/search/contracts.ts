@@ -36,6 +36,8 @@ export const criteria = z.strictObject({
   hasPool: z.boolean().optional(),
   hasCooling: z.boolean().optional(),
   minGarageSpaces: z.int().positive().max(50).optional(),
+  minWalkabilityIndex: z.number().min(1).max(20).optional(),
+  preferWalkability: z.enum(["low", "medium", "high"]).optional(),
   withPropertyRecord: z.literal(true).optional(),
   withStreetPreview: z.literal(true).optional(),
   nearby: z
@@ -81,8 +83,10 @@ export type Coverage = Market & {
   propertyRecords: number;
   homesWithNearbyPlaces: number;
   streetPreviews: number;
+  homesWithWalkability: number;
 };
 export type Candidate = Market & {
+  walkability: { source: string; blockGroup: string; score: number; retrievedAt: string } | null;
   record: {
     observedAt: string;
     source: string;

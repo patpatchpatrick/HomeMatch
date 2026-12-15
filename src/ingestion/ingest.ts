@@ -40,7 +40,7 @@ async function savePage(pool: Pool, provider: string, market: Market, runId: str
           square_footage=excluded.square_footage, lot_size=excluded.lot_size,
           features=properties.features -
             (CASE WHEN (properties.latitude,properties.longitude) IS DISTINCT FROM
-            (excluded.latitude,excluded.longitude) THEN ARRAY['nearby'] ELSE ARRAY[]::text[] END) -
+            (excluded.latitude,excluded.longitude) THEN ARRAY['nearby','walkability'] ELSE ARRAY[]::text[] END) -
             (CASE WHEN (properties.address_line_1,properties.address_line_2,properties.city,properties.state,properties.zip_code)
               IS DISTINCT FROM (excluded.address_line_1,excluded.address_line_2,excluded.city,excluded.state,excluded.zip_code)
               THEN ARRAY['record'] ELSE ARRAY[]::text[] END),

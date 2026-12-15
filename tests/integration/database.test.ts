@@ -1,3 +1,4 @@
+import { indexWalkability } from "../../src/ingestion/walkability.js";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { applyMigrations } from "../../src/db/client.js";
@@ -391,4 +392,70 @@ test("map enrichment ranks and filters by straight-line distances without overwr
     2,
   );
   await pool.query("UPDATE properties SET features=features-'record' WHERE city='Scottsdale'");
+});
+
+test("walkability is opt-in, geographically unique and independent from eligibility", async () => {
+  const group = (id: string, west: number, east: number, score: number) => ({
+    properties: { GEOID20: id, NatWalkInd: score },
+    geometry: {
+      type: "Polygon",
+      coordinates: [
+        [
+          [west, 33.4],
+          [east, 33.4],
+          [east, 33.5],
+          [west, 33.5],
+          [west, 33.4],
+        ],
+      ],
+    },
+  });
+  const snapshot = {
+    source: "https://geodata.epa.gov/arcgis/rest/services/OA/WalkabilityIndex/MapServer/0/query",
+    retrievedAt: "2026-12-14T00:00:00Z",
+    count: 2,
+    features: [group("040130000001", -111.93, -111.91, 10.5), group("040130000002", -111.91, -111.89, 20)],
+  };
+  const before = await service.search(criteria);
+  expect((await service.search({ ...criteria, minWalkabilityIndex: 10 })).status).toBe("unverifiable");
+  await pool.query("UPDATE properties SET longitude=-111.90 WHERE formatted_address='B, Scottsdale'");
+  await pool.query("UPDATE properties SET longitude=-111.91 WHERE formatted_address='D, Scottsdale'");
+  try {
+    const imported = await indexWalkability(pool, snapshot);
+    expect(imported.find((r) => r.city === "Scottsdale")).toMatchObject({
+      matched: 3,
+      ambiguous: 1,
+      changed: 3,
+    });
+    expect((await indexWalkability(pool, snapshot)).every((r) => r.changed === 0)).toBe(true);
+    await expect(indexWalkability(pool, { ...snapshot, count: 3 })).rejects.toThrow();
+    await expect(
+      indexWalkability(pool, { ...snapshot, features: Array(2).fill(snapshot.features[0]) }),
+    ).rejects.toThrow();
+    const unchanged = await service.search(criteria);
+    expect(unchanged.homes.map((h) => h.propertyId)).toEqual(before.homes.map((h) => h.propertyId));
+    expect(unchanged.homes.every((h) => h.score === null)).toBe(true);
+    const ranked = await service.search({ ...criteria, preferWalkability: "high" });
+    expect(ranked.homes.map((h) => [h.price, h.score])).toEqual([
+      [630000, 1],
+      [605000, 0.5],
+    ]);
+    const weighted = await service.search({ ...criteria, preferWalkability: "low", preferences: [yard] });
+    expect(weighted.homes[0]).toMatchObject({ price: 605000, score: 0.875, evidenceCoverage: 1 });
+    const strict = await service.search({ ...criteria, minWalkabilityIndex: 20 });
+    expect(strict.total).toBe(1);
+    expect(strict.homes[0]?.score).toBeNull();
+    expect((await service.details(strict.homes[0]!.propertyId))?.area.band).toBe("Most walkable");
+    const missing = { cities: [market], maxPrice: 400000 };
+    expect((await service.search({ ...missing, preferWalkability: "high" })).homes[0]).toMatchObject({
+      walkability: null,
+      score: 0,
+      evidenceCoverage: 0,
+    });
+    expect((await service.search({ ...missing, minWalkabilityIndex: 1 })).total).toBe(0);
+  } finally {
+    await pool.query(
+      "UPDATE properties SET longitude=-111.92, features=features-'walkability' WHERE city='Scottsdale'",
+    );
+  }
 });

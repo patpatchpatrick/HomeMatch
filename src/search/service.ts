@@ -1,6 +1,7 @@
 import { marketKey } from "../domain/property.js";
 import { criteria, type Criteria, type Candidate, type PropertySearchBackend } from "./contracts.js";
 import { weights } from "./contracts.js";
+import { areaContext } from "./area.js";
 
 const label = {
   bedrooms: "bedrooms",
@@ -21,6 +22,7 @@ function explain(home: Candidate, input: Criteria) {
     const proxy = pref.proxyFor ? ` (proxy for ${pref.proxyFor}, unverified)` : "";
     return {
       state,
+      weight,
       explanation: `${label[pref.field]}: ${actual ?? "unknown"}, preferred ≥ ${pref.target}${proxy}`,
     };
   });
@@ -31,13 +33,26 @@ function explain(home: Candidate, input: Criteria) {
       if (place) known += weights[pref.importance];
     }
     evidence.push({
+      weight: pref.importance === "required" ? 0 : weights[pref.importance],
       state: !place ? "unknown" : place.miles <= pref.maxMiles ? "met" : "unmet",
       explanation: place
         ? `${pref.category} · ${place.name} · ${place.miles.toFixed(2)} mi straight-line (target ≤ ${pref.maxMiles} mi)`
         : `No verified ${pref.category} distance in this partial map sample.`,
     });
   }
-  return { ...home, evidence, evidenceCoverage: total ? known / total : null };
+  if (input.preferWalkability) {
+    const weight = weights[input.preferWalkability];
+    total += weight;
+    if (home.walkability) known += weight;
+    evidence.push({
+      weight,
+      state: home.walkability ? "graded" : "unknown",
+      explanation: home.walkability
+        ? `EPA area index · ${home.walkability.score.toFixed(2)}/20 · higher preferred`
+        : "EPA area index unavailable.",
+    });
+  }
+  return { ...home, area: areaContext(home), evidence, evidenceCoverage: total ? known / total : null };
 }
 export class SearchService {
   constructor(private readonly backend: PropertySearchBackend) {}
@@ -49,12 +64,14 @@ export class SearchService {
       partial: true,
       imagery: markets.some((m) => m.streetPreviews > 0),
       amenities: markets.some((m) => m.homesWithNearbyPlaces > 0),
+      walkability: markets.some((m) => m.homesWithWalkability > 0),
       limitations:
         "Property records and nearby places have partial coverage. Street panoramas show nearby roads. Distances are straight-line from mapped OpenStreetMap features, with no access or route verification.",
     };
   }
-  details(propertyId: string, listingId?: string) {
-    return this.backend.details(propertyId, listingId);
+  async details(propertyId: string, listingId?: string) {
+    const home = await this.backend.details(propertyId, listingId);
+    return home ? { ...home, area: areaContext(home) } : null;
   }
   async search(raw: unknown) {
     const input = criteria.parse(raw);
@@ -89,6 +106,14 @@ export class SearchService {
         total: null,
         message: "No indexed sales coverage for the requested cities.",
       };
+    if (input.minWalkabilityIndex !== undefined && !covered.some((m) => m.homesWithWalkability)) {
+      return {
+        ...common,
+        status: "unverifiable",
+        total: null,
+        message: "EPA area scores are unavailable for these markets.",
+      };
+    }
     const requiresFacts =
       input.hasPool !== undefined ||
       input.hasCooling !== undefined ||
@@ -121,7 +146,13 @@ export class SearchService {
       status: result.total ? "matches" : "empty",
       total: result.total,
       homes,
-      message: message + caveat + mapNote,
+      message:
+        message +
+        caveat +
+        mapNote +
+        (input.preferWalkability || input.minWalkabilityIndex !== undefined
+          ? " EPA scores describe Census block groups on a 1–20 scale."
+          : ""),
     };
   }
 }
