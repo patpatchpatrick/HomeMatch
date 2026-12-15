@@ -1,0 +1,64 @@
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import assert from "node:assert/strict";
+
+const url = new URL(process.argv[2] ?? "https://homematch.scapegoatsports.com/mcp");
+const client = new Client({ name: "homematch-staging-check", version: "1.0.0" });
+async function call(name, args = {}) {
+  const result = await client.callTool({ name, arguments: args });
+  assert.ok(!result.isError && result.structuredContent, name + " failed");
+  return result.structuredContent;
+}
+try {
+  const health = await fetch(new URL("/health", url), { redirect: "error" });
+  assert.equal(health.status, 200);
+  assert.equal((await health.json()).status, "ok");
+  for (const path of ["/", "/admin", "/street/invalid"]) {
+    assert.equal((await fetch(new URL(path, url), { redirect: "manual" })).status, 404);
+  }
+  assert.equal((await fetch(url, { headers: { Origin: "https://example.com" } })).status, 403);
+  await client.connect(new StreamableHTTPClientTransport(url));
+  const { tools } = await client.listTools();
+  assert.equal(tools.length, 5);
+  assert.ok(tools.every((t) => t.annotations?.readOnlyHint));
+  assert.equal((await call("check_connection")).connected, true);
+  for (const tool of tools) {
+    const uri = tool._meta?.ui?.resourceUri;
+    if (uri) {
+      const { contents } = await client.readResource({ uri });
+      assert.ok(contents[0]?.text?.includes("<script>"));
+    }
+  }
+  const coverage = await call("get_coverage");
+  console.log(
+    "Coverage",
+    coverage.markets.map((m) => [m.city, m.dataset, m.count]),
+  );
+  const cities = [{ city: "Tempe", state: "AZ" }];
+  const result = await call("search_homes", {
+    cities,
+    minBedrooms: 3,
+    maxPrice: 650000,
+    nearby: [{ category: "park", maxMiles: 0.5, importance: "high" }],
+  });
+  assert.ok(result.homes.length >= 3);
+  assert.ok(
+    result.homes.every((h) => !h.sample && h.city === "Tempe" && h.bedrooms >= 3 && h.price <= 650000),
+  );
+  const pair = [result.homes[0], result.homes[2]];
+  const propertyIds = pair.map((h) => h.propertyId);
+  const detail = await call("get_home_details", { propertyId: propertyIds[0] });
+  assert.equal(detail.home.listingId, pair[0].listingId);
+  const summary = await call("compare_homes", { criteria: result.criteria, propertyIds });
+  assert.deepEqual(
+    summary.homes.map((h) => [h.propertyId, h.score]),
+    pair.map((h) => [h.propertyId, h.score]),
+  );
+  console.log("Tempe", result.total, summary.takeaway);
+  const austin = await call("search_homes", { cities: [{ city: "Austin", state: "TX" }], minBedrooms: 3 });
+  assert.ok(austin.disclosure && austin.homes.length && austin.homes.every((h) => h.sample));
+  const missing = await call("search_homes", { cities: [{ city: "Mesa", state: "AZ" }] });
+  assert.equal(missing.status, "uncovered");
+  console.log("All five tools, widget resources, coverage and route checks passed.");
+} finally {
+  await client.close();
+}

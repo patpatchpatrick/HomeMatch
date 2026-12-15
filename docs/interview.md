@@ -42,6 +42,8 @@
 
 29. **Helped buyers narrow the shortlist.** I connected card selections and conversational comparisons to the same search rules. I tested two Tempe homes with identical scores. The cheaper one offered more space, but the other was closer to a park. That made the trade-off worth showing even when the scores tied.
 
+30. **Separated the demo from development.** I measured server capacity, transferred the indexed homes without calling the data providers again and ran HomeMatch with a database reader. I exercised all five tools through a temporary private HTTPS proxy on Hetzner. Public DNS, certificate issuance and a signed-in ChatGPT rehearsal are separate checks.
+
 **Demo to remember.** Across Phoenix, Scottsdale and Tempe, 966 homes had at least three bedrooms and cost up to $650k. Requiring a mapped park within half a mile left 658 matches. Raising the budget to $700k kept that requirement and brought back 72 more options. These are straight-line distances to mapped park areas in a partial snapshot.
 
 The first Austin search and photos rendered in ChatGPT. The revised controls and follow-ups after edits still need a signed-in check.

@@ -1,0 +1,16 @@
+homematch.scapegoatsports.com {
+  header {
+    Cache-Control "no-store"
+    X-Content-Type-Options "nosniff"
+  }
+  @demo path /mcp /health
+  handle @demo {
+    request_body {
+      max_size 64KB
+    }
+    reverse_proxy homematch-mcp:3100
+  }
+  handle {
+    respond 404
+  }
+}

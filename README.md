@@ -123,6 +123,10 @@ Defaults work without a file. For overrides, copy `.env.example` to `.env` only 
 | HOMEMATCH_STREET_PORT | Optional loopback port for an isolated HTTPS tunnel, e.g. 3115. See [Street View setup](docs/data-sources.md#optional-street-view). |
 | GOOGLE_STREET_VIEW_METADATA_KEY | Optional server key restricted to Street View Static API. HomeMatch calls only the free metadata endpoint to locate panoramas. |
 
+## Staging
+
+Use the [Hetzner runbook](docs/staging.md) for the isolated deployment, database restore, Caddy routing, HTTPS checks and rollback. Run `node deploy/smoke.mjs` from this checkout once DNS and TLS are ready. For the public demo use the [reviewer steps](docs/interview-demo.md) with a direct HTTPS connection.
+
 ## Verify in ChatGPT
 
 This step requires an eligible workspace, tunnel permissions and account interaction. Follow the [Secure MCP Tunnel guide](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) to create a tunnel associated with the target workspace. Install [tunnel-client](https://github.com/openai/tunnel-client/releases/latest). Keep the dev server running. In a separate shell outside the repo, provide the tunnel runtime key as `CONTROL_PLANE_API_KEY` and set `TUNNEL_ID` to the assigned ID.

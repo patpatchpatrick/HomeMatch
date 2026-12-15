@@ -15,6 +15,24 @@ export function openLocalDatabase() {
   return drizzle(pool, { schema });
 }
 
+// The demo has no owner credentials. Ingestion and migration CLIs stay local.
+export function openDemoDatabase() {
+  const password = process.env.READER_PASSWORD;
+  if (!password) throw new Error("Missing demo reader password");
+  const pool = new pg.Pool({
+    host: "db",
+    port: 5432,
+    user: "homematch_reader",
+    database: "homematch",
+    password,
+    max: 4,
+    connectionTimeoutMillis: 3500,
+    statement_timeout: 5000,
+  });
+  pool.on("error", () => console.error("Demo database connection lost"));
+  return drizzle(pool, { schema });
+}
+
 export function applyMigrations(connection: pg.Pool | pg.Client) {
   return migrate(drizzle(connection), { migrationsFolder: "src/db/migrations" });
 }

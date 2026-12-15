@@ -1,0 +1,71 @@
+name: homematch-staging
+
+x-logs: &logs
+  driver: json-file
+  options:
+    max-size: "5m"
+    max-file: "2"
+
+services:
+  db:
+    image: postgis/postgis:17-3.6
+    platform: linux/amd64
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: homematch
+      POSTGRES_USER: homematch
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?missing database password}
+    tmpfs:
+      - /docker-entrypoint-initdb.d
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [database]
+    command: [postgres, -c, shared_buffers=64MB, -c, max_connections=20, -c, work_mem=2MB]
+    mem_limit: 512m
+    cpus: 0.75
+    logging: *logs
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U homematch -d homematch"]
+      interval: 10s
+      timeout: 4s
+      start_period: 15s
+      retries: 5
+
+  app:
+    image: homematch:${HOMEMATCH_TAG:-staging}
+    platform: linux/amd64
+    pull_policy: never
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      HOMEMATCH_DEMO_HOST: homematch.scapegoatsports.com
+      READER_PASSWORD: ${READER_PASSWORD:?missing reader password}
+      NODE_OPTIONS: --max-old-space-size=144
+    networks:
+      database: {}
+      edge:
+        aliases: [homematch-mcp]
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 256m
+    cpus: 0.65
+    pids_limit: 64
+    logging: *logs
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 8s
+      retries: 3
+
+volumes:
+  pgdata:
+networks:
+  database:
+    internal: true
+  edge:
+    internal: true

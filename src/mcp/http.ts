@@ -3,19 +3,46 @@ import { fallbackScriptHash, streetPage, validStreetTicket } from "./street.js";
 import { renderWidget } from "./search.js";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import {
+  hostHeaderValidation,
   localhostHostValidation,
   localhostOriginValidation,
   NodeStreamableHTTPServerTransport,
 } from "@modelcontextprotocol/node";
 import { createMcpServer } from "./server.js";
 
-export function createHttpServer(search?: SearchService, fixtures = false) {
-  const validHost = localhostHostValidation();
+export function createHttpServer(search?: SearchService, fixtures = false, demoHost?: string) {
+  const validHost = demoHost ? hostHeaderValidation([demoHost]) : localhostHostValidation();
   const validOrigin = localhostOriginValidation();
+  // One small, shared demo budget independent of untrusted forwarding headers.
+  let resetAt = 0;
+  let calls = 0;
+  let active = 0;
   return createServer({ requestTimeout: 15_000 }, async (req, res) => {
-    if (!validHost(req, res) || !validOrigin(req, res)) return;
     const path = req.url?.split("?")[0];
-    if (search && path === "/" && req.method === "GET") {
+    const probe = demoHost && path === "/health" && req.socket.remoteAddress === "127.0.0.1";
+    if (!probe && !validHost(req, res)) return;
+    if (demoHost) {
+      res.setHeader("Cache-Control", "no-store");
+      const origin = req.headers.origin;
+      if (origin !== undefined && origin !== "https://" + demoHost && origin !== "https://chatgpt.com") {
+        res.writeHead(403).end();
+        return;
+      }
+      if (path === "/mcp" && req.method === "POST") {
+        const now = Date.now();
+        if (now >= resetAt) {
+          resetAt = now + 60000;
+          calls = 0;
+        }
+        if (++calls > 90 || active >= 8) {
+          res.writeHead(429, { "Retry-After": active >= 8 ? 2 : Math.ceil((resetAt - now) / 1000) }).end();
+          return;
+        }
+        active++;
+        res.once("close", () => active--);
+      }
+    } else if (!validOrigin(req, res)) return;
+    if (!demoHost && search && path === "/" && req.method === "GET") {
       res
         .writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
@@ -25,7 +52,8 @@ export function createHttpServer(search?: SearchService, fixtures = false) {
         .end(renderWidget(true, fixtures));
       return;
     }
-    if (search && !fixtures && path?.startsWith("/street/")) return serveStreet(search, req, res);
+    if (!demoHost && search && !fixtures && path?.startsWith("/street/"))
+      return serveStreet(search, req, res);
     if (path !== "/health" && path !== "/mcp") {
       res.writeHead(404).end();
       return;

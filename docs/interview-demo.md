@@ -2,6 +2,8 @@
 
 ## Reviewer setup after staging goes live
 
+Verify the [staging checks](staging.md#routing-and-verification) before sending `https://homematch.scapegoatsports.com/mcp`.
+
 1. Sign into your own ChatGPT account on the web. Open **Plugins → + → Add custom MCP server**. If the option is unavailable, use the recorded demo. Your workspace may restrict custom connections.
 2. Name it **HomeMatch**. Paste the HTTPS endpoint ending in `/mcp` from the invitation. For the read-only public demo, select **No authentication**. Review the warning, choose **Create as a plugin** and verify the five tools for connection, coverage, search, home details and comparison.
 3. Install it. Start a new chat and select **@HomeMatch**. No developer credentials or tunnel setup are needed.
@@ -30,7 +32,7 @@ Run the prompts in fresh chats except where a follow-up is specified. These are 
 
 ## Before sending the invitation
 
-- Review capacity and routing before any shared VPS change. Use a dedicated Compose project, private PostGIS volume, stable HTTPS origin and restricted database reader. Keep the development preview private. The current server and database client use loopback settings.
+- Review capacity and routing before any shared VPS change. Use a dedicated Compose project, private PostGIS volume, stable HTTPS origin and restricted database reader. Keep the development preview private. The local development server uses loopback. The staging app binds only inside the isolated Compose project.
 - Limit public requests and bulk extraction. Verify the proxy accepts the intended host and rejects unexpected origins. A no-auth endpoint is accessible to anyone who knows its URL. Use OAuth for private access. Set a demo end date and remove the public route afterwards.
 - Rotate credentials shared during development. Keep ingestion credentials and tunnel settings off the demo service. Restrict the browser-visible Maps Embed key to the demo origin and API. Keep the metadata key server-side. Review [Google’s key guidance](https://developers.google.com/maps/api-security-best-practices), [RentCast’s API license](https://www.rentcast.io/terms-api) and [Repliers’ prototype data limits](https://help.repliers.com/en/article/understanding-test-api-keys-1bmol07/) before external access.
 - Test setup from an independent permitted account while the local tunnel and development server are offline. Check that searches work and the browser can reach the stable preview hostname. Verify that admin routes, data exports, secrets and PostgreSQL are inaccessible.
