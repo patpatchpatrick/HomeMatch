@@ -276,6 +276,9 @@ test("SDK client searches the isolated database, refines and reads a listing", a
       "get_home_details",
     ]);
     expect(tools.tools.every((t) => t.annotations?.readOnlyHint)).toBe(true);
+    const brand = client.getServerVersion()?.icons;
+    expect(brand).toMatchObject([{ mimeType: "image/svg+xml", src: expect.stringMatching(/^data:image/) }]);
+    for (const tool of tools.tools) expect(tool.icons).toEqual(brand);
     const coverage = await client.callTool({ name: "get_coverage", arguments: {} });
     expect(coverage.structuredContent).toMatchObject({
       partial: true,

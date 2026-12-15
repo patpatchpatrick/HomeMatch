@@ -7,9 +7,11 @@ import type { Results } from "../../src/search/service.js";
 import { definition } from "../../src/search/fields.js";
 import { HomeCard } from "./card.js";
 import { bridge, container, fixtures, local, Link } from "./surface.js";
-import { date, criterionText, fitMode } from "./presentation.js";
+import { CriteriaSummary } from "./criteria-summary.js";
+import { date, fitMode } from "./presentation.js";
 import { Icon } from "./icon.js";
 import styles from "./styles.css";
+import wordmark from "../assets/HomeMatch-logo.svg";
 
 const style = document.createElement("style");
 style.textContent = styles;
@@ -44,9 +46,6 @@ function ResultsTitle({ result }: { result: Results }) {
         <p className="notice">
           No coverage for {uncovered.map((m) => m.city + ", " + m.state).join(" / ")} in this dataset.
         </p>
-      )}
-      {matched && c.unsupportedPreferences.length > 0 && (
-        <p className="notice">Unable to rank by {c.unsupportedPreferences.join(", ")}.</p>
       )}
     </>
   );
@@ -115,10 +114,8 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
   return (
     <>
       <header>
-        <div className="brand">
-          <Icon name="home" size={30} />
-          <h1>HomeMatch</h1>
-        </div>
+        {/* Only the bundled, trusted wordmark is inlined so its lettering can follow the theme. */}
+        <h1 className="brand" dangerouslySetInnerHTML={{ __html: wordmark }} />
         {local || fixtures ? (
           <small>
             {fixtures ? "Synthetic examples · No real listings" : "Local preview · Partial coverage"}
@@ -180,47 +177,7 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
         ) : result && c ? (
           <>
             <ResultsTitle result={result} />
-            <div className="chips">
-              {c.zipCode && (
-                <span>
-                  <Icon name="check" />
-                  ZIP {c.zipCode}
-                </span>
-              )}
-              {c.radius && (
-                <span>
-                  <Icon name="check" />
-                  Within {c.radius.miles} mi
-                </span>
-              )}
-              {c.withPropertyRecord && (
-                <span>
-                  <Icon name="check" />
-                  With property records
-                </span>
-              )}
-              {c.withStreetPreview && (
-                <span>
-                  <Icon name="check" />
-                  With a nearby panorama
-                </span>
-              )}
-              {result.appliedCriteria
-                .toSorted((a, b) => Number(b.importance === "required") - Number(a.importance === "required"))
-                .map((rule, i) => {
-                  const required = rule.importance === "required";
-                  const review = rule.operator === "unknown";
-                  return (
-                    <span key={i} className={required ? "" : "preferred"}>
-                      <Icon size={15} name={review ? "help" : required ? "check" : "star"} />
-                      <span className="sr">
-                        {review ? "For review" : required ? "Must have" : "Preferred"}{" "}
-                      </span>
-                      {criterionText(rule)}
-                    </span>
-                  );
-                })}
-            </div>
+            <CriteriaSummary result={result} key={revision} />
             {(result.uncovered.length > 0 || result.status === "empty") && result.alternatives.length > 0 && (
               <div className="examples">
                 {c.zipCode || c.radius ? (

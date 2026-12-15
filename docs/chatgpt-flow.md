@@ -33,6 +33,12 @@ ChatGPT writes the surrounding reply and may add its own map, follow-up question
 - **Narrow search** can change price, beds, baths, size, home type, sort and priorities such as a pool or grocery distance. The draft stays local until **Apply changes**. One read-only search updates the cards. ChatGPT can pick up the new criteria and visible IDs on hosts that accept model context updates.
 - The form uses the applied rules, including older named filters. It preserves location constraints, dataset, review rules, proxies and unsupported requests. Complex ranges stay available through conversation.
 
+## How we show preferences we can’t verify
+
+For a buyer who works from home and has a dog, ChatGPT can mark a bedroom target as a proxy for office space and lot size as a proxy for yard space. Only the measurements appear under **Preferred**. Expand the gray panel to see how those measurements relate to the request. If the buyer also wants a dedicated office and a fenced yard, put those unverified features in `unsupportedPreferences`. They appear individually in the panel and carry no weight. If either is mandatory, use `unsupportedRequirements` and explain why an exact match cannot be confirmed.
+
+The widget counts unscored requests separately from missing facts for a particular home. For example, an unknown distance to a trailhead still appears in that home's match breakdown if the buyer asked for nearby trails.
+
 ## A buyer asks for a pool
 
 “Must have a pool” means only a reported pool qualifies. With three bedrooms and a $650k cap in Scottsdale, the local snapshot produces `insufficient_evidence`. A useful reply is “31 homes meet your other requirements. I couldn't verify a pool for any of them. Would you like to see those 31 homes?”
@@ -69,7 +75,8 @@ For each requirement, `fieldCoverage` counts homes meeting every other requireme
 | Communication with ChatGPT or the local preview | [Widget connection](../widget/src/connection.ts) |
 | In-widget refinements | [Narrow search](../widget/src/refinements.tsx) |
 | Local preview form | [Browser-only controls](../widget/src/local-filters.tsx) |
-| Results and active criteria | [Search](../widget/src/search.tsx) |
+| Results and active criteria | [Search](../widget/src/search.tsx) and [criteria summary](../widget/src/criteria-summary.tsx) |
+| Widget wordmark and MCP icon | [Brand assets](../widget/assets/) and [MCP branding](../src/mcp/branding.ts) |
 | Cards and neighborhood facts | [Property card](../widget/src/card.tsx) |
 | Display labels and score bands | [Presentation helpers](../widget/src/presentation.ts) |
 | Listing photos and Street View | [Gallery](../widget/src/gallery.tsx) |

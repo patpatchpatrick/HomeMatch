@@ -1,4 +1,4 @@
-# HomeMatch
+# <img src="widget/assets/HomeMatch-icon.svg" width="32" alt=""> HomeMatch
 
 Search a partial index of US homes for sale through ChatGPT or a local browser. PostgreSQL and PostGIS filter and rank the entire eligible set before pagination. Search and ranking use the local index. The widget can load third-party imagery. Each refinement reuses structured criteria without a listing API call.
 
@@ -140,5 +140,7 @@ After changing tools or widgets, restart the server, select **Refresh** on the H
 See [OpenAI connection instructions](https://developers.openai.com/plugins/deploy/connect-chatgpt) and the [MCP Apps quickstart](https://developers.openai.com/plugins/build/app-quickstart). Do not expose this development server directly to the public internet.
 
 ## Project guide
+
+The [widget wordmark](widget/assets/HomeMatch-logo.svg) follows the host theme. The [PNG wordmark](widget/assets/HomeMatch-logo.png) is available for presentations on dark backgrounds. The [square icon](widget/assets/HomeMatch-icon.svg) is embedded in the server and tool metadata.
 
 [Architecture](docs/ai/architecture.md) · [Decisions](docs/decisions.md) · [Implementation plan](docs/ai/plans/implementation.md) · [Phase checklist](docs/ai/plans/checklist.md) · [Engineering guides](docs/ai/README.md)

@@ -15,7 +15,7 @@
     "test:db": "vitest run tests/integration/database.test.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",
-    "widget": "esbuild widget/src/status.ts widget/src/search.tsx --bundle --minify --loader:.css=text --outdir=dist/widget",
+    "widget": "esbuild widget/src/status.ts widget/src/search.tsx --bundle --minify --loader:.css=text --loader:.svg=text --outdir=dist/widget && cp widget/assets/HomeMatch-icon.svg dist/widget/",
     "predev": "npm run widget",
     "pretest": "npm run widget",
     "ingest": "tsx src/ingestion/cli.ts",

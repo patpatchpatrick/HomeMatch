@@ -26,6 +26,8 @@
 
 21. **Adjusted the design after trying it in ChatGPT.** The original widget showed one wide card and ChatGPT repeated the homes in a different order. I made room for two cards, asked the host to keep its summary short and moved more actions into the results. In a local replay, opening details needed no extra search. Setting a $650k limit and requiring a pool narrowed 414 Austin samples to 13 while preserving the grocery preference.
 
+22. **Showed what the search could verify.** In the Austin sample, a $500k cap, a single-family home and a reported pool left six examples. I showed the bedroom and lot targets used for ranking and put the limits of those assumptions in a separate panel. Adding four unverified wishes left the order and scores unchanged. I also checked that the HomeMatch logo remained legible in both themes.
+
 **Demo to remember.** Across both cities, 265 homes had at least three bedrooms and cost up to $650k. Preferring a park within half a mile changed the order. Requiring it left 165 matches. Raising the budget to $700k kept that requirement and brought back 18 more options. These are straight-line distances to mapped park areas in a partial snapshot.
 
 The first Austin search and photos rendered in ChatGPT. The revised controls and follow-ups after edits still need a signed-in check.

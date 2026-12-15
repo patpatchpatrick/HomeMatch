@@ -204,8 +204,6 @@ export class SearchService {
       text += " Partial OpenStreetMap sample. Straight-line distances only. Routes and access unverified.";
     if (rules.some((r) => r.field === "walkability"))
       text += " EPA scores describe Census block groups on a 1–20 scale.";
-    if (input.unsupportedPreferences.length)
-      text += " Unable to rank by " + input.unsupportedPreferences.join(", ") + ".";
     return {
       ...common,
       suggestions,

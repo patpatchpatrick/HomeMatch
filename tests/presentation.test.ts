@@ -41,7 +41,7 @@ it("distinguishes partial evidence, missing evidence and absent preferences", ()
     expect(fitDisplay(score, 1, "preferences").number).toBeNull();
 });
 
-it("keeps inclusive prices, booleans, proximity and proxies explicit", () => {
+it("uses compact labels for the measurements behind lifestyle requests", () => {
   expect(criterionText({ field: "price", operator: "lte", value: 650000, importance: "required" })).toBe(
     "Up to $650k",
   );
@@ -63,7 +63,27 @@ it("keeps inclusive prices, booleans, proximity and proxies explicit", () => {
       importance: "medium",
       proxyFor: "office space",
     }),
-  ).toContain("proxy for office space");
+  ).toBe("4+ bedrooms");
+  expect(
+    criterionText({
+      field: "lotSize",
+      operator: "gte",
+      value: 6000,
+      importance: "high",
+      proxyFor: "yard space",
+    }),
+  ).toBe("6,000+ sq ft lot");
+  expect(
+    criterionText({
+      field: "propertyType",
+      operator: "eq",
+      value: "Single Family",
+      importance: "required",
+    }),
+  ).toBe("Single family");
+  expect(criterionText({ field: "lotSize", operator: "lte", value: 6000, importance: "high" })).toBe(
+    "Lot size · up to 6,000 sq ft",
+  );
 });
 
 it("splits only an exact city suffix and retains unit numbers", () => {
