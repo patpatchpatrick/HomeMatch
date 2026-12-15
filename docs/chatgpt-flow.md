@@ -2,6 +2,8 @@
 
 HomeMatch answers questions about the local index. ChatGPT handles the conversation. The same search powers the cards and the text answer.
 
+See [searchable fields and market coverage](search-fields.md) for the exact filters, preferences and missing data in Austin and Scottsdale.
+
 ## Follow one request
 
 1. **The buyer describes a home.** “Find me three bedrooms in Austin up to $650k. I'd love to be near a park.”
