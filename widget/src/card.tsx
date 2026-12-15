@@ -3,7 +3,14 @@ import type { Destination } from "../../src/search/contracts.js";
 import { Gallery, Street, Maps } from "./gallery.js";
 import { fixtures, Link } from "./surface.js";
 import { Icon } from "./icon.js";
-import { date, fitDisplay, evidenceText, addressLines, type ResultHome } from "./presentation.js";
+import {
+  date,
+  fitDisplay,
+  evidenceText,
+  addressLines,
+  type FitMode,
+  type ResultHome,
+} from "./presentation.js";
 
 const places: Record<Destination, string> = {
   park: "Park",
@@ -93,13 +100,15 @@ function Facts({ home: h }: { home: ResultHome }) {
   );
 }
 
-function Fit({ home: h }: { home: ResultHome }) {
+function Fit({ home: h, mode }: { home: ResultHome; mode: FitMode }) {
   const prefs = h.evidence.filter((e) => e.weight);
   const unknown = prefs.filter((e) => e.state === "unknown").length;
-  const fit = fitDisplay(h.score, h.evidenceCoverage, prefs.length > 0);
+  const fit = fitDisplay(h.score, h.evidenceCoverage, mode);
   return (
     <div className={"fit " + fit.tone}>
-      <span>Preference fit</span>
+      <span>
+        {mode === "requirements" ? "Requirements met" : mode === "review" ? "For review" : "Preference fit"}
+      </span>
       <strong>
         {fit.number === null ? (
           "—"
@@ -113,7 +122,7 @@ function Fit({ home: h }: { home: ResultHome }) {
       <b>{fit.label}</b>
       {fit.number !== null && (
         <div className="meter" aria-hidden="true">
-          <i style={{ width: 100 * h.score! + "%" }} />
+          <i style={{ width: mode === "requirements" ? "100%" : 100 * h.score! + "%" }} />
         </div>
       )}
       {fit.number !== null && unknown > 0 && (
@@ -249,7 +258,7 @@ function Around({ home: h }: { home: ResultHome }) {
   );
 }
 
-export function HomeCard({ home: h }: { home: ResultHome }) {
+export function HomeCard({ home: h, mode }: { home: ResultHome; mode: FitMode }) {
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState(false);
   const missing = !h.photos.length || failed;
@@ -282,7 +291,7 @@ export function HomeCard({ home: h }: { home: ResultHome }) {
             {city && <div>{city}</div>}
             <small>{h.propertyType}</small>
           </div>
-          <Fit home={h} />
+          <Fit home={h} mode={mode} />
         </div>
         <div className="stats">
           <span>

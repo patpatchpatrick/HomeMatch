@@ -5,14 +5,30 @@ export type ResultHome = Results["homes"][number];
 export const date = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
+export type FitMode = "requirements" | "preferences" | "review";
+
+// Only an exact result can inherit full credit from the required filters.
+// SQL continues to return a null preference score when there is nothing to rank.
+export function fitMode({
+  status,
+  appliedCriteria,
+  criteria,
+}: Pick<Results, "status" | "appliedCriteria" | "criteria">): FitMode {
+  if (status !== "matches" || appliedCriteria.some((r) => r.operator === "unknown")) return "review";
+  if (criteria.unsupportedPreferences.length || appliedCriteria.some((r) => r.importance !== "required"))
+    return "preferences";
+  return "requirements";
+}
+
 // Classify before formatting. Never round across a band boundary or up to 100.
 export function fitDisplay(
   score: number | null | undefined,
   coverage: number | null | undefined,
-  hasPreferences: boolean,
+  mode: FitMode,
 ) {
-  if (!hasPreferences) return { label: "Not scored", tone: "neutral", number: null };
+  if (mode === "requirements") return { label: "Full match", tone: "excellent", number: 100 };
   if (
+    mode === "review" ||
     score == null ||
     !Number.isFinite(coverage) ||
     !Number.isFinite(score) ||

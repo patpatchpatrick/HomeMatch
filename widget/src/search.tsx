@@ -6,7 +6,7 @@ import type { Results } from "../../src/search/service.js";
 import { definition } from "../../src/search/fields.js";
 import { HomeCard } from "./card.js";
 import { bridge, container, fixtures, local, Link } from "./surface.js";
-import { date, criterionText } from "./presentation.js";
+import { date, criterionText, fitMode } from "./presentation.js";
 import { Icon } from "./icon.js";
 import styles from "./styles.css";
 
@@ -179,7 +179,7 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
             )}
             <div className="grid">
               {result.homes.map((h) => (
-                <HomeCard key={h.listingId} home={h} />
+                <HomeCard key={h.listingId} home={h} mode={fitMode(result)} />
               ))}
             </div>
             {result.total !== null && result.total > 0 && result.homes.length > 0 && (
