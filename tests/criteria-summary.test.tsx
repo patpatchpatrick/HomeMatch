@@ -35,6 +35,16 @@ it("separates measurable preferences from unverified requests without counting p
   expect(notes).toContain("Lot size includes the house");
 });
 
+it("capitalizes unverified labels while preserving names, acronyms and numbers", () => {
+  const html = render({
+    unsupportedPreferences: ["fenced yard", "near South Congress", "EV charging", "24-hour gym"],
+  });
+  expect(html).toContain("Fenced yard");
+  expect(html).toContain("Near South Congress");
+  expect(html).toContain("EV charging");
+  expect(html).toContain("24-hour gym");
+});
+
 it("keeps an interpretation available even when no preferences were excluded", () => {
   const html = render({
     preferences: [{ field: "yearBuilt", target: 2015, importance: "high", proxyFor: "less renovation" }],

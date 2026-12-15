@@ -48,6 +48,8 @@ If `status` is `no_preference_matches`, the buyer still has eligible options. Ex
 
 ## How we show preferences we can’t verify
 
+Search results and comparisons capitalize the first letter of each unverified label for display. The original criteria stay unchanged for follow-ups.
+
 For a buyer who works from home and has a dog, ChatGPT can mark a bedroom target as a proxy for office space and lot size as a proxy for yard space. Only the measurements appear under **Preferred**. Expand the gray panel to see how those measurements relate to the request. If the buyer also wants a dedicated office and a fenced yard, put those unverified features in `unsupportedPreferences`. They appear individually in the panel and carry no weight. If either is mandatory, use `unsupportedRequirements` and explain why an exact match cannot be confirmed.
 
 The widget counts unscored requests separately from missing facts for a particular home. For example, an unknown distance to a trailhead still appears in that home's match breakdown if the buyer asked for nearby trails.

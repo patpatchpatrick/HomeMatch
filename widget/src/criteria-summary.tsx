@@ -83,7 +83,7 @@ function SearchNotes({ excluded, proxies }: { excluded: string[]; proxies: Rule[
           {excluded.map((item, i) => (
             <li key={i}>
               <Icon name="help" size={15} />
-              {item}
+              {item.charAt(0).toUpperCase() + item.slice(1)}
             </li>
           ))}
         </ul>
