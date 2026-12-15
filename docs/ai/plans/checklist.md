@@ -43,3 +43,4 @@ Check a gate only after observing the outcome. Record the command or manual scen
 - [ ] 6 — Recheck the redesigned widget in a signed-in ChatGPT session, including photo loading and the Street View frame under the host policy.
 - [x] 6 — Local Chrome showed 100/100 on all six default cards and Unverified for Scottsdale pool review and missing pool preference evidence. Checked 1280px and 390px layouts.
 - [x] 6 — Verified all 414 Austin samples over HTTP MCP for Best match and both price sorts. Chrome checked unique dropdowns through 19 fields and removal, coverage and scoring disclosures, and card bounds across 16 widths from 320 to 1440 px.
+- [x] 6 — Local Chrome verified Property facts markers for mandatory bedrooms, optional pool, no pool, an unknown-only review, and unrequested fields. Checked widths down to 320 px.

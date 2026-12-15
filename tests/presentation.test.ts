@@ -2,6 +2,7 @@ import { criteria } from "../src/search/contracts.js";
 import { expect, it } from "vitest";
 import {
   actualFact,
+  factOutcomes,
   preferenceSummary,
   addressLines,
   criterionText,
@@ -133,4 +134,27 @@ it("reports explicit negatives separately from missing data and keeps destinatio
   ).toEqual({ value: "1.46 mi", place: "Example store" });
   expect(actualFact({ field: "monthlyHoa", actual: 0 }, {}).value).toBe("$0");
   expect(actualFact({ field: "walkability", actual: 10.83 }, {}).value).toBe("10.83 / 20");
+});
+
+it("marks only requested facts and keeps independent hard and soft targets", () => {
+  const { criteria: rules } = criteria.parse({
+    cities: [{ city: "Austin", state: "TX" }],
+    criteria: [
+      { field: "bedrooms", operator: "gte", value: 3, importance: "required" },
+      { field: "pool", operator: "eq", value: false, importance: "high" },
+      { field: "bedrooms", operator: "gte", value: 4, importance: "medium" },
+      { field: "cooling", operator: "unknown", importance: "required" },
+    ],
+  });
+  const evidence = [
+    { field: "pool", weight: 3, state: "met" },
+    { field: "bedrooms", weight: 2, state: "unmet" },
+  ] as const;
+  const states = (field: (typeof rules)[number]["field"]) =>
+    factOutcomes(field, rules, [...evidence]).map((e) => e.state);
+  expect(states("bedrooms")).toEqual(["met", "unmet"]);
+  expect(states("pool")).toEqual(["met"]);
+  expect(states("cooling")).toEqual(["unknown"]);
+  expect(states("lotSize")).toEqual([]);
+  expect(factOutcomes("pool", rules, [])[0]?.state).toBe("unknown");
 });

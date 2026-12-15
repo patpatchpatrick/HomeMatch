@@ -105,7 +105,6 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
     }
   }
   const c = result?.criteria;
-  const preferences = result?.appliedCriteria.filter((r) => r.importance !== "required") ?? [];
   return (
     <>
       <header>
@@ -229,7 +228,7 @@ function Search({ query, initial }: { query: Query; initial?: Results }) {
             <Coverage result={result} key={revision} />
             <div className="grid">
               {result.homes.map((h) => (
-                <HomeCard key={h.listingId} home={h} mode={fitMode(result)} preferences={preferences} />
+                <HomeCard key={h.listingId} home={h} mode={fitMode(result)} rules={result.appliedCriteria} />
               ))}
             </div>
             {result.total !== null && result.total > 0 && result.homes.length > 0 && (

@@ -8,6 +8,7 @@ import {
   date,
   fitDisplay,
   actualFact,
+  factOutcomes,
   criterionText,
   preferenceSummary,
   addressLines,
@@ -27,65 +28,109 @@ const money = (n: number | null) =>
     ? "Price unavailable"
     : n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
-function Facts({ home: h }: { home: ResultHome }) {
+function Outcome({ state, description }: { state: string; description?: string }) {
+  const [icon, status] =
+    state === "met"
+      ? (["check", "Matched"] as const)
+      : state === "unmet"
+        ? (["close", "Missed"] as const)
+        : state === "graded"
+          ? (["star", "Scaled"] as const)
+          : (["help", "Unknown"] as const);
+  const label = description ? status + " · " + description : status;
+  return (
+    <span className={"outcome " + state} role="img" aria-label={label} title={label}>
+      <Icon name={icon} />
+    </span>
+  );
+}
+
+function Facts({ home: h, rules }: { home: ResultHome; rules: Rule[] }) {
   const facts = h.record;
+  function row(
+    field: Rule["field"],
+    value: string | number | null | undefined,
+    always = false,
+    label = definition(field).label,
+  ) {
+    const outcomes = factOutcomes(field, rules, h.evidence);
+    if (!always && !outcomes.length) return null;
+    return (
+      <>
+        <dt>
+          {label}
+          {outcomes.map(({ rule, state }, i) => {
+            const text = criterionText(rule);
+            return (
+              <span key={i} className={outcomes.length > 1 ? "fact-target" : "fact-marker"}>
+                <Outcome state={state} description={text} />
+                {outcomes.length > 1 && <small>{text}</small>}
+              </span>
+            );
+          })}
+        </dt>
+        <dd>{value ?? "Unknown"}</dd>
+      </>
+    );
+  }
   return (
     <details>
       <summary>Property facts</summary>
       <dl>
-        <dt>Year built</dt>
-        <dd>{h.yearBuilt ?? "Unknown"}</dd>
-        <dt>Lot size</dt>
-        <dd>{h.lotSize == null ? "Unknown" : h.lotSize.toLocaleString() + " sq ft"}</dd>
-        <dt>Monthly HOA</dt>
-        <dd>{h.monthlyHoa === null ? "Unknown" : money(h.monthlyHoa)}</dd>
-        {facts && (
+        {row("price", h.price == null ? null : money(h.price))}
+        {row("propertyType", h.propertyType)}
+        {row("bedrooms", h.bedrooms)}
+        {row("bathrooms", h.bathrooms)}
+        {row("squareFootage", h.squareFootage == null ? null : h.squareFootage.toLocaleString() + " sq ft")}
+        {row("yearBuilt", h.yearBuilt, true)}
+        {row("lotSize", h.lotSize == null ? null : h.lotSize.toLocaleString() + " sq ft", true)}
+        {row("monthlyHoa", h.monthlyHoa == null ? null : money(h.monthlyHoa), true)}
+        {row(
+          "pool",
+          facts?.pool === true
+            ? (facts.poolType ?? "Reported") + ", access unknown"
+            : facts?.pool === false
+              ? "No"
+              : null,
+          !!facts,
+        )}
+        {row("patio", facts?.patio, !!facts?.patio)}
+        {facts?.heating && (
           <>
-            <dt>Pool</dt>
-            <dd>
-              {facts.pool === true
-                ? (facts.poolType ?? "Reported") + ", access unknown"
-                : facts.pool === false
-                  ? "No"
-                  : "Unknown"}
-            </dd>
-            {facts.patio && (
-              <>
-                <dt>Patio</dt>
-                <dd>{facts.patio}</dd>
-              </>
-            )}
-            {facts.heating && (
-              <>
-                <dt>Heating</dt>
-                <dd>{facts.heating}</dd>
-              </>
-            )}
-            {facts.roof && (
-              <>
-                <dt>Roof</dt>
-                <dd>{facts.roof}</dd>
-              </>
-            )}
-            {facts.rooms != null && (
-              <>
-                <dt>Room records</dt>
-                <dd>{facts.rooms}</dd>
-              </>
-            )}
-            <dt>Cooling</dt>
-            <dd>
-              {facts.coolingType ??
-                (facts.cooling === true ? "Reported" : facts.cooling === false ? "No" : "Unknown")}
-            </dd>
-            <dt>Parking</dt>
-            <dd>
-              {facts.parkingType ?? "Unknown"}
-              {facts.parkingSpaces != null &&
-                " · " + facts.parkingSpaces + (facts.parkingSpaces === 1 ? " space" : " spaces")}
-            </dd>
+            <dt>Heating</dt>
+            <dd>{facts.heating}</dd>
           </>
         )}
+        {facts?.roof && (
+          <>
+            <dt>Roof</dt>
+            <dd>{facts.roof}</dd>
+          </>
+        )}
+        {facts?.rooms != null && (
+          <>
+            <dt>Room records</dt>
+            <dd>{facts.rooms}</dd>
+          </>
+        )}
+        {row(
+          "cooling",
+          facts?.coolingType ??
+            (facts?.cooling === true ? "Reported" : facts?.cooling === false ? "No" : null),
+          !!facts,
+        )}
+        {row(
+          "garageSpaces",
+          facts
+            ? (facts.parkingType ?? "Unknown") +
+                (facts.parkingSpaces != null
+                  ? " · " + facts.parkingSpaces + (facts.parkingSpaces === 1 ? " space" : " spaces")
+                  : "")
+            : null,
+          !!facts,
+          "Parking",
+        )}
+        {row("photos", h.photos.length ? "Available" : "None indexed")}
       </dl>
       {!fixtures && (
         <small className="source">
@@ -156,19 +201,9 @@ function Breakdown({ home: h, preferences }: { home: ResultHome; preferences: Ru
         {prefs.map((e, i) => {
           const rule = preferences[i];
           const { value, place } = actualFact(e, h.nearby);
-          const [icon, status] =
-            e.state === "met"
-              ? (["check", "Matched"] as const)
-              : e.state === "unmet"
-                ? (["close", "Missed"] as const)
-                : e.state === "graded"
-                  ? (["star", "Scaled"] as const)
-                  : (["help", "Unknown"] as const);
           return (
             <li key={i}>
-              <span className={"outcome " + e.state} role="img" aria-label={status} title={status}>
-                <Icon name={icon} />
-              </span>
+              <Outcome state={e.state} />
               <div>
                 <b>{rule && rule.field === e.field ? criterionText(rule) : definition(e.field).label}</b>
                 <small>
@@ -305,15 +340,7 @@ function Around({ home: h }: { home: ResultHome }) {
   );
 }
 
-export function HomeCard({
-  home: h,
-  mode,
-  preferences,
-}: {
-  home: ResultHome;
-  mode: FitMode;
-  preferences: Rule[];
-}) {
+export function HomeCard({ home: h, mode, rules }: { home: ResultHome; mode: FitMode; rules: Rule[] }) {
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState(false);
   const missing = !h.photos.length || failed;
@@ -370,7 +397,7 @@ export function HomeCard({
             ))}
           </div>
         )}
-        <Breakdown home={h} preferences={preferences} />
+        <Breakdown home={h} preferences={rules.filter((r) => r.importance !== "required")} />
         {h.evidence
           .filter((e) => !e.weight)
           .map((e, i) => (
@@ -379,7 +406,7 @@ export function HomeCard({
             </div>
           ))}
         <Around home={h} />
-        <Facts home={h} />
+        <Facts home={h} rules={rules} />
         {!fixtures &&
           (missing ? (
             <div className="links">

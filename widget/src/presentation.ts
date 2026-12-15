@@ -81,6 +81,28 @@ export function criterionText(r: Rule) {
 }
 type Evidence = ResultHome["evidence"][number];
 
+// Returned homes passed every hard filter except that an explicit review
+// selects missing facts. Soft outcomes come directly from the search service.
+export function factOutcomes(
+  field: Rule["field"],
+  rules: Rule[],
+  evidence: Pick<Evidence, "field" | "weight" | "state">[],
+) {
+  const prefs = evidence.filter((e) => e.field === field && e.weight > 0);
+  let next = 0;
+  return rules
+    .filter((r) => r.field === field)
+    .map((rule) => {
+      const state =
+        rule.operator === "unknown"
+          ? "unknown"
+          : rule.importance === "required"
+            ? "met"
+            : (prefs[next++]?.state ?? "unknown");
+      return { rule, state };
+    });
+}
+
 export function preferenceSummary(prefs: Pick<Evidence, "state">[]) {
   const matched = prefs.filter((e) => e.state === "met").length;
   const unknown = prefs.filter((e) => e.state === "unknown").length;

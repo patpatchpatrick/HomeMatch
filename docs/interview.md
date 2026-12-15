@@ -22,7 +22,7 @@
 
 19. **Made the ranking visible.** I put preference fit beside the price and tested the same pool search in Austin and Scottsdale. A home meeting all must-haves with no preferences shows 100/100. When the buyer adds preferences, a reported mismatch can score zero and missing evidence gets a dash. The breakdown explains the difference. I also checked that a blank street panorama still gives the buyer a wider search and a Maps link.
 
-20. **Separated the checklist from the score.** In the 414 three-bedroom Austin samples, a pool counted for three points and groceries within a mile counted for two. Meeting only the pool preference meant one of two matched and 60/100. I checked every page under all three sorts and made the active sort visible.
+20. **Separated the checklist from the score.** In the 414 three-bedroom Austin samples, a pool counted for three points and groceries within a mile counted for two. Meeting only the pool preference meant one of two matched and 60/100. I checked every page under all three sorts and made the active sort visible. I reused the same match indicators in Property facts and checked that asking for no pool reverses the result for a recorded negative.
 
 **Demo to remember.** Across both cities, 265 homes had at least three bedrooms and cost up to $650k. Preferring a park within half a mile changed the order. Requiring it left 165 matches. Raising the budget to $700k kept that requirement and brought back 18 more options. These are straight-line distances to mapped park areas in a partial snapshot.
 

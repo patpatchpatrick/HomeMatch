@@ -781,6 +781,21 @@ dl {
 dt {
   color: var(--secondary);
 }
+.fact-marker {
+  margin-left: 6px;
+  white-space: nowrap;
+}
+.fact-target {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin-top: 3px;
+}
+dt .outcome svg {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+}
 dd {
   text-align: right;
 }
