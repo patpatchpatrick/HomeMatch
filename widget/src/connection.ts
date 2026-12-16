@@ -1,3 +1,5 @@
+import { searchEnvelope, comparisonEnvelope, widgetMedia } from "../../src/mcp/widget-envelope.js";
+import { criteria, ruleSchema } from "../../src/search/schema.js";
 import { App } from "@modelcontextprotocol/ext-apps";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { regions } from "../../src/domain/regions.js";
@@ -9,7 +11,7 @@ export type Choice = { propertyId: string; homeNumber: number };
 export type Tools = {
   query: (args: Record<string, unknown>) => Promise<Results>;
   compare: (propertyIds: string[], criteria: Results["criteria"]) => Promise<Comparison>;
-  context: (view: View, selected?: Choice[]) => void;
+  context: (view: View, selected?: Choice[]) => Promise<void>;
 };
 type Render = (tools: Tools, result?: View) => void;
 type Response = { isError?: unknown; structuredContent?: unknown; _meta?: unknown };
@@ -20,21 +22,31 @@ export function isComparison(view?: View): view is Comparison {
 }
 
 // Restore widget-only media without adding it to follow-up context.
-function unpack(result: Response): View {
-  if (result.isError || !result.structuredContent) throw new Error("Tool failed");
-  const data = result.structuredContent as View;
-  const meta = result._meta as
-    { galleries?: Record<string, string[]>; streetTickets?: Record<string, string> } | undefined;
-  for (const h of data.homes) {
-    h.photos = meta?.galleries?.[h.listingId] ?? [];
-    const ticket = meta?.streetTickets?.[h.propertyId];
-    if (ticket) Object.assign(h, { streetTicket: ticket });
-  }
-  return data;
+export function unpack(result: Response): View {
+  if (result.isError) throw new Error("Tool failed");
+  const data = result.structuredContent;
+  const comparison = typeof data === "object" && data && "kind" in data;
+  const envelope = (comparison ? comparisonEnvelope : searchEnvelope).parse(data);
+  const validated = criteria.parse(envelope.criteria);
+  const appliedCriteria = ruleSchema.array().parse(envelope.appliedCriteria);
+  const meta = widgetMedia.parse(result._meta ?? {});
+  const homes = envelope.homes.map((home) => {
+    const streetTicket = meta.streetTickets?.[home.propertyId];
+    return {
+      ...home,
+      photos: meta.galleries?.[home.listingId] ?? [],
+      ...(streetTicket ? { streetTicket } : {}),
+    };
+  });
+  // The envelope checks render-critical fields. The server also supplies typed optional facts.
+  const view: unknown = { ...envelope, criteria: validated, appliedCriteria, homes };
+  return view as View;
 }
 
-function toolsFor(call: Call, app?: App): Tools {
-  function context(next: View, selected: Choice[] = []) {
+export function toolsFor(call: Call, app?: Pick<App, "updateModelContext">): Tools {
+  // Preserve event order even when the host is slow to acknowledge selection changes.
+  let pending = Promise.resolve();
+  async function context(next: View, selected: Choice[] = []) {
     if (!app) return;
     const comparing = isComparison(next);
     const extra = comparing
@@ -52,23 +64,31 @@ function toolsFor(call: Call, app?: App): Tools {
           covered: next.covered.map(({ city, state, dataset }) => ({ city, state, dataset })),
           uncovered: next.uncovered,
         };
-    void app
-      .updateModelContext({
-        structuredContent: {
-          ...extra,
-          criteria: next.criteria,
-          status: next.status,
-          selectedPropertyIds: (comparing ? next.homes : selected).map((h) => h.propertyId),
-          visibleHomes: next.homes.map(({ homeNumber, propertyId, listingId, address, sample }) => ({
-            homeNumber,
-            propertyId,
-            listingId,
-            address,
-            sample,
-          })),
+    const update = pending.then(async () => {
+      await app.updateModelContext(
+        {
+          structuredContent: {
+            ...extra,
+            criteria: next.criteria,
+            status: next.status,
+            selectedPropertyIds: (comparing ? next.homes : selected).map((h) => h.propertyId),
+            visibleHomes: next.homes.map(
+              ({ homeNumber, propertyId, listingId, address, sample, fixture }) => ({
+                homeNumber,
+                propertyId,
+                listingId,
+                address,
+                sample,
+                fixture,
+              }),
+            ),
+          },
         },
-      })
-      .catch(() => {});
+        { timeout: 5000 },
+      );
+    });
+    pending = update.catch(() => undefined);
+    return update;
   }
   return {
     context,

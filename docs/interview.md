@@ -60,6 +60,8 @@ The first Austin search and photos rendered in ChatGPT. The revised controls and
 
 36. **Made the search decisions easier to inspect.** I separated field definitions, bound SQL, outcome classification and explanations. I kept scoring in the database and tested every registered field against the SQL map.
 
+37. **Rehearsed the handoff between cards and chat.** I used a local test host to change the park priority and budget, compare homes across pages and confirm which IDs went back to the model. A failed context update now shows a warning.
+
 ## What I would fund next
 
 - **Walk Score, Bike Score and Transit Score.** Evaluate the [Walk Score API](https://www.walkscore.com/professional/pricing.php) and license offline ranking and display where needed. Check coverage against the EPA baseline.

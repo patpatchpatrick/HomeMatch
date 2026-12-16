@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useSearchSession } from "./use-search-session.js";
 import { Refinements } from "./refinements.js";
 import { Filters } from "./local-filters.js";
 import { createRoot } from "react-dom/client";
-import { connectHost, connectLocal, isComparison, type Choice, type Tools, type View } from "./connection.js";
+import { connectHost, connectLocal, type Tools, type View } from "./connection.js";
 import type { Results } from "../../src/search/service.js";
 import { definition } from "../../src/search/fields.js";
 import { CompareHomes } from "./comparison.js";
@@ -115,76 +115,36 @@ function Coverage({ result }: { result: Results }) {
 }
 
 function Search({ tools, initial }: { tools: Tools; initial?: View }) {
-  const [result, setResult] = useState(isComparison(initial) ? undefined : initial);
-  const [comparison, setComparison] = useState(isComparison(initial) ? initial : undefined);
-  const [selected, setSelected] = useState<Choice[]>([]);
-  const [compareError, setCompareError] = useState(false);
-  const [comparing, setComparing] = useState(false);
-  const [editing, setEditing] = useState(local && !initial);
-  const canRefine =
-    !local &&
-    result &&
-    result.covered.length > 0 &&
-    result.criteria.listingType === "sale" &&
-    !result.criteria.unsupportedRequirements.length;
-  const [revision, setRevision] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
-  function select(next: Choice[]) {
-    setSelected(next);
-    setCompareError(false);
-    if (result) tools.context(result, next);
-  }
-  async function compare() {
-    if (!result || busy || comparing || selected.length < 2) return;
-    setError(false);
-    setComparing(true);
-    setCompareError(false);
-    try {
-      const next = await tools.compare(
-        selected.map((h) => h.propertyId),
-        result.criteria,
-      );
-      setComparison(next);
-      tools.context(next);
-    } catch {
-      setCompareError(true);
-    } finally {
-      setComparing(false);
-    }
-  }
-  async function submit(args: Record<string, unknown>, paging = false) {
-    if (comparing || busy) return;
-    setCompareError(false);
-    setBusy(true);
-    setError(false);
-    try {
-      const next = await tools.query(args);
-      setResult(next);
-      setComparison(undefined);
-      if (!paging) setSelected([]);
-      tools.context(next, paging ? selected : []);
-      setEditing(false);
-      setRevision((r) => r + 1);
-    } catch {
-      setError(true);
-      setEditing(true);
-    } finally {
-      setBusy(false);
-    }
-  }
+  const {
+    result,
+    comparison,
+    selected,
+    compareError,
+    comparing,
+    editing,
+    setEditing,
+    canRefine,
+    revision,
+    busy,
+    error,
+    setError,
+    select,
+    compare,
+    submit,
+    back,
+    syncFailed,
+  } = useSearchSession(tools, local, initial);
+  const warning = syncFailed && (
+    <p role="alert">
+      ChatGPT may have an earlier order or selection. Use the addresses for follow-up questions.
+    </p>
+  );
   if (comparison)
     return (
-      <CompareHomes
-        comparison={comparison}
-        busy={busy}
-        error={error}
-        back={() => {
-          if (!result) return void submit(comparison.criteria);
-          setComparison(undefined);
-          tools.context(result, selected);
-        }}
-      />
+      <>
+        {warning}
+        <CompareHomes comparison={comparison} busy={busy} error={error} back={back} />
+      </>
     );
   const c = result?.criteria;
   return (
@@ -230,7 +190,7 @@ function Search({ tools, initial }: { tools: Tools; initial?: View }) {
           current={c}
         />
       )}
-      {canRefine && editing && (
+      {canRefine && result && editing && (
         <Refinements
           current={result.criteria}
           rules={result.appliedCriteria}
@@ -243,6 +203,7 @@ function Search({ tools, initial }: { tools: Tools; initial?: View }) {
         />
       )}
       <section aria-live="polite">
+        {warning}
         {error && (
           <p role="alert">
             Could not search. Check the connection and try again. Previous results are unchanged.

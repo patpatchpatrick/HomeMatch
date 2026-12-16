@@ -1,8 +1,9 @@
+import { unpack } from "../../widget/src/connection.js";
 import { fixtures } from "../fixture-provider.js";
 import { indexWalkability } from "../../src/ingestion/walkability.js";
 import { randomUUID } from "node:crypto";
 import { streetPage, streetTicket } from "../../src/mcp/street.js";
-import { renderWidget } from "../../src/mcp/search.js";
+import { renderWidget } from "../../src/mcp/resources.js";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { applyMigrations } from "../../src/db/client.js";
 import { ingest } from "../../src/ingestion/ingest.js";
@@ -905,6 +906,8 @@ test("Austin samples stay separate on replay, in MCP and in regional enrichment"
       },
     });
     expect(search.structuredContent).toMatchObject({ total: 1, homes: [{ photoCount: 1, sample: true }] });
+    expect(unpack(search).homes[0]!.photos).toEqual([media]);
+    expect(JSON.stringify(search.structuredContent)).not.toContain(media);
     expect(JSON.stringify(search.structuredContent)).not.toContain(media);
     expect(JSON.stringify(search._meta)).toContain(media);
     expect(JSON.stringify(search.content)).toContain("simulated");

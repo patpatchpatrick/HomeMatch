@@ -1,5 +1,8 @@
 import type { SearchService } from "../search/service.js";
 import { discoveryBrand, iconUrl } from "./branding.js";
+import { registerComparison } from "./compare.js";
+import { registerResources } from "./resources.js";
+import { registerLookups } from "./lookups.js";
 import { registerSearch } from "./search.js";
 import { readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/server";
@@ -49,6 +52,12 @@ export function createMcpServer(search?: SearchService, fixtures = false, demoHo
       structuredContent: { connected: true },
     }),
   );
-  if (search) registerSearch(server, search, fixtures, brand);
+  if (search) {
+    const context = { server, service: search, fixtures, brand };
+    registerResources(server, fixtures, brand);
+    registerSearch(context);
+    registerLookups(context);
+    registerComparison(context);
+  }
   return server;
 }

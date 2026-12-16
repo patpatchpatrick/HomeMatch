@@ -12,7 +12,8 @@ import {
 } from "./presentation.js";
 import { fixtures, Link } from "./surface.js";
 import { Icon } from "./icon.js";
-import { Outcome, money } from "./card.js";
+import { Outcome } from "./fit-evidence.js";
+import { money } from "./presentation.js";
 import { CriteriaSummary } from "./criteria-summary.js";
 
 type Home = Comparison["homes"][number];

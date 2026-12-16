@@ -81,21 +81,25 @@ For each requirement, `fieldCoverage` counts homes meeting every other requireme
 
 | Change | File |
 | --- | --- |
-| Instructions ChatGPT reads and response formatting | [MCP tool registration](../src/mcp/search.ts) |
+| Instructions ChatGPT reads and response formatting | [Search](../src/mcp/search.ts), [comparison](../src/mcp/compare.ts), [lookups](../src/mcp/lookups.ts) and [resources](../src/mcp/resources.ts) |
 | Fields, comparisons and units | [Registry](../src/search/fields.ts) |
 | Valid filters and limits | [Search contract](../src/search/schema.ts) |
 | Coverage, evidence and messages | [Search service](../src/search/service.ts) |
 | Comparison, follow-up suggestions and presentation | [Comparison service](../src/search/comparison.ts) and [side-by-side view](../widget/src/comparison.tsx) |
 | Measured alternative searches | [Relaxation](../src/search/relaxation.ts) |
-| SQL filters, scoring and pagination | [Postgres backend](../src/search/postgres.ts) |
-| Communication with ChatGPT or the local preview | [Widget connection](../widget/src/connection.ts) |
+| SQL filters, scoring and pagination | [Query builder](../src/search/query-builder.ts) and [Postgres backend](../src/search/postgres.ts) |
+| Communication with ChatGPT or the local preview | [Widget connection](../widget/src/connection.ts), [session](../widget/src/use-search-session.ts) and [response validation](../src/mcp/widget-envelope.ts) |
 | In-widget refinements | [Narrow search](../widget/src/refinements.tsx) |
 | Local preview form | [Browser-only controls](../widget/src/local-filters.tsx) |
 | Results and active criteria | [Search](../widget/src/search.tsx) and [criteria summary](../widget/src/criteria-summary.tsx) |
 | Widget wordmark and MCP icon | [Brand assets](../widget/assets/) and [MCP branding](../src/mcp/branding.ts) |
-| Cards and neighborhood facts | [Property card](../widget/src/card.tsx) |
+| Cards and neighborhood facts | [Property card](../widget/src/card.tsx), [details](../widget/src/property-details.tsx) and [fit](../widget/src/fit-evidence.tsx) |
 | Display labels and score bands | [Presentation helpers](../widget/src/presentation.ts) |
 | Listing photos and Street View | [Gallery](../widget/src/gallery.tsx) |
 | Host links, icons and styles | [Surface](../widget/src/surface.tsx), [icons](../widget/src/icon.tsx) and [styles](../widget/src/styles.css) |
 
-The local browser form supplies structured criteria directly. The simulated host checks message exchange. Only [testing in ChatGPT](../README.md#verify-in-chatgpt) verifies how natural language is interpreted and which external resources the actual host permits.
+The local browser form supplies structured criteria directly. The simulated host checks message exchange. Only [testing in ChatGPT](../README.md#try-homematch-in-chatgpt) verifies how natural language is interpreted and which external resources the actual host permits.
+
+## Host acknowledgement
+
+Validate the returned envelope before combining it with gallery metadata on a fresh object. Queue model updates in interaction order. A rejected update leaves the cards usable and warns buyers to reference addresses until a later update succeeds. A failed tool call keeps the previous results and selection. The host decides how to use acknowledged context. Server diagnostics contain an error category and generated reference only.

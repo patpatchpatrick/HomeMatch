@@ -63,15 +63,13 @@ export function fitDisplay(
   return { label, tone, number: Math.min(upper, Math.round(score * 1000) / 10) };
 }
 export function criterionText(r: Rule) {
-  if (r.operator === "higher" || r.operator === "unknown" || r.value === undefined)
-    return describeRule(r);
+  if (r.operator === "higher" || r.operator === "unknown" || r.value === undefined) return describeRule(r);
   const spec = definition(r.field);
   const label = r.field === "pool" ? "Swimming pool" : spec.label;
   if (typeof r.value === "boolean") return r.value ? label : "No " + label.toLowerCase();
   if (r.field === "propertyType" && r.value === "Single Family") return "Single family";
   if (typeof r.value === "string") return r.value;
-  if (r.field === "lotSize" && r.operator === "gte")
-    return r.value.toLocaleString("en-US") + "+ sq ft lot";
+  if (r.field === "lotSize" && r.operator === "gte") return r.value.toLocaleString("en-US") + "+ sq ft lot";
   const value =
     spec.unit === "USD" && r.value % 1000 === 0 && r.value > 0
       ? "$" + r.value / 1000 + "k"
@@ -148,3 +146,8 @@ export function addressLines(h: Pick<ResultHome, "address" | "city" | "state" | 
     ? [h.address.slice(0, -end.length), city]
     : [h.address];
 }
+
+export const money = (n: number | null) =>
+  n === null
+    ? "Price unavailable"
+    : n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });

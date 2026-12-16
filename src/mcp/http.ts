@@ -1,7 +1,7 @@
 import type { SearchService } from "../search/service.js";
 import { fallbackScriptHash, streetPage, validStreetTicket } from "./street.js";
 import { iconPath, mark } from "./branding.js";
-import { renderWidget } from "./search.js";
+import { renderWidget } from "./resources.js";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import {
   hostHeaderValidation,
