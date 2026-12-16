@@ -1,6 +1,6 @@
 # HomeMatch Content Studio
 
-Open on the cover, run the [live Tempe demo](../docs/interview-demo.md) for 3–4 minutes, then advance through Approach and the technical walkthrough. The cover and ten numbered sections have 52 checkpoints. The optional appendix has seven more. Manual checkpoints wait for the presenter. Sidebar times describe the silent export.
+Open on the cover, run the [live Tempe demo](../docs/interview-demo.md) for 3–4 minutes, then advance through Approach and the technical walkthrough. The cover and eleven numbered sections have 55 checkpoints. The optional appendix has seven more. Manual checkpoints wait for the presenter. Sidebar times describe the silent export.
 
 ## Launch
 
@@ -76,7 +76,12 @@ The [slide SQL](src/tempe-page.sql) is a runnable, read-only version of this one
 - The [tool description](../src/mcp/search.ts) tells ChatGPT to disclose measurable substitutes. The [schema](../src/search/schema.ts) allows `proxyFor: "office space"` on bedrooms. ChatGPT chooses whether to suggest a fourth bedroom for a buyer who needs three. The label explains the choice without adding points or verifying a dedicated office.
 - Zod checks incoming values at runtime. The MCP SDK advertises the allowed inputs to the client. A bedroom count of 3.5 fails validation. [Output schemas](../src/mcp/widget-envelope.ts) also describe the structured fields the widget needs.
 - Advance after **Three response channels** for the [actual local response excerpt](assets/tempe-response.json). It keeps selected fields from the first home, the complete text summary and that listing’s empty gallery. The listing ID connects them. The score is on a 0–1 scale. A value of 1 displays as 100/100. Keep signed media tickets and unreviewed payloads out of the studio.
-- After the comparison, cover testing and error handling. On **Where I’d take HomeMatch next**, use **Search reliability** to describe a future test of retrying a timed-out budget change without losing the other filters. The one-dollar price test is available in the optional appendix.
+
+### Testing Strategy and Error Handling
+
+- **09 · Testing Strategy** takes 18 seconds. Build the pyramid, then advance to the count. UI checks include automated and manual work. Conversational search in ChatGPT is manual. The detailed price boundary test is in the appendix.
+- **10 · Error Handling** takes 18 seconds. Start with the request, reveal the four responses, then advance to the takeaway. A failed index read gives [retry guidance](../src/mcp/tool-response.ts). The buyer or ChatGPT can try again. Retaining edits after a timeout is a future test on the next slide.
+- Before recording, run `npm test` and `npm run test:db` from the repository root. The count is a snapshot. Update `verifiedTests` in [timeline.ts](src/timeline.ts) only after both suites pass. The counter and speaker notes share that value. Exclude studio tests and manual checks.
 
 ### How the request runs
 
@@ -99,7 +104,7 @@ Follow a single change in the [schema](../src/db/schema/index.ts). An offer can 
 
 ## Edits
 
-- Edit speaker notes, animation frames and export seconds in [timeline.ts](src/timeline.ts). See [approach.tsx](src/approach.tsx) for the five opening steps, [testing.tsx](src/testing.tsx) for failure cases, [architecture.tsx](src/architecture.tsx) for the diagrams, [story.tsx](src/story.tsx) for ranking, [technical.tsx](src/technical.tsx) for ingestion and MCP, [storage.tsx](src/storage.tsx) for table relationships and import tracking, [search-flow.tsx](src/search-flow.tsx) for fields and paging, [interaction.tsx](src/interaction.tsx) for React and [walkthrough.tsx](src/walkthrough.tsx) for the appendix. Restart the studio and refresh both views after changes.
+- Edit speaker notes, animation frames and export seconds in [timeline.ts](src/timeline.ts). See [approach.tsx](src/approach.tsx) for the five opening steps, [testing.tsx](src/testing.tsx) for the pyramid and search outcomes, [architecture.tsx](src/architecture.tsx) for the diagrams, [story.tsx](src/story.tsx) for ranking, [technical.tsx](src/technical.tsx) for ingestion and MCP, [storage.tsx](src/storage.tsx) for table relationships and import tracking, [search-flow.tsx](src/search-flow.tsx) for fields and paging, [interaction.tsx](src/interaction.tsx) for React and [walkthrough.tsx](src/walkthrough.tsx) for the appendix. Restart the studio and refresh both views after changes.
 - The [preparation script](scripts/prepare.mjs) reads selected lines from the repository on startup and export. Check the highlights after changing source files. Never include environment files, request logs, contact information or credentials.
 - To refresh both widget screenshots, run `cd studio && DEMO_PORT=3100 node scripts/capture.mjs` from the root with the root dependencies installed, Chrome available and the local MCP server running against the Tempe and Austin indexes. The command overwrites `assets/result.png` and `assets/comparison.png`. It sends the [same JSON as the slide](src/tempe-request.ts) to the local index and blocks external browser requests. Check the crop, attribution and date after replacing the image.
 
@@ -115,7 +120,7 @@ npm run rehearse
 
 The rehearsal runs a separate local server on port 3211 and exercises the controller and clean output in Chrome. Set `STUDIO_STILLS` to a temporary directory to save a JPEG of every settled checkpoint during rehearsal. Verify the actual OBS scene switch and signed-in ChatGPT flow manually.
 
-For a fixed 6:55 silent H.264 render at 1920 × 1080 and 30 fps, run `npm run export`. It writes `out/HomeMatch.mp4`. The render uses explicit holds and the local captures. The appendix, live ChatGPT demo, presenter pauses, mic input and external windows are excluded. A single frame or short range can be checked first. On a Mac with Chrome installed, supply the browser path to avoid a separate Chromium download.
+For a fixed 7:10 silent H.264 render at 1920 × 1080 and 30 fps, run `npm run export`. It writes `out/HomeMatch.mp4`. The render uses explicit holds and the local captures. The appendix, live ChatGPT demo, presenter pauses, mic input and external windows are excluded. A single frame or short range can be checked first. On a Mac with Chrome installed, supply the browser path to avoid a separate Chromium download.
 
 ```sh
 npm run still -- --frame=135 --browser-executable="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"

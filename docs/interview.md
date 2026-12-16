@@ -76,6 +76,8 @@ The first Austin search and photos rendered in ChatGPT. The revised controls and
 
 44. **Made reliability concrete.** I chose a failed budget change as a future test case. A buyer should be able to retry with the revised budget and all other filters intact.
 
+45. **Separated automated results from live checks.** I counted 76 application tests and 30 isolated database tests. I rehearse conversations in ChatGPT separately. I also show how a buyer can tell an empty search from an unsupported market, a missing fact or a failed request.
+
 ## What I would fund next
 
 - **Walk Score, Bike Score and Transit Score.** Evaluate the [Walk Score API](https://www.walkscore.com/professional/pricing.php) and license offline ranking and display where needed. Check coverage against the EPA baseline.

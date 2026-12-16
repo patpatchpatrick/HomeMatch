@@ -1,6 +1,11 @@
 export const FPS = 30;
 export const WIDTH = 1920,
   HEIGHT = 1080;
+
+// Verified December 16, 2026. Refresh after both root Vitest suites pass.
+// Excludes studio tests and manual ChatGPT rehearsals.
+export const verifiedTests = 76 + 30; // npm test + npm run test:db
+
 // Each row sets the manual animation length in frames and its total screen time
 // in the silent export. Speaking time never controls the interactive player.
 type Beat = [label: string, frames: number, seconds: number, note: string];
@@ -346,19 +351,37 @@ const chapters: Chapter[] = [
     ],
   },
   {
-    title: "Testing & errors",
+    title: "Testing Strategy",
     beats: [
       [
-        "What the tests prove",
-        38,
+        "Testing pyramid",
+        86,
         11,
-        "Unit tests check individual decisions like merging duplicate preferences. Database tests run actual queries against isolated PostGIS fixtures. MCP tests exercise tool calls over HTTP. Next I’d add more examples for each new field, including missing data and conflicting limits. Model interpretation needs separate live checks.",
+        "I took a layered approach to testing, covering individual business rules, database queries, and MCP tool integration. The UI gets automated and manual checks.",
       ],
       [
-        "When a request goes wrong",
-        42,
-        10,
-        "A malformed rule gets a tool error before search. ChatGPT can correct the arguments or ask the buyer for clarification. An unsupported wish needs an honest explanation. A database error gets a retry message and a reference. None of those cases should look like zero homes in the city.",
+        "Automated results",
+        39,
+        7,
+        `All ${verifiedTests} automated tests passed. I check conversational search manually in ChatGPT, separately from that count.`,
+      ],
+    ],
+  },
+  {
+    title: "Error Handling",
+    beats: [
+      ["Search request", 22, 4, "Error handling was especially important for maintaining user trust."],
+      [
+        "Four outcomes",
+        80,
+        8,
+        "No matches, unsupported markets, missing information and infrastructure failures each need a different response. For a system error, we suggest retrying.",
+      ],
+      [
+        "Protect buyer intent",
+        26,
+        6,
+        "We validate inputs, handle provider failures, limit API calls and save each imported page in a transaction.",
       ],
     ],
   },

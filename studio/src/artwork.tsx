@@ -1,6 +1,6 @@
 import { useCurrentFrame } from "remotion";
 import { Approach } from "./approach";
-import { Testing } from "./testing";
+import { Testing, ErrorHandling } from "./testing";
 import { Cover, Ranking, Closing } from "./story";
 import { Architecture } from "./architecture";
 import { Engineering } from "./walkthrough";
@@ -21,6 +21,7 @@ const views = [
   Integration,
   Interaction,
   Testing,
+  ErrorHandling,
   Closing,
   Engineering,
 ];

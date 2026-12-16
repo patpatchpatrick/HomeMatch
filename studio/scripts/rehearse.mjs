@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { chromium } from "playwright-core";
-import { cues, scenes } from "../src/timeline.ts";
+import { cues, scenes, verifiedTests } from "../src/timeline.ts";
 
 // Independent server so rehearsals never advance an active recording.
 const port = 3211;
@@ -123,7 +123,33 @@ try {
       await control.locator(".canvas[data-running=true]").waitFor();
       await wait(i);
     }
-    if (i === scenes.at(-3).last) await output.getByText("3.5 bedrooms", { exact: true }).waitFor();
+    const [testing, handling] = scenes.slice(-4, -2);
+    if (i >= testing.first && i <= testing.last) {
+      const frame = await output.locator("[data-frame]").textContent();
+      for (const label of [
+        "Unit Tests",
+        "Database Integration",
+        "MCP Integration",
+        "UI Components",
+        "End-to-End",
+        "Manual",
+        "Automated + manual",
+      ])
+        assert.ok(frame.includes(label));
+      assert.equal(frame.includes(`${verifiedTests} automated tests passing`), i === testing.last);
+    }
+    if (i >= handling.first && i <= handling.last) {
+      const frame = await output.locator("[data-frame]").textContent();
+      assert.ok(frame.includes("Search Request"));
+      for (const label of ["No Matches", "No Coverage", "Missing Data", "System Error", "Retry guidance"])
+        assert.equal(frame.includes(label), i > handling.first);
+      assert.equal(frame.includes("Never invent facts or silently relax requirements."), i === handling.last);
+      if (i === handling.first + 1) {
+        await button("Replay").click();
+        await control.locator(".canvas[data-running=true]").waitFor();
+        await wait(i);
+      }
+    }
     if (i === scenes[5].first) await output.getByText("src/search/fields.ts", { exact: true }).waitFor();
     if (i === scenes[5].first + 1) {
       const frame = await output.locator("[data-frame]").textContent();
@@ -178,6 +204,7 @@ try {
   assert.deepEqual(errors, []);
   console.log("Both views settled on all", cues.length, "checkpoints.");
 } finally {
-  await browser?.close();
+  // End both event streams before closing the browser.
   server.kill();
+  await browser?.close();
 }

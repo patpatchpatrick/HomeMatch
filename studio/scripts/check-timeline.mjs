@@ -12,7 +12,7 @@ import {
 } from "../src/timeline.ts";
 
 test("ordered checkpoints cover the composition exactly", () => {
-  assert.equal(scenes.length, 12);
+  assert.equal(scenes.length, 13);
   assert.deepEqual(
     scenes.slice(0, 3).map((s) => s.title),
     ["Cover", "Approach", "System architecture"],
@@ -33,7 +33,7 @@ test("ordered checkpoints cover the composition exactly", () => {
 });
 test("each export segment settles and holds inside the manual timeline", () => {
   assert.equal(exportDuration, cues[scenes.at(-1).first].exportStart);
-  assert.ok(exportDuration === FPS * 415);
+  assert.ok(exportDuration === FPS * 430);
   for (const c of cues.filter((c) => c.exportStart < exportDuration)) {
     const next = c.exportStart + c.seconds * FPS;
     assert.equal(exportFrame(c.exportStart), c.start);
@@ -60,9 +60,17 @@ test("the main export closes before optional code and quota examples", () => {
   assert.match(appendix.title, /Appendix/);
   assert.equal(cues[appendix.first - 1].label, "Closing");
   assert.equal(exportFrame(exportDuration - 1), cues[appendix.first - 1].frame);
-  assert.equal(cues.length, 59);
-  const compare = cues.findIndex((c) => c.label === "Compare the trade-off");
-  assert.equal(cues[compare + 1].label, "What the tests prove");
-  assert.equal(cues[compare + 2].label, "When a request goes wrong");
-  assert.equal(cues[compare + 3].label, "Future work");
+  assert.equal(cues.length, 62);
+});
+
+test("testing and error handling follow React and precede future work", () => {
+  const [react, testing, errors, future] = scenes.slice(-5, -1);
+  assert.equal(react.title, "React & ChatGPT");
+  assert.equal(testing.title, "Testing Strategy");
+  assert.equal(errors.title, "Error Handling");
+  assert.equal(cues[future.first].label, "Future work");
+  assert.equal(testing.last - testing.first + 1, 2);
+  assert.equal(errors.last - errors.first + 1, 3);
+  for (const section of [testing, errors]) assert.ok(section.seconds >= 15 && section.seconds <= 20);
+  assert.ok(testing.seconds + errors.seconds < 40);
 });
