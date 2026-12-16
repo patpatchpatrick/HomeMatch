@@ -80,7 +80,7 @@ The first Austin search and photos rendered in ChatGPT. The revised controls and
 
 46. **Tracked down the missing Street View button.** I compared the deployed widget with the local viewer and traced the difference to the public route and browser configuration. A new integration test checks that a signed preview only works for the intended home and host.
 
-47. **Checked the map inside the widget.** The public endpoint passed its checks, but Chrome showed a Google activation error inside the frame. That exposed a gap between testing our own response and verifying what a buyer sees.
+47. **Checked the map inside the widget.** The public endpoint passed its checks, but Chrome showed a Google activation error inside the frame. After enabling Maps Embed, I opened a Tempe card in a Chrome test host and verified the actual street and satellite imagery from staging.
 
 ## What I would fund next
 
