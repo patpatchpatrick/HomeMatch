@@ -48,6 +48,8 @@
 
 32. **Followed one search from prompt to ranking.** I captured the real widget against the Tempe index and built a [local walkthrough](../studio/README.md). Adding a fourth bedroom as an office preference changed the order. The first and third homes both scored 100, yet the cheaper one saved $35,100 and gave up 279 sq ft. That trade-off is why I built comparison.
 
+33. **Traced one field through both paths.** The [code tour](code-tour.md) follows bedrooms from two feeds into one model and from a buyer’s request into two rules. I verified that three required bedrooms and a fourth preferred bedroom coexist, then lowered a price ceiling by one dollar to test the boundary.
+
 **Demo to remember.** Across Phoenix, Scottsdale and Tempe, 966 homes had at least three bedrooms and cost up to $650k. Requiring a mapped park within half a mile left 658 matches. Raising the budget to $700k kept that requirement and brought back 72 more options. These are straight-line distances to mapped park areas in a partial snapshot.
 
 The first Austin search and photos rendered in ChatGPT. The revised controls and follow-ups after edits still need a signed-in check.

@@ -6,6 +6,18 @@ import { rulesFor, withRules } from "../src/search/normalize.js";
 const cities = [{ city: "Scottsdale", state: "AZ" }];
 const pool = { field: "pool", operator: "eq", value: true, importance: "high" };
 
+test("a bedroom minimum and an office preference can share the same field", () => {
+  const input = criteria.parse({
+    cities,
+    minBedrooms: 3,
+    preferences: [{ field: "bedrooms", target: 4, importance: "medium", proxyFor: "office space" }],
+  });
+  expect(rulesFor(input)).toEqual([
+    { field: "bedrooms", operator: "gte", value: 3, importance: "required" },
+    { field: "bedrooms", operator: "gte", value: 4, importance: "medium", proxyFor: "office space" },
+  ]);
+});
+
 test("every registered comparison accepts its declared type and priority", () => {
   for (const field of fieldNames) {
     const spec = definition(field);

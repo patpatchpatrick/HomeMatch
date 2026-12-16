@@ -1,5 +1,7 @@
 # Verification
 
+See [the code tour](../code-tour.md#what-do-the-tests-actually-prove) for the synthetic test homes, price boundary and expected results.
+
 Run npm run typecheck, npm test, npm run build and git diff --check before checkpoints. Use npm run test:db with a separate disposable HomeMatch database for storage changes. Never point tests at a shared application database. No live provider calls in CI.
 
 Test the MCP boundary over HTTP with an SDK client. Discovery, resource retrieval, widget rendering and natural-language behavior are separate observations. Record manual ChatGPT results in [the checklist](plans/checklist.md).

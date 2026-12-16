@@ -1,11 +1,12 @@
 import "dotenv/config";
 import { parseArgs } from "node:util";
 import { z } from "zod";
-import { openLocalDatabase } from "../db/client.js";
-import { RepliersAustin } from "../providers/repliers.js";
-import { FeedError } from "../providers/contracts.js";
-import { BudgetExceeded } from "./budget.js";
-import { ingest } from "./ingest.js";
+import { openLocalDatabase } from "../../db/client.js";
+import { RepliersAustin } from "../../providers/repliers.js";
+import { FeedError } from "../../providers/contracts.js";
+import { BudgetExceeded } from "../budget.js";
+import { ingest } from "../ingest.js";
+
 async function run() {
   const { values } = parseArgs({
     options: {

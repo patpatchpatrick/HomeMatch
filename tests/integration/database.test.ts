@@ -214,6 +214,14 @@ const criteria = { cities: [market], minBedrooms: 3, maxPrice: 650000 };
 const yard = { field: "lotSize", target: 7000, importance: "high" };
 const office = { field: "bedrooms", target: 4, importance: "low", proxyFor: "office space" };
 
+test("a price ceiling includes the exact price and excludes a dollar more", async () => {
+  const atLimit = await service.search({ ...criteria, maxPrice: 605000 });
+  expect(atLimit.homes).toMatchObject([{ price: 605000, bedrooms: 3 }]);
+
+  const below = await service.search({ ...criteria, maxPrice: 604999 });
+  expect(below.homes).toHaveLength(0);
+});
+
 test("hard filters exclude unknown bedrooms, wrong locations and over-budget listings", async () => {
   const result = await service.search(criteria);
   expect(result.total).toBe(2);

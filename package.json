@@ -18,7 +18,7 @@
     "widget": "esbuild widget/src/status.ts widget/src/search.tsx --bundle --minify --loader:.css=text --loader:.svg=text --outdir=dist/widget && cp widget/assets/HomeMatch-icon.png dist/widget/",
     "predev": "npm run widget",
     "pretest": "npm run widget",
-    "ingest": "tsx src/ingestion/cli.ts",
+    "ingest": "tsx src/ingestion/cli/rentcast.ts",
     "pretest:db": "npm run widget",
     "coverage": "tsx src/db/stats.ts",
     "db:stats": "tsx src/db/stats.ts",
@@ -31,7 +31,7 @@
     "enrich:views": "tsx src/enrichment/views.ts",
     "enrich:walkability": "tsx src/enrichment/walkability.ts",
     "preview:repliers": "tsx src/enrichment/preview-repliers.ts",
-    "ingest:austin": "tsx src/ingestion/austin.ts"
+    "ingest:austin": "tsx src/ingestion/cli/repliers-sample.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/client": "^2.5.0",
