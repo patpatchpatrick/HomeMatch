@@ -80,6 +80,8 @@ The first Austin search and photos rendered in ChatGPT. The revised controls and
 
 46. **Tracked down the missing Street View button.** I compared the deployed widget with the local viewer and traced the difference to the public route and browser configuration. A new integration test checks that a signed preview only works for the intended home and host.
 
+47. **Checked the map inside the widget.** The public endpoint passed its checks, but Chrome showed a Google activation error inside the frame. That exposed a gap between testing our own response and verifying what a buyer sees.
+
 ## What I would fund next
 
 - **Walk Score, Bike Score and Transit Score.** Evaluate the [Walk Score API](https://www.walkscore.com/professional/pricing.php) and license offline ranking and display where needed. Check coverage against the EPA baseline.
