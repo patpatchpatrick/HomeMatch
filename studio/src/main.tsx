@@ -192,7 +192,7 @@ function Studio() {
               <span>
                 <strong>{s.title}</strong>
                 <small>
-                  {num(i + 1)} &nbsp; · &nbsp; {time(s.seconds)}
+                  {i === 0 ? "Intro" : num(i)} &nbsp; · &nbsp; {time(s.seconds)}
                 </small>
               </span>
             </button>
@@ -243,9 +243,7 @@ function Studio() {
         <section className="deck">
           <div className="info">
             <div>
-              <strong>
-                Scene {scene + 1} / {scenes.length}
-              </strong>
+              <strong>{scene === 0 ? "Cover" : `Section ${scene} / ${scenes.length - 1}`}</strong>
               <span>
                 Checkpoint {step + 1} / {count}
               </span>

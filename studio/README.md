@@ -1,6 +1,6 @@
 # HomeMatch Content Studio
 
-Use the [live Tempe demo](../docs/interview-demo.md) for the first 3–4 minutes. Switch to architecture for a 5–6 minute narrated walkthrough. There are eight main scenes with 44 checkpoints plus a seven-step optional appendix. Manual checkpoints wait for the presenter. Sidebar times describe the silent export.
+Open on the cover, run the [live Tempe demo](../docs/interview-demo.md) for 3–4 minutes, then advance through Approach and the technical walkthrough. The cover and ten numbered sections have 52 checkpoints. The optional appendix has seven more. Manual checkpoints wait for the presenter. Sidebar times describe the silent export.
 
 ## Launch
 
@@ -20,8 +20,8 @@ The studio bundles its font, graphics, two widget captures and selected code exc
 1. In OBS, make a **Slides** scene with a [Browser Source](https://obsproject.com/kb/browser-source). Paste `http://127.0.0.1:3210/output`, set 1920 × 1080 and use 30 fps. Leave shutdown when hidden and refresh on activation off. Fit the source to the canvas. Keep the Chrome controller in front for keyboard input and notes. The recorded view contains only the artwork.
 2. For a live demonstration, put ChatGPT in a dedicated Chrome window with HomeMatch selected in a fresh chat. Hide the sidebar and private information. Make a **ChatGPT** scene with [macOS Screen Capture](https://obsproject.com/kb/macos-screen-capture-source) in Window Capture mode for that window. If macOS asks, grant OBS screen recording permission. Set scene hotkeys that leave Space and the arrows free. One display works.
 3. Add the same mic to both scenes or use a global mic. Record a short test switching both ways. Verify the mic, legibility, absence of studio controls and the selected ChatGPT window. Avoid capturing a whole desktop.
-4. Reset the controller before the live demo. Verify **A modular monolith in TypeScript** is visible on the output. Start recording on the ChatGPT scene. After the comparison, switch directly to Slides and narrate the two paths.
-5. Advance through the technical walkthrough. Stop recording at **End of talk** with the URL visible. The next action opens **Appendix** for optional questions. Use the sidebar to skip directly to a chapter. Reset returns to architecture.
+4. Reset the controller to **Cover**. Introduce HomeMatch, switch to ChatGPT for the live demo, then return to Slides. Press Advance five times, pausing for each Approach checkpoint. The next Advance enters **02 — System architecture**.
+5. Advance through the technical walkthrough. Stop recording at **End of talk** with the URL visible. The next action opens **Appendix** for optional questions. Use the sidebar to skip directly to a chapter. Reset presentation returns to the cover.
 
 For a single Chrome window, capture that window and use **Fullscreen** in the studio. Switch tabs to ChatGPT and back. Rehearse this on your Mac first since the tab bar, address bar or account UI can enter the recording. The dedicated output keeps notes and controls private.
 
@@ -38,6 +38,16 @@ For a single Chrome window, capture that window and use **Fullscreen** in the st
 | Fullscreen, then Esc | Hide the controller while presenting and return without losing your place. |
 
 The last frame stays visible. Completion appears in the controller only. The clean output follows commands from the controller over local server-sent events. It has no keyboard controls.
+
+## Approach in 43 seconds
+
+The controller keeps the full presenter notes as talking points. Reading them verbatim takes longer than the timed segment. Here is a shorter version for a recording. Pause at each Advance. The three labeled icons represent exploratory research tools and examples.
+
+1. **Research · 9 seconds** — “I used Google, Zillow and ChatGPT to explore how people describe homes, from price and bedrooms to walkability.”
+2. **Intent · 10 seconds** — “Someone working remotely might want a spare bedroom. I’d check that assumption and explain why a bedroom count can’t confirm an office.”
+3. **Priorities · 10 seconds** — “In Tempe, the budget and three bedrooms are firm. A nearby park or fourth bedroom should move a home up the list.”
+4. **Decisions · 8 seconds** — “I needed to support new feeds, separate requirements from preferences, explain matches and keep follow-ups inexpensive.”
+5. **Architecture · 6 seconds** — “Those decisions shaped a TypeScript modular monolith. Here’s how the pieces work together.”
 
 ## What to explain
 
@@ -68,6 +78,13 @@ The [slide SQL](src/tempe-page.sql) is a runnable, read-only version of this one
 - Advance after **Three response channels** for the [actual local response excerpt](assets/tempe-response.json). It keeps selected fields from the first home, the complete text summary and that listing’s empty gallery. The listing ID connects them. The score is on a 0–1 scale. A value of 1 displays as 100/100. Keep signed media tickets and unreviewed payloads out of the studio.
 - After the comparison, advance directly to future work and the close. The one-dollar price test is available in the optional appendix.
 
+### How the request runs
+
+1. **Validate.** The HTTP transport receives the MCP request. The SDK checks tool arguments with the registered [Zod schema](../src/search/schema.ts) before the handler calls the service. [SearchService.search](../src/search/service.ts) also parses its input so direct callers get the same checks. Invalid fields, conflicting limits and fractional bedrooms return a tool error before a search. ChatGPT can revise the arguments or clarify. A failed database read returns a sanitized retry message with a reference.
+2. **Build SQL.** [buildSearchQuery](../src/search/query-builder.ts) assembles a query for the current rules. `gradeRules` turns each comparison into SQL. `eligibilityAndScore` produces expressions for required checks, weighted scores and tie-breaking. `selectPage` chooses the ordering and pagination. The [backend](../src/search/postgres.ts) sends the statement and bound values to PostgreSQL. A separate TypeScript module could own the scoring expressions if ranking grows. Keeping execution in SQL lets all eligible homes compete before a page is selected.
+3. **Render.** In [connection.ts](../widget/src/connection.ts), `connectHost` receives the result from ChatGPT via `ontoolresult`. `unpack` validates the data and joins galleries by listing ID. [search.tsx](../widget/src/search.tsx) renders the controls and one card per returned home. [useSearchSession](../widget/src/use-search-session.ts) tracks the current page, selection and loading state. Details expand locally. Refining or comparing calls a tool and updates ChatGPT with the new context.
+4. **Verify.** Use the testing section to distinguish checked behavior from proposed tests. The [code tour](../docs/code-tour.md) covers the fixtures. Natural-language tool choice needs separate live rehearsal.
+
 ### Database talking points
 
 Follow a single change in the [schema](../src/db/schema/index.ts). An offer can change price while the physical home keeps its ID. The [page writer](../src/ingestion/save-page.ts) looks up the provider and its home ID in `property_sources`, then matches an offer separately by provider, listing type and listing ID. The repeat-import test updates four existing records and inserts zero. It proves a refresh can change a price without duplicating the home. It does not prove that two feeds describe the same address or preserve a price history.
@@ -82,7 +99,7 @@ Follow a single change in the [schema](../src/db/schema/index.ts). An offer can 
 
 ## Edits
 
-- Edit speaker notes, animation frames and export seconds in [timeline.ts](src/timeline.ts). See [architecture.tsx](src/architecture.tsx) for the diagrams, [story.tsx](src/story.tsx) for ranking, [technical.tsx](src/technical.tsx) for ingestion and MCP, [storage.tsx](src/storage.tsx) for table relationships and import tracking, [search-flow.tsx](src/search-flow.tsx) for fields and paging, [interaction.tsx](src/interaction.tsx) for React and [walkthrough.tsx](src/walkthrough.tsx) for the appendix. Restart the studio and refresh both views after changes.
+- Edit speaker notes, animation frames and export seconds in [timeline.ts](src/timeline.ts). See [approach.tsx](src/approach.tsx) for the five opening steps, [testing.tsx](src/testing.tsx) for failure cases, [architecture.tsx](src/architecture.tsx) for the diagrams, [story.tsx](src/story.tsx) for ranking, [technical.tsx](src/technical.tsx) for ingestion and MCP, [storage.tsx](src/storage.tsx) for table relationships and import tracking, [search-flow.tsx](src/search-flow.tsx) for fields and paging, [interaction.tsx](src/interaction.tsx) for React and [walkthrough.tsx](src/walkthrough.tsx) for the appendix. Restart the studio and refresh both views after changes.
 - The [preparation script](scripts/prepare.mjs) reads selected lines from the repository on startup and export. Check the highlights after changing source files. Never include environment files, request logs, contact information or credentials.
 - To refresh both widget screenshots, run `cd studio && DEMO_PORT=3100 node scripts/capture.mjs` from the root with the root dependencies installed, Chrome available and the local MCP server running against the Tempe and Austin indexes. The command overwrites `assets/result.png` and `assets/comparison.png`. It sends the [same JSON as the slide](src/tempe-request.ts) to the local index and blocks external browser requests. Check the crop, attribution and date after replacing the image.
 
@@ -98,9 +115,9 @@ npm run rehearse
 
 The rehearsal runs a separate local server on port 3211 and exercises the controller and clean output in Chrome. Set `STUDIO_STILLS` to a temporary directory to save a JPEG of every settled checkpoint during rehearsal. Verify the actual OBS scene switch and signed-in ChatGPT flow manually.
 
-For a fixed 5:47 silent H.264 render at 1920 × 1080 and 30 fps, run `npm run export`. It writes `out/HomeMatch.mp4`. The render uses explicit holds and the local captures. The appendix, live ChatGPT demo, presenter pauses, mic input and external windows are excluded. A single frame or short range can be checked first. On a Mac with Chrome installed, supply the browser path to avoid a separate Chromium download.
+For a fixed 6:55 silent H.264 render at 1920 × 1080 and 30 fps, run `npm run export`. It writes `out/HomeMatch.mp4`. The render uses explicit holds and the local captures. The appendix, live ChatGPT demo, presenter pauses, mic input and external windows are excluded. A single frame or short range can be checked first. On a Mac with Chrome installed, supply the browser path to avoid a separate Chromium download.
 
 ```sh
 npm run still -- --frame=135 --browser-executable="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-node scripts/prepare.mjs && npx --no-install remotion render src/render.tsx HomeMatch out/sample.mp4 --codec=h264 --frames=0-44 --browser-executable="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+node scripts/prepare.mjs && npx --no-install remotion render src/render.tsx HomeMatch out/HomeMatch-Approach.mp4 --codec=h264 --frames=0-1499 --browser-executable="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 ```

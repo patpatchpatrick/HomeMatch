@@ -24,7 +24,7 @@ try {
   const output = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   const errors = [];
   for (const page of [control, output]) {
-    page.setDefaultTimeout(5000);
+    page.setDefaultTimeout(10000);
     page.on("pageerror", (e) => errors.push(e.message));
     await page.route("**/*", (route) =>
       route
@@ -48,6 +48,7 @@ try {
   await wait(0);
   assert.equal(await output.locator("button,aside,header,footer").count(), 0);
   assert.deepEqual(await output.locator(".canvas").boundingBox(), { x: 0, y: 0, width: 1920, height: 1080 });
+  await output.getByText("Conversational home search in ChatGPT", { exact: true }).waitFor();
   await button("Fullscreen").click();
   await control.locator(".presenting").waitFor();
   assert.equal(await control.locator("button:visible").count(), 0);
@@ -62,12 +63,16 @@ try {
   await control.locator("header").waitFor();
   await button("Next scene").click();
   await wait(scenes[1].first);
+  await output.getByText("How do people actually search for homes?", { exact: true }).waitFor();
   await button("Prev scene").click();
   await wait(0);
+  assert.equal(await control.locator("h1").innerText(), "Cover");
+  await control.locator("nav button").nth(2).click();
+  await wait(scenes[2].first);
   assert.equal(await control.locator("h1").innerText(), "System architecture");
   await output.getByText("A modular monolith in TypeScript").waitFor();
   await control.locator(".bars button").nth(5).click();
-  await wait(scenes[0].first + 5);
+  await wait(scenes[2].first + 5);
   for (const label of [
     "Providers",
     "Ingestion",
@@ -85,9 +90,9 @@ try {
   ])
     await output.getByText(label, { exact: true }).waitFor();
   await button("Reset scene").click();
-  await wait(0);
-  await control.locator("nav button").nth(2).click();
   await wait(scenes[2].first);
+  await control.locator("nav button").nth(1).click();
+  await wait(scenes[1].first);
   await button("Reset presentation").click();
   await wait(0);
   await button("Replay").click();
@@ -106,31 +111,44 @@ try {
         .map((el) => el.innerText.slice(0, 40)),
     );
     assert.deepEqual(overflow, [], "Layout overflow at " + i + " " + overflow.join(", "));
-    if (i === scenes[3].first) await output.getByText("src/search/fields.ts", { exact: true }).waitFor();
-    if (i === scenes[3].first + 1) {
+    if (i === scenes[1].last) {
+      for (const label of [
+        "Providers & Ingestion",
+        "Search Registry",
+        "Preference Ranking",
+        "PostgreSQL & PostGIS",
+      ])
+        await output.getByText(label, { exact: true }).waitFor();
+      await button("Replay").click();
+      await control.locator(".canvas[data-running=true]").waitFor();
+      await wait(i);
+    }
+    if (i === scenes.at(-3).last) await output.getByText("3.5 bedrooms", { exact: true }).waitFor();
+    if (i === scenes[5].first) await output.getByText("src/search/fields.ts", { exact: true }).waitFor();
+    if (i === scenes[5].first + 1) {
       const frame = await output.locator("[data-frame]").textContent();
       assert.ok(frame.includes('minBedrooms: ["bedrooms", "gte"]'));
       assert.ok(frame.includes('minWalkabilityIndex: ["walkability", "gte"]'));
     }
-    if (i === scenes[3].last) await output.getByText("60 / 100 preference fit", { exact: true }).waitFor();
-    if (i === scenes[4].last - 1) {
+    if (i === scenes[5].last) await output.getByText("60 / 100 preference fit", { exact: true }).waitFor();
+    if (i === scenes[6].last - 1) {
       const frame = await output.locator("[data-frame]").innerText();
       for (const text of ["Meyer Park is 0.14 miles away.", "3 ÷ 5 × 100", "Both facts are known."])
         assert.ok(frame.includes(text));
     }
-    if (i === scenes[4].last) {
+    if (i === scenes[6].last) {
       const frame = await output.locator("[data-frame]").textContent();
       assert.ok(frame.includes("ORDER BY score DESC, misses, id, offer"));
       assert.ok(frame.includes("LIMIT 6 OFFSET 0"));
     }
-    if (i === scenes[5].first || i === scenes[5].first + 1)
+    if (i === scenes[7].first || i === scenes[7].first + 1)
       await output.getByText("HomeMatch MCP tools", { exact: true }).waitFor();
-    if (i === scenes[5].first + 3) {
+    if (i === scenes[7].first + 3) {
       const frame = await output.locator("[data-frame]").innerText();
       assert.ok(frame.includes('proxyFor: "office space"'));
       assert.ok(frame.includes("an office is unverified"));
     }
-    if (i === scenes[5].last) {
+    if (i === scenes[7].last) {
       const sample = output.locator("[data-response]");
       const { structuredContent, content, _meta } = JSON.parse(await sample.textContent());
       assert.equal(structuredContent.total, 206);

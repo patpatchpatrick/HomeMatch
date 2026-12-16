@@ -61,8 +61,15 @@ export function Cover({ m, closing = false }: { m: Motion; closing?: boolean }) 
       ))}
       <div style={{ ...box(450, closing ? 295 : 372, 1020), ...lift(v), textAlign: "center" }}>
         <img src={assets.logo} style={{ width: 946, transform: `scale(${0.94 + pop(v) * 0.06})` }} />
-        <div style={{ ...lift(m.show(1)), fontSize: 51, marginTop: 24, letterSpacing: "-.045em" }}>
-          {closing ? "Try the search in ChatGPT" : "Intelligent home discovery"}
+        <div
+          style={{
+            ...lift(m.show(closing ? 1 : 0, 0.25)),
+            fontSize: closing ? 51 : 46,
+            marginTop: 24,
+            letterSpacing: "-.045em",
+          }}
+        >
+          {closing ? "Try the search in ChatGPT" : "Conversational home search in ChatGPT"}
         </div>
       </div>
       {closing && (
@@ -80,9 +87,7 @@ export function Cover({ m, closing = false }: { m: Motion; closing?: boolean }) 
           <span style={{ color: green }}>Code · </span>github.com/patpatchpatrick/HomeMatch
         </div>
       )}
-      <div style={{ ...caps, ...box(0, 940, 1920), textAlign: "center", ...lift(v) }}>
-        Hiring.Cafe
-      </div>
+      <div style={{ ...caps, ...box(0, 940, 1920), textAlign: "center", ...lift(v) }}>Hiring.Cafe</div>
     </>
   );
 }

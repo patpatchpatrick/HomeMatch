@@ -19,9 +19,9 @@ export function Interaction({ m }: { m: Motion }) {
       <Frame
         m={m}
         title="From a tool result to a React view"
-        source="MCP Apps   ·   React owns interaction state. The search service owns eligibility, facts and fit."
+        source="widget/src/connection.ts   ·   Opening details uses returned facts. Changing a filter calls search_homes again."
       >
-        {["Tool result", "Host bridge", "React results"].map((name, i) => (
+        {["ChatGPT", "Widget bridge", "React"].map((name, i) => (
           <div key={name}>
             <Node
               x={105 + 614 * i}
@@ -29,14 +29,14 @@ export function Interaction({ m }: { m: Motion }) {
               w={476}
               label={name}
               icon={[Braces, Monitor, PanelsTopLeft][i]}
-              sub={["Structured facts + media", "Deliver the tool result", "Compose the view"][i]}
+              sub={["Delivers the tool result", "Check data and link photos", "Render a card per home"][i]}
               v={show(0, i * 0.15)}
             />
             {i > 0 && <Line x={614 * i - 20} y={410} w={110} v={show(0, i * 0.15)} pulse={p * 2 - i + 1} />}
           </div>
         ))}
         <div style={{ ...box(105, 596, 1710), ...caps, color: green, ...lift(show(0, 0.38)) }}>
-          Shared search session
+          One widget keeps the current page, filters and selected homes
         </div>
         {["Rule editor", "Home cards", "Pagination", "Comparison"].map((s, i) => (
           <Node

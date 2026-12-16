@@ -4,16 +4,62 @@ export const WIDTH = 1920,
 // Each row sets the manual animation length in frames and its total screen time
 // in the silent export. Speaking time never controls the interactive player.
 type Beat = [label: string, frames: number, seconds: number, note: string];
-type Chapter = { title: string; beats: Beat[] };
+type Chapter = { title: string; layer?: "Import" | "Storage" | "Search" | "MCP" | "Widget"; beats: Beat[] };
 const chapters: Chapter[] = [
+  {
+    title: "Cover",
+    beats: [
+      [
+        "HomeMatch",
+        31,
+        4,
+        "Introduce HomeMatch and switch to the live ChatGPT demo. When you return to this cover, press Advance to begin the approach.",
+      ],
+    ],
+  },
+  {
+    title: "Approach",
+    beats: [
+      [
+        "Research",
+        126,
+        9,
+        "Before writing any code, I wanted to understand how people actually search for homes. I used ChatGPT to brainstorm approaches and researched existing home-search experiences like Zillow to identify common search patterns, property attributes and lifestyle considerations.",
+      ],
+      [
+        "Understanding user intent",
+        88,
+        10,
+        "One opportunity I identified was that people don't always describe what they're looking for in terms of traditional real estate filters. They describe their lifestyle. Someone working remotely might appreciate an extra bedroom, while someone with a large dog might prioritize a larger lot or nearby parks. ChatGPT gives us an opportunity to interpret that intent and translate it into measurable search criteria, while remaining transparent about any assumptions.",
+      ],
+      [
+        "Requirements vs preferences",
+        86,
+        10,
+        "I also wanted to distinguish between strict requirements and flexible preferences. If a buyer has a maximum budget, we shouldn't exceed it just because a property has other desirable features. But if they would prefer an extra bedroom, we should prioritize properties that have one without eliminating otherwise good matches. That distinction became a fundamental part of the search architecture.",
+      ],
+      [
+        "Engineering requirements",
+        66,
+        8,
+        "From that research, I established four core engineering requirements. The system needed to be extensible as we introduced new data sources, flexible enough to accommodate different user priorities, transparent about how results were ranked, and efficient enough to support repeated conversational searches without repeatedly calling external listing providers.",
+      ],
+      [
+        "Transition to architecture",
+        54,
+        6,
+        "With those requirements established, I designed HomeMatch as a modular monolith using TypeScript, with clear boundaries between data ingestion, storage, search and the ChatGPT experience. Let me walk you through how those pieces fit together.",
+      ],
+    ],
+  },
   {
     title: "System architecture",
     beats: [
       [
         "One codebase, two paths",
-        23,
+        38,
         9,
-        "You’ve just seen the buyer’s experience. I used one TypeScript codebase to share types and transactions. Imports and the read server start separately, without internal network calls or extra services to operate.",
+        "These are the six parts of HomeMatch. I used one TypeScript codebase to share types and transactions. Imports and the read server start separately, without internal network calls or extra services to operate.",
       ],
       [
         "Data sources",
@@ -55,6 +101,7 @@ const chapters: Chapter[] = [
   },
   {
     title: "Providers & ingestion",
+    layer: "Import",
     beats: [
       [
         "Listing and location feeds",
@@ -102,6 +149,7 @@ const chapters: Chapter[] = [
   },
   {
     title: "Database",
+    layer: "Storage",
     beats: [
       [
         "Home versus offer",
@@ -137,6 +185,7 @@ const chapters: Chapter[] = [
   },
   {
     title: "Field registry",
+    layer: "Search",
     beats: [
       [
         "Field definitions",
@@ -160,6 +209,7 @@ const chapters: Chapter[] = [
   },
   {
     title: "Search & ranking",
+    layer: "Search",
     beats: [
       [
         "The Tempe request",
@@ -213,12 +263,13 @@ const chapters: Chapter[] = [
         "Page after ordering",
         36,
         10,
-        "PostgreSQL computes the score in the query. This shortened example shows the Tempe values directly. All 206 eligible homes compete for six spots. A tie favors less weight in confirmed misses, then stable IDs. Only after we pick the page do we fetch its gallery links.",
+        "TypeScript builds a parameterized SQL query for each search. The scoring functions generate SQL expressions and PostgreSQL evaluates them. Those functions could move to a dedicated file without changing where scores are computed. This shortened example shows the Tempe values directly. All 206 eligible homes compete for six spots. A tie favors less weight in confirmed misses, then stable IDs. Only after we pick the page do we fetch its gallery links.",
       ],
     ],
   },
   {
     title: "ChatGPT & MCP",
+    layer: "MCP",
     beats: [
       [
         "Buyer actions",
@@ -266,12 +317,13 @@ const chapters: Chapter[] = [
   },
   {
     title: "React & ChatGPT",
+    layer: "Widget",
     beats: [
       [
         "Host to React",
         36,
         9,
-        "I chose React for composable cards, editors and comparison views. A local hook coordinates selection and loading. The host bridge delivers tool results. Only the server decides which homes qualify.",
+        "ChatGPT delivers the tool result through the MCP Apps bridge. The widget checks the fields and matches photos to homes by listing ID. React draws a card for each home and keeps the current page and selected IDs in the widget. Opening details uses the returned data. Changing a filter calls search_homes again.",
       ],
       [
         "Inline evidence",
@@ -290,6 +342,23 @@ const chapters: Chapter[] = [
         31,
         10,
         "The first and third homes both fit. One saves $35,100. The other adds 279 square feet and is nearer the park. Using IDs and the revised criteria keeps the comparison meaningful after reordering.",
+      ],
+    ],
+  },
+  {
+    title: "Testing & errors",
+    beats: [
+      [
+        "What the tests prove",
+        38,
+        11,
+        "Unit tests check individual decisions like merging duplicate preferences. Database tests run actual queries against isolated PostGIS fixtures. MCP tests exercise tool calls over HTTP. Next I’d add more examples for each new field, including missing data and conflicting limits. Model interpretation needs separate live checks.",
+      ],
+      [
+        "When a request goes wrong",
+        42,
+        10,
+        "A malformed rule gets a tool error before search. ChatGPT can correct the arguments or ask the buyer for clarification. An unsupported wish needs an honest explanation. A database error gets a retry message and a reference. None of those cases should look like zero homes in the city.",
       ],
     ],
   },
@@ -375,7 +444,13 @@ export const cues = chapters.flatMap(({ title, beats }, scene) =>
 export const scenes = chapters.map(({ title, beats }, scene) => {
   const first = cues.findIndex((c) => c.scene === scene),
     last = first + beats.length - 1;
-  return { title, first, last, seconds: beats.reduce((sum, b) => sum + b[2], 0) };
+  return {
+    title,
+    layer: chapters[scene].layer,
+    first,
+    last,
+    seconds: beats.reduce((sum, b) => sum + b[2], 0),
+  };
 });
 export const duration = cursor + 1,
   exportDuration = cues[scenes.at(-1)!.first].exportStart; // The appendix is manual only.

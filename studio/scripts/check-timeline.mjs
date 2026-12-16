@@ -12,8 +12,13 @@ import {
 } from "../src/timeline.ts";
 
 test("ordered checkpoints cover the composition exactly", () => {
-  assert.equal(scenes.length, 9);
-  assert.equal(scenes[0].title, "System architecture");
+  assert.equal(scenes.length, 12);
+  assert.deepEqual(
+    scenes.slice(0, 3).map((s) => s.title),
+    ["Cover", "Approach", "System architecture"],
+  );
+  assert.equal(scenes[1].last - scenes[1].first + 1, 5);
+  assert.ok(scenes[1].seconds >= 35 && scenes[1].seconds <= 45);
   let boundary = 0;
   for (const [i, c] of cues.entries()) {
     assert.equal(c.start, boundary);
@@ -28,7 +33,7 @@ test("ordered checkpoints cover the composition exactly", () => {
 });
 test("each export segment settles and holds inside the manual timeline", () => {
   assert.equal(exportDuration, cues[scenes.at(-1).first].exportStart);
-  assert.ok(exportDuration >= FPS * 300 && exportDuration <= FPS * 360);
+  assert.ok(exportDuration === FPS * 415);
   for (const c of cues.filter((c) => c.exportStart < exportDuration)) {
     const next = c.exportStart + c.seconds * FPS;
     assert.equal(exportFrame(c.exportStart), c.start);
@@ -55,7 +60,9 @@ test("the main export closes before optional code and quota examples", () => {
   assert.match(appendix.title, /Appendix/);
   assert.equal(cues[appendix.first - 1].label, "Closing");
   assert.equal(exportFrame(exportDuration - 1), cues[appendix.first - 1].frame);
-  assert.equal(cues.length, 51);
+  assert.equal(cues.length, 59);
   const compare = cues.findIndex((c) => c.label === "Compare the trade-off");
-  assert.equal(cues[compare + 1].label, "Future work");
+  assert.equal(cues[compare + 1].label, "What the tests prove");
+  assert.equal(cues[compare + 2].label, "When a request goes wrong");
+  assert.equal(cues[compare + 3].label, "Future work");
 });

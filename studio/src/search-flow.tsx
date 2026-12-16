@@ -135,7 +135,7 @@ export function Scoring({ m }: { m: Motion }) {
     <Frame
       m={m}
       title="PostgreSQL scores and sorts before paging"
-      source="Simplified SQL for the Tempe example   ·   src/search/query-builder.ts binds the actual search values."
+      source="Simplified Tempe example   ·   TypeScript builds the SQL for each request in src/search/query-builder.ts. PostgreSQL runs it."
     >
       <Code block={excerpts.page} focus={[9, 10, 14, 15]} size={25} w={1125} y={304} v={m.show(8)} />
       {steps.map(([title, text], i) => (

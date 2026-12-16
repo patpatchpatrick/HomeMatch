@@ -166,11 +166,10 @@ export function Frame({
       />
       <div style={{ ...box(100, 59, 1718), ...row, justifyContent: "space-between" }}>
         <img src={assets.logo} style={{ width: 246 }} />
-        {m.scene > 0 && m.scene < 7 && (
+        {scenes[m.scene].layer && (
           <div style={{ ...row, gap: 18 }}>
             {["Import", "Storage", "Search", "MCP", "Widget"].map((label, index) => {
-              const active =
-                label === ["", "Import", "Storage", "Search", "Search", "MCP", "Widget"][m.scene];
+              const active = label === scenes[m.scene].layer;
               return (
                 <span
                   key={label}
@@ -189,12 +188,19 @@ export function Frame({
           </div>
         )}
         <div style={{ ...caps, ...row }}>
-          <span style={{ color: green }}>{num(m.scene + 1)}</span>
+          <span style={{ color: green }}>{num(m.scene)}</span>
           <span style={{ width: 45, height: 2, background: "#425353" }} />
           {scenes[m.scene].title}
         </div>
       </div>
-      <div style={{ ...box(102, 166, 1730), fontSize: 74, fontWeight: 640, letterSpacing: "-.055em" }}>
+      <div
+        style={{
+          ...box(102, 166, 1730),
+          fontSize: title.length > 50 ? 61 : 74,
+          fontWeight: 640,
+          letterSpacing: "-.055em",
+        }}
+      >
         {title}
       </div>
       {children}
