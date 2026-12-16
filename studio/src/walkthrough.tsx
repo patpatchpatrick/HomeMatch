@@ -210,6 +210,7 @@ function FixtureTest({ m }: { m: Motion }) {
 
 export function Engineering({ m }: { m: Motion }) {
   const { step, show } = m;
+  if (step === 6) return <Budget m={m} />;
   if (step === 3) return <FixtureTest m={m} />;
   if (step === 5)
     return (
@@ -262,7 +263,7 @@ export function Engineering({ m }: { m: Motion }) {
       block: excerpts.normalize,
       focus: [2, 3, 4, 5],
       caption: "Park distance ≤ 0.5 mi   ·   High priority",
-      source: "rulesFor converts nearby requests to the same rules used by the search editor.",
+      source: "expandedRules converts nearby requests to the same rules used by the search editor.",
     },
     {
       title: "Three bedrooms required, four preferred",

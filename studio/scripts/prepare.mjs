@@ -4,6 +4,7 @@ const uri = (file, mime) => "data:" + mime + ";base64," + readFileSync(file).toS
 const assets = {
   logo: uri("../widget/assets/HomeMatch-logo.svg", "image/svg+xml"),
   font: uri("node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2", "font/woff2"),
+  comparison: uri("assets/comparison.png", "image/png"),
   result: uri("assets/result.png", "image/png"),
 };
 function excerpt(path, ...ranges) {

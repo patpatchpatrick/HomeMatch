@@ -37,9 +37,12 @@ try {
   }
   await Promise.all([control.goto(url), output.goto(url + "/output")]);
   const button = (name) => control.getByRole("button", { name, exact: true });
+  const captures = process.env.STUDIO_STILLS;
   const wait = async (i) => {
     const selector = `.canvas[data-index="${i}"][data-running=false] [data-frame="${cues[i].frame}"]`;
     await Promise.all([control, output].map((page) => page.locator(selector).waitFor()));
+    if (captures)
+      await output.screenshot({ path: `${captures}/${String(i).padStart(2, "0")}.jpg`, quality: 93 });
   };
   await control.locator(".status").waitFor();
   await wait(0);
@@ -59,10 +62,12 @@ try {
   await control.locator("header").waitFor();
   await button("Next scene").click();
   await wait(scenes[1].first);
+  await button("Prev scene").click();
+  await wait(0);
   assert.equal(await control.locator("h1").innerText(), "System architecture");
   await output.getByText("A modular monolith in TypeScript").waitFor();
   await control.locator(".bars button").nth(5).click();
-  await wait(scenes[1].first + 5);
+  await wait(scenes[0].first + 5);
   for (const label of [
     "Conversational search",
     "Interactive React UI",
@@ -74,8 +79,6 @@ try {
   ])
     await output.getByText(label, { exact: true }).waitFor();
   await button("Reset scene").click();
-  await wait(scenes[1].first);
-  await button("Prev scene").click();
   await wait(0);
   await control.locator("nav button").nth(2).click();
   await wait(scenes[2].first);
@@ -97,6 +100,10 @@ try {
         .map((el) => el.innerText.slice(0, 40)),
     );
     assert.deepEqual(overflow, [], "Layout overflow at " + i + " " + overflow.join(", "));
+    if (i === scenes.at(-2).last) {
+      assert.equal(await control.locator(".status").textContent(), "End of talk");
+      assert(await button("Appendix").isVisible());
+    }
     if (cues[i].step === 0) console.log("Scene", cues[i].title);
   }
   await control.keyboard.press("Space");

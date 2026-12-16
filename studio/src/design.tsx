@@ -166,6 +166,28 @@ export function Frame({
       />
       <div style={{ ...box(100, 59, 1718), ...row, justifyContent: "space-between" }}>
         <img src={assets.logo} style={{ width: 246 }} />
+        {m.scene > 0 && m.scene < 7 && (
+          <div style={{ ...row, gap: 18 }}>
+            {["Import", "Storage", "Search", "MCP", "Widget"].map((label, index) => {
+              const active =
+                label === ["", "Import", "Storage", "Search", "Search", "MCP", "Widget"][m.scene];
+              return (
+                <span
+                  key={label}
+                  style={{
+                    fontSize: 25,
+                    color: active ? green : dim,
+                    opacity: active ? 1 : 0.65,
+                    borderBottom: active ? "3px solid currentColor" : "3px solid transparent",
+                    padding: "9px 13px",
+                  }}
+                >
+                  {label}
+                </span>
+              );
+            })}
+          </div>
+        )}
         <div style={{ ...caps, ...row }}>
           <span style={{ color: green }}>{num(m.scene + 1)}</span>
           <span style={{ width: 45, height: 2, background: "#425353" }} />

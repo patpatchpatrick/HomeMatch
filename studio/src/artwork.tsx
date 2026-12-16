@@ -1,11 +1,25 @@
 import { useCurrentFrame } from "remotion";
-import { Cover, Ranking, Closing } from "./story";
+import { Ranking, Closing } from "./story";
 import { Architecture } from "./architecture";
 import { Engineering } from "./walkthrough";
 import { Ingestion, Integration } from "./technical";
 import { type, motion, Typeface } from "./design";
 import { WIDTH, HEIGHT, cues, indexAt, exportFrame } from "./timeline";
-const views = [Cover, Architecture, Ingestion, Ranking, Integration, Engineering, Closing];
+import { Storage, Boundary } from "./storage";
+import { Registry } from "./search-flow";
+import { Interaction } from "./interaction";
+const views = [
+  Architecture,
+  Ingestion,
+  Storage,
+  Registry,
+  Ranking,
+  Integration,
+  Interaction,
+  Boundary,
+  Closing,
+  Engineering,
+];
 
 export function Artwork({ frame }: { frame: number }) {
   const cue = cues[indexAt(frame)],

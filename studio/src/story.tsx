@@ -1,4 +1,5 @@
 import { MapPin, Search, Route, ListFilter, Database, BedDouble, Trees, Check, X } from "lucide-react";
+import { Scoring } from "./search-flow";
 import { assets } from "../.generated/assets";
 import {
   Atlas,
@@ -80,7 +81,7 @@ export function Cover({ m, closing = false }: { m: Motion; closing?: boolean }) 
         </div>
       )}
       <div style={{ ...caps, ...box(0, 940, 1920), textAlign: "center", ...lift(v) }}>
-        HiringCafe &nbsp; / &nbsp; Founding Product Engineer
+        Hiring.Cafe &nbsp; / &nbsp; Founding Product Engineer
       </div>
     </>
   );
@@ -96,6 +97,7 @@ const eligible = homes.filter((h) => h.price <= 650000 && h.beds >= 3);
 const ranked = [...eligible].sort((a, b) => b.points - a.points);
 export function Ranking({ m }: { m: Motion }) {
   const { show, step } = m;
+  if (step >= 7) return <Scoring m={m} />;
   const filtered = show(3),
     sorted = show(5);
   return (
@@ -215,7 +217,7 @@ export function Closing({ m }: { m: Motion }) {
     >
       {(
         [
-          [Database, "More coverage", "Add licensed feeds and refresh listing status."],
+          [Database, "More coverage", "License new feeds. Reconcile duplicates and stale offers."],
           [ListFilter, "Better ranking", "Test the order against real buyer shortlists."],
           [Route, "Travel times", "Compare routes to the places people visit."],
         ] as const

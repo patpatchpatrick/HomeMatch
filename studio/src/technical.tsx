@@ -1,3 +1,4 @@
+import { request } from "./tempe-request";
 import {
   Server,
   Database,
@@ -8,7 +9,7 @@ import {
   House,
   ShieldCheck,
   Search,
-  CodeXml,
+  Plus,
 } from "lucide-react";
 import {
   Frame,
@@ -27,13 +28,14 @@ import {
   panel,
   lift,
 } from "./design";
-import { assets } from "../.generated/assets";
-import { ProviderFields, Budget } from "./walkthrough";
+
+import { ProviderFields } from "./walkthrough";
 
 export function Ingestion({ m }: { m: Motion }) {
-  const { show, step } = m;
-  if (step === 5) return <ProviderFields m={m} />;
-  if (step === 6) return <Budget m={m} />;
+  if (m.step === 0) return <Sources m={m} />;
+  if (m.step === 1) return <ProviderFields m={m} />;
+  const step = m.step - 2;
+  const show = (i: number, delay = 0) => m.show(i + 2, delay);
   return (
     <Frame
       m={m}
@@ -43,7 +45,7 @@ export function Ingestion({ m }: { m: Motion }) {
       {(
         [
           [FileStack, "RentCast", "Sale listing"],
-          [Layers, "Normalize", "Property + offer"],
+          [Layers, "Normalize", "SaleRecord"],
           [Database, "Upsert", "Provider + ID"],
           [MapPin, "Enrich", "Places + area"],
         ] as const
@@ -86,137 +88,182 @@ export function Ingestion({ m }: { m: Motion }) {
         ))}
       </div>
       <div style={{ ...box(105, 858, 1700), ...row, fontSize: 32, ...lift(show(4)) }}>
-        <Tag>SaleProvider</Tag> A new licensed feed can plug into the same import flow.
+        <Tag>
+          <Plus /> Future licensed MLS
+        </Tag>
+        <Line x={391} y={32} w={151} v={show(4, 0.1)} pulse={m.p} />
+        <span style={{ marginLeft: 226, ...lift(show(4, 0.3)) }}>SaleProvider.fetchPage → shared import</span>
       </div>
     </Frame>
   );
 }
 
-const request = `{
-  "cities": [{ "city": "Tempe", "state": "AZ" }],
-  "minBedrooms": 3, "maxPrice": 650000,
-  "nearby": [{
-    "category": "park", "maxMiles": 0.5,
-    "importance": "high"
-  }]
-}`;
+function Sources({ m }: { m: Motion }) {
+  return (
+    <Frame
+      m={m}
+      title="Two ways to add evidence"
+      source="December 15, 2026   ·   Partial Arizona snapshot   ·   Simulated Austin listings   ·   These counts do not verify availability."
+    >
+      {[
+        [
+          "Listing adapters",
+          "RentCast · 3,223 Arizona records",
+          "Repliers · 499 Austin samples",
+          "SaleRecord",
+          "Budgeted pages + retries",
+        ],
+        [
+          "Location feeds",
+          "OpenStreetMap · parks and places",
+          "EPA · block group walkability",
+          "Enrichment",
+          "Stored distance + area facts",
+        ],
+      ].map(([label, a, b, title, sub], i) => (
+        <div key={label} style={{ ...box(104, 305 + i * 322, 1710, 255), ...lift(m.show(0, i * 0.26)) }}>
+          <div style={{ ...box(0, 0, 900, 254), ...panel, padding: 39 }}>
+            <div style={{ color: i ? green : sky, fontWeight: 640, fontSize: 32, marginBottom: 20 }}>
+              {label}
+            </div>
+            <div style={{ fontSize: 37, lineHeight: 1.55 }}>
+              {a}
+              <br />
+              {b}
+            </div>
+          </div>
+          <Line
+            x={921}
+            y={126}
+            w={201}
+            v={m.show(0, 0.15 + i * 0.22)}
+            color={i ? green : sky}
+            pulse={m.p * 2 - i}
+          />
+          <Node
+            x={1149}
+            y={25}
+            w={552}
+            h={201}
+            icon={i ? MapPin : Layers}
+            label={title}
+            sub={sub}
+            v={m.show(0, 0.2 + i * 0.23)}
+            color={i ? green : sky}
+          />
+        </div>
+      ))}
+    </Frame>
+  );
+}
+
+const actions = [
+  ["search_homes", "Cities, rules, sort + page", "Ranked homes, coverage + evidence"],
+  ["get_home_details", "Property ID + optional listing ID", "Indexed facts + photo count"],
+  ["compare_homes", "2–3 property IDs + full criteria", "Fit, differences + takeaway"],
+  ["get_coverage", "{}", "Markets, counts, sync times + limits"],
+  ["check_connection", "{}", "Connected · transport only"],
+];
 export function Integration({ m }: { m: Motion }) {
-  const { show, step, p } = m;
-  if (step === 5)
+  const { step, show, p } = m;
+  if (step < 2)
     return (
       <Frame
         m={m}
-        title="One response powers the card"
-        source="HomeMatch widget capture   ·   Tempe, AZ   ·   Partial RentCast snapshot   ·   Dec 15, 2026"
+        title="Five read-only tools"
+        source="Streamable HTTP   ·   /mcp   ·   Import and administration stay offline."
       >
-        <div style={{ ...box(107, 363, 760), ...lift(show(5)) }}>
-          <Tag>
-            <CodeXml />
-            React widget
-          </Tag>
-          <div style={{ fontSize: 60, lineHeight: 1.24, margin: "36px 0" }}>
-            Open details inline.
-            <br />
-            Compare by property ID.
-          </div>
-          <div style={{ fontSize: 36, color: dim, lineHeight: 1.44 }}>
-            Both views keep the buyer’s original search criteria.
-          </div>
+        <div style={{ ...box(105, 318, 1700), ...row, fontSize: 28, color: dim }}>
+          <span style={{ width: 431 }}>Tool</span>
+          <span style={{ width: 565 }}>Input</span>Output
         </div>
-        <div style={lift(show(5))}>
+        {actions.map(([name, input, output], i) => (
           <div
+            key={name}
             style={{
-              ...box(1095, 287, 608, 645),
-              overflow: "hidden",
-              borderRadius: 25,
-              boxShadow: "0 28px 76px #0006,0 0 0 2px #3b4748",
+              ...box(105, 369 + i * 108 + (i >= 3 ? 30 : 0), 1710, 104),
+              ...row,
+              borderTop: "1px solid #364648",
+              fontSize: 31,
+              ...lift(show(i < 3 ? 0 : 1, i * 0.09)),
             }}
           >
-            <img style={{ display: "block", width: "100%" }} src={assets.result} />
+            <span style={{ width: 431, color: i < 3 ? green : sky, fontFamily: mono }}>{name}</span>
+            <span style={{ width: 565 }}>{input}</span>
+            <span style={{ color: dim }}>{output}</span>
           </div>
-        </div>
+        ))}
       </Frame>
     );
   return (
     <Frame
       m={m}
       title="What crosses the MCP boundary?"
-      source="Streamable HTTP   ·   /mcp   ·   Read-only tools"
+      source="src/mcp/search.ts   ·   ChatGPT interprets the request. SearchService checks the index."
     >
       <Node
         x={105}
-        y={306}
+        y={312}
         w={500}
         label="ChatGPT"
         sub="Understand the request"
         icon={MessagesSquare}
-        v={show(0)}
+        v={show(2)}
       />
-      <Node x={1315} y={306} w={500} label="HomeMatch" sub="Validate and search" icon={Server} v={show(0)} />
-      <div style={{ ...box(620, 297, 680), ...center, color: green, fontSize: 29, ...lift(show(2)) }}>
+      <Node x={1315} y={312} w={500} label="HomeMatch" sub="Validate and search" icon={Server} v={show(2)} />
+      <div style={{ ...box(619, 290, 680), ...center, color: green, fontSize: 31, ...lift(show(2)) }}>
         search_homes
       </div>
       <Line x={625} y={357} w={670} v={show(2)} pulse={step === 2 ? p : undefined} />
       <Line x={1295} y={413} w={-670} v={show(4)} pulse={step === 4 ? p : undefined} color={sky} />
-      <div style={{ ...box(620, 435, 680), ...center, color: sky, fontSize: 29, ...lift(show(4)) }}>
+      <div style={{ ...box(619, 438, 680), ...center, color: sky, fontSize: 30, ...lift(show(4)) }}>
         Ranked homes + evidence
-      </div>
-      <div style={{ ...box(105, 555, 566), ...lift(show(1)) }}>
-        {["search_homes", "get_home_details", "compare_homes", "get_coverage", "check_connection"].map(
-          (tool, i) => (
-            <div
-              key={tool}
-              style={{
-                ...row,
-                fontFamily: mono,
-                fontSize: 32,
-                color: i === 0 ? green : dim,
-                height: 72,
-                borderBottom: "1px solid #344144",
-              }}
-            >
-              {tool}
-            </div>
-          ),
-        )}
       </div>
       {step === 2 && (
         <div
           style={{
-            ...box(724, 533, 1091, 400),
+            ...box(105, 536, 1709, 405),
             ...panel,
-            whiteSpace: "pre",
+            padding: "28px 37px",
+            ...lift(show(2, 0.2)),
             fontFamily: mono,
-            fontSize: 30,
-            lineHeight: 1.38,
-            padding: 32,
-            ...lift(show(2)),
+            fontSize: 26,
+            lineHeight: 1.45,
+            whiteSpace: "pre",
           }}
         >
           {request}
         </div>
       )}
       {step === 3 && (
-        <div style={{ ...box(752, 564, 1062), ...lift(show(3)) }}>
-          <Node x={0} y={80} w={420} label="Zod" sub="Validate criteria" icon={ShieldCheck} />
-          <Line x={432} y={163} w={122} pulse={p} />
+        <div style={{ ...box(106, 640, 1707), ...lift(show(3)) }}>
+          <Node x={0} y={0} w={460} icon={ShieldCheck} label="Zod" sub="Check the arguments" />
+          <Line x={478} y={82} w={98} pulse={p * 2} />
           <Node
-            x={564}
-            y={80}
-            w={490}
-            label="SearchService"
-            sub="Query indexed records"
+            x={590}
+            y={0}
+            w={505}
             icon={Search}
+            label="SearchService"
+            sub="Resolve coverage + rules"
             active
           />
+          <Line x={1110} y={82} w={96} pulse={p * 2 - 1} />
+          <Node x={1226} y={0} w={473} icon={Database} label="PostgreSQL" sub="Filter, rank and page" />
         </div>
       )}
       {step === 4 && (
-        <div style={{ ...box(755, 555, 1060, 360), ...panel, padding: 40, ...lift(show(4)) }}>
+        <div style={{ ...box(106, 556, 1707, 363), ...panel, padding: "34px 55px" }}>
           {["structuredContent", "content", "_meta"].map((key, i) => (
-            <div key={key} style={{ ...row, height: 91, fontSize: 31 }}>
-              <span style={{ color: sky, fontFamily: mono, width: 435 }}>{key}</span>
-              {["Homes, criteria and fit", "Summary for ChatGPT", "Widget gallery data"][i]}
+            <div key={key} style={{ ...row, ...lift(show(4, i * 0.16)), height: 96, fontSize: 36 }}>
+              <span style={{ width: 530, fontFamily: mono, color: sky }}>{key}</span>
+              {
+                [
+                  "Criteria, status, homes and fit evidence",
+                  "Short summary for ChatGPT",
+                  "Gallery URLs and widget-only media access",
+                ][i]
+              }
             </div>
           ))}
         </div>

@@ -12,7 +12,8 @@ import {
 } from "../src/timeline.ts";
 
 test("ordered checkpoints cover the composition exactly", () => {
-  assert.equal(scenes.length, 7);
+  assert.equal(scenes.length, 10);
+  assert.equal(scenes[0].title, "System architecture");
   let boundary = 0;
   for (const [i, c] of cues.entries()) {
     assert.equal(c.start, boundary);
@@ -26,8 +27,9 @@ test("ordered checkpoints cover the composition exactly", () => {
   assert.equal(boundary + 1, duration);
 });
 test("each export segment settles and holds inside the manual timeline", () => {
-  assert.equal(exportDuration, FPS * 263);
-  for (const c of cues) {
+  assert.equal(exportDuration, cues[scenes.at(-1).first].exportStart);
+  assert.ok(exportDuration >= FPS * 300 && exportDuration <= FPS * 360);
+  for (const c of cues.filter((c) => c.exportStart < exportDuration)) {
     const next = c.exportStart + c.seconds * FPS;
     assert.equal(exportFrame(c.exportStart), c.start);
     assert.equal(exportFrame(next - 1), c.frame);
@@ -46,4 +48,12 @@ test("navigation across scenes, resets and endpoint clamping", () => {
     assert.equal(destination(i, "next"), scenes[c.scene + 1]?.first ?? i);
     assert.equal(destination(i, "prev"), scenes[c.scene - 1]?.first ?? 0);
   }
+});
+
+test("the main export closes before optional code and quota examples", () => {
+  const appendix = scenes.at(-1);
+  assert.match(appendix.title, /Appendix/);
+  assert.equal(cues[appendix.first - 1].label, "Closing");
+  assert.equal(exportFrame(exportDuration - 1), cues[appendix.first - 1].frame);
+  assert.equal(cues.length, 51);
 });

@@ -149,6 +149,7 @@ function Studio() {
     chapter = scenes[scene],
     count = chapter.last - chapter.first + 1;
   const complete = index === cues.length - 1 && !busy;
+  const closing = index === scenes.at(-2)!.last && !busy;
   useEffect(() => {
     if (output) return;
     const change = () => setPresent(!!document.fullscreenElement);
@@ -262,7 +263,15 @@ function Studio() {
               ))}
             </div>
             <span className={connected ? "status" : "offline"}>
-              {!connected ? "Disconnected" : complete ? "Complete" : busy ? "Playing" : "On hold"}
+              {!connected
+                ? "Disconnected"
+                : complete
+                  ? "Complete"
+                  : closing
+                    ? "End of talk"
+                    : busy
+                      ? "Playing"
+                      : "On hold"}
             </span>
           </div>
           <div className="transport">
@@ -290,7 +299,7 @@ function Studio() {
                 Replay
               </button>
               <button className="primary" disabled={locked || complete} onClick={() => go("advance")}>
-                {complete ? "Complete" : "Advance"}
+                {complete ? "Complete" : closing ? "Appendix" : "Advance"}
                 <ArrowRight />
               </button>
             </div>

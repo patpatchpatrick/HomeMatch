@@ -49,12 +49,12 @@ function Overview({ m }: { m: Motion }) {
       ))}
       {(
         [
-          [FileStack, "Providers", "Translate external records"],
-          [Terminal, "Ingestion", "Import and enrich homes"],
-          [Database, "Storage", "Save homes and listings"],
-          [MessagesSquare, "Widget", "Interact inside ChatGPT"],
+          [FileStack, "Providers", "Translate feeds"],
+          [Terminal, "Ingestion", "Import + enrich"],
+          [Database, "Storage", "Homes + offers"],
+          [MessagesSquare, "Widget", "React in ChatGPT"],
           [Server, "MCP server", "Validate tool calls"],
-          [Search, "Search", "Filter, rank and explain"],
+          [Search, "Search", "Filter + rank"],
         ] as const
       ).map(([icon, label, sub], i) => (
         <Node
@@ -74,7 +74,7 @@ function Overview({ m }: { m: Motion }) {
   );
 }
 
-function WhyPostgres({ m }: { m: Motion }) {
+export function WhyPostgres({ m }: { m: Motion }) {
   return (
     <Frame
       m={m}
@@ -83,9 +83,9 @@ function WhyPostgres({ m }: { m: Motion }) {
     >
       {(
         [
-          [Layers, "One source of truth", "Keep property facts, listing prices and source IDs together."],
-          [ListFilter, "Structured search", "Filter by budget and bedrooms. Rank before paging."],
-          [MapPin, "Distance queries", "Check a radius and measure distances to mapped parks."],
+          [Layers, "One transaction", "Save a home, its offer and source IDs together."],
+          [ListFilter, "B-tree indexes", "City + state, ZIP and listing filters."],
+          [MapPin, "GiST + PostGIS", "ST_DWithin for radius · ST_Distance for enrichment."],
         ] as const
       ).map(([icon, title, text], i) => (
         <div
@@ -103,7 +103,7 @@ function WhyPostgres({ m }: { m: Motion }) {
         </div>
       ))}
       <div style={{ ...box(110, 860, 1700), fontSize: 38, color: green, ...lift(m.show(m.step, 0.4)) }}>
-        One database keeps the search in sync with each import.
+        One database to maintain. Measure plans before adding a second index.
       </div>
     </Frame>
   );
@@ -155,7 +155,6 @@ const tools = ["search_homes", "get_home_details", "compare_homes", "get_coverag
 export function Architecture({ m }: { m: Motion }) {
   const { step, show, p } = m;
   if (step === 0) return <Overview m={m} />;
-  if (step === 7) return <WhyPostgres m={m} />;
   const pulse = (i: number) => (step === 6 ? p * 6 - i : undefined);
   return (
     <Frame

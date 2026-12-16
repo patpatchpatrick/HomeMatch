@@ -7,30 +7,13 @@ type Beat = [label: string, frames: number, seconds: number, note: string];
 type Chapter = { title: string; beats: Beat[] };
 const chapters: Chapter[] = [
   {
-    title: "Introduction",
-    beats: [
-      [
-        "HomeMatch",
-        28,
-        6,
-        "Start with the buyer. Two homes can meet the same budget and still suit very different lives. Replay this opening if you want to record the logo entrance.",
-      ],
-      [
-        "The idea",
-        22,
-        6,
-        "Show the live search in ChatGPT now. While OBS is still on ChatGPT, advance once to the architecture overview. Then switch OBS back to Slides.",
-      ],
-    ],
-  },
-  {
     title: "System architecture",
     beats: [
       [
         "One codebase, two paths",
         23,
         9,
-        "I kept this in one TypeScript project. Offline commands prepare the data. The read-only server answers questions. Both use the same property model and database.",
+        "You’ve just seen the buyer’s experience. I used one TypeScript codebase to share types and transactions. Imports and the read server start separately, without internal network calls or extra services to operate.",
       ],
       [
         "Data sources",
@@ -68,17 +51,23 @@ const chapters: Chapter[] = [
         11,
         "Trace the request into PostgreSQL and the ranked page back to ChatGPT. Search reads the prepared index, so a follow-up needs no listing API call.",
       ],
-      [
-        "Why PostgreSQL?",
-        23,
-        10,
-        "Price, bedrooms and location are structured filters. PostgreSQL handles sorting and PostGIS handles distances. One database avoids syncing a second search index. I’d reconsider if measured latency or text search needs justify it.",
-      ],
     ],
   },
   {
-    title: "Data enrichment",
+    title: "Providers & ingestion",
     beats: [
+      [
+        "Listing and location feeds",
+        32,
+        9,
+        "I measured 3,223 Arizona sale records and 499 simulated Austin records in separate datasets. RentCast and Repliers supply listings. OSM and EPA add evidence independently. A search never spends listing quota.",
+      ],
+      [
+        "One field from two feeds",
+        24,
+        8,
+        "The two providers spell bedroom count differently. Each adapter converts it to the same field. If the source omits it, we preserve that uncertainty.",
+      ],
       [
         "Source record",
         20,
@@ -89,7 +78,7 @@ const chapters: Chapter[] = [
         "Normalize",
         23,
         6,
-        "Map the provider record to property and listing fields. Unknown values stay unknown.",
+        "The importer reserves a request before each page or retry, so a failed attempt counts. The adapter returns SaleRecord objects with property facts separate from price. Each page commits atomically.",
       ],
       [
         "Save by source ID",
@@ -107,19 +96,65 @@ const chapters: Chapter[] = [
         "A new provider",
         22,
         5,
-        "An authorized feed could implement SaleProvider. Each provider needs field mapping, coverage checks and display rights.",
+        "This is a possible licensed feed, not an existing connector. A new adapter can share budgeting and persistence. Display rights, matching homes across providers and reconciling delistings still need separate work.",
+      ],
+    ],
+  },
+  {
+    title: "Database",
+    beats: [
+      [
+        "Home versus offer",
+        27,
+        9,
+        "Bedrooms describe a physical home. Price belongs to an offer that can change over time. The schema supports rentals, but the search only returns sales. Comparing a home with multiple eligible offers still requires disambiguation.",
       ],
       [
-        "One field from two feeds",
-        24,
-        8,
-        "The two providers spell bedroom count differently. Each adapter converts it to the same field. If the source omits it, we preserve that uncertainty.",
-      ],
-      [
-        "Limit listing API calls",
+        "Source IDs and images",
         26,
         8,
-        "Before fetching a page, the importer records an attempt in PostgreSQL. In this test ten workers compete for two slots. Only two succeed. A failed call still counts, and a retry needs another slot. Buyer searches use none.",
+        "An external ID means something within one provider. Each image belongs to a property and may link to a specific listing. Nearby street imagery cannot establish what the listing looks like.",
+      ],
+      [
+        "Derived geographic facts",
+        28,
+        9,
+        "The amenity catalog uses points. During enrichment, PostGIS measures against the original park shapes and mapped places. We store the nearest distances and EPA block group score on the home so each follow-up can reuse them.",
+      ],
+      [
+        "Reimport the same listing",
+        45,
+        9,
+        "Here’s a synthetic test. The second import finds the same home and offer, then updates the price from six hundred thousand to six hundred and five. Run counters and request budgets survive restarts.",
+      ],
+      [
+        "Why PostgreSQL?",
+        23,
+        10,
+        "PostgreSQL handles transactions, structured filters and spatial work together. A radius can use the geography index. Some rule expressions still scan the scoped rows. I’d inspect EXPLAIN ANALYZE and latency before syncing an Elasticsearch index or moving workers out.",
+      ],
+    ],
+  },
+  {
+    title: "Field registry",
+    beats: [
+      [
+        "A park in miles",
+        22,
+        6,
+        "I translated near a park to a disclosed half-mile straight-line preference. The starting value in the editor adds no constraint by itself.",
+      ],
+      [
+        "Shared vocabulary",
+        35,
+        9,
+        "Zod and the React editor use one definition. SQL has its own allowlist of stored expressions. Adding a field also means deciding which aliases to accept and testing missing evidence.",
+      ],
+      [
+        "Two bedroom targets",
+        26,
+        8,
+        "Three bedrooms determine eligibility. Four earn extra credit as an office proxy. Identical targets count once, with required first and then the strongest preference.",
       ],
     ],
   },
@@ -127,7 +162,7 @@ const chapters: Chapter[] = [
     title: "Search & ranking",
     beats: [
       [
-        "The refined request",
+        "The Tempe request",
         22,
         5,
         "Take a Tempe buyer who needs three bedrooms and would like four. We’ll follow just four indexed homes to make the order easy to see.",
@@ -163,51 +198,125 @@ const chapters: Chapter[] = [
         "Sort by fit before pagination. Stable property and listing IDs break any remaining ties.",
       ],
       [
-        "Explain the winner",
+        "Explain the fit",
         22,
         7,
         "La Jolla earns all five points in this example. The score is preference fit. It cannot verify a dedicated office or a walking route.",
+      ],
+      [
+        "Normalize the score",
+        31,
+        10,
+        "Low, medium and high carry one, two and three points. Sum weight times grade and divide by total preference weight. Unknown earns zero but stays distinct from a miss. Unsupported wishes stay outside the score. A missing mandatory fact fails.",
+      ],
+      [
+        "Page after ordering",
+        36,
+        10,
+        "We score the full set before returning six rows and loading their photos. Equal fit favors fewer weighted misses, then stable IDs. Price views initially show positive fit. Show all restores every eligible home.",
       ],
     ],
   },
   {
     title: "ChatGPT & MCP",
     beats: [
-      ["The boundary", 21, 4, "ChatGPT interprets natural language. HomeMatch owns the facts and scoring."],
       [
-        "Five read-only tools",
-        21,
-        5,
-        "Three buyer actions plus coverage and connection checks. There is no public ingestion tool.",
+        "Buyer actions",
+        25,
+        9,
+        "Search gives ChatGPT evidence for a page. A separate detail request can target an offer. Comparing two or three properties uses stable IDs and the original criteria.",
       ],
       [
-        "A structured request",
-        27,
+        "Support tools",
+        24,
         6,
-        "This is the complete initial search in one valid input shape. Later refinements send all the revised criteria.",
+        "Coverage provides market limits, counts and sync times. The connection check only verifies transport. Neither tool can trigger ingestion.",
+      ],
+      [
+        "One canonical search",
+        36,
+        10,
+        "These are the four rules behind the Tempe example. The city scopes the query. The budget and minimum are strict. Park and fourth bedroom use different weights.",
       ],
       [
         "Validate and run",
-        24,
-        4,
-        "Zod validates the arguments. SearchService resolves market coverage before the backend builds a parameterized query.",
+        30,
+        6,
+        "The handler delegates. Zod checks types and contradictions. SearchService resolves coverage, then PostgreSQL handles filtering, ranking and pagination.",
       ],
       [
-        "Return the page",
-        28,
-        5,
-        "The response includes structured data and short model text. Gallery URLs stay in widget metadata.",
-      ],
-      [
-        "Show the result",
-        24,
-        5,
-        "The widget renders the returned facts. Details can open inline. Selecting homes invokes compare_homes using stable IDs and the original criteria.",
+        "Three response channels",
+        30,
+        8,
+        "The model receives structured facts and concise text. The widget also gets gallery URLs in metadata, keeping the conversation small.",
       ],
     ],
   },
   {
-    title: "Inside the code",
+    title: "React & ChatGPT",
+    beats: [
+      [
+        "Host to React",
+        36,
+        9,
+        "I chose React for composable cards, editors and comparison views. A local hook coordinates selection and loading. The host bridge delivers tool results. Only the server decides which homes qualify.",
+      ],
+      [
+        "Inline evidence",
+        28,
+        8,
+        "This is the current widget in a local test host using indexed Tempe data. It exercises the same MCP tools. A signed-in conversation separately tests model interpretation. The card expands from returned evidence.",
+      ],
+      [
+        "Refine, then resync",
+        45,
+        12,
+        "Making the park mandatory reduced 206 results to 191. Changing only the cap brought back 13. Each edit sends all rules, clears selection and resets the page. The bridge sends visible numbers, stable IDs and selections back. A failed update shows a warning.",
+      ],
+      [
+        "Compare the trade-off",
+        31,
+        10,
+        "The first and third homes both fit. One saves $35,100. The other adds 279 square feet and is nearer the park. Using IDs and the revised criteria keeps the comparison meaningful after reordering.",
+      ],
+    ],
+  },
+  {
+    title: "Testing",
+    beats: [
+      [
+        "Inclusive boundary",
+        23,
+        6,
+        "Return to the synthetic home we updated during import. The database test checks the exact ceiling against a known three-bedroom property.",
+      ],
+      [
+        "One dollar over",
+        23,
+        7,
+        "The same offer disappears when I lower the ceiling by one dollar. I also tested missing facts, duplicate weights, paging, quota races and MCP over HTTP. The appendix contains the test code.",
+      ],
+    ],
+  },
+  {
+    title: "What’s next",
+    beats: [
+      [
+        "Future work",
+        23,
+        13,
+        "I’d start with licensed coverage, freshness checks and source reconciliation. Evaluate ranking with buyers and measure route distances. Move jobs into separate workers only if refresh load or search latency makes that worthwhile.",
+      ],
+      [
+        "Closing",
+        28,
+        11,
+        "The product parallel I see with Hiring.Cafe is normalizing heterogeneous records, retrieving eligible candidates, ranking by user priorities and explaining trade-offs. Invite reviewers to try the endpoint and inspect the code. Stop recording here. The appendix is optional.",
+      ],
+    ],
+  },
+  {
+    title: "Appendix · code & tests",
     beats: [
       [
         "The field registry",
@@ -245,22 +354,11 @@ const chapters: Chapter[] = [
         7,
         "An uncovered market needs different guidance from a search with zero matches. If the database fails, the tool returns an error instead of inventing inventory.",
       ],
-    ],
-  },
-  {
-    title: "What’s next",
-    beats: [
       [
-        "Future work",
-        23,
-        13,
-        "Expand licensed coverage, evaluate ranking with buyer feedback and add route-based proximity. I’d split services only when measurement justifies it.",
-      ],
-      [
-        "Closing",
-        28,
-        11,
-        "Like HiringCafe, this starts with heterogeneous records and ends with a shortlist someone can understand. Invite reviewers to try the plugin and inspect the repository.",
+        "Limit listing API calls",
+        26,
+        8,
+        "Before fetching a page, the importer records an attempt in PostgreSQL. In this test ten workers compete for two slots. Only two succeed. A failed call still counts, and a retry needs another slot. Buyer searches use none.",
       ],
     ],
   },
@@ -285,7 +383,7 @@ export const scenes = chapters.map(({ title, beats }, scene) => {
   return { title, first, last, seconds: beats.reduce((sum, b) => sum + b[2], 0) };
 });
 export const duration = cursor + 1,
-  exportDuration = exportCursor;
+  exportDuration = cues[scenes.at(-1)!.first].exportStart; // The appendix is manual only.
 export const indexAt = (frame: number) =>
   Math.max(
     0,

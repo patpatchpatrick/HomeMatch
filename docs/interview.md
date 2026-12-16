@@ -62,6 +62,8 @@ The first Austin search and photos rendered in ChatGPT. The revised controls and
 
 37. **Rehearsed the handoff between cards and chat.** I used a local test host to change the park priority and budget, compare homes across pages and confirm which IDs went back to the model. A failed context update now shows a warning.
 
+38. **Built the presentation around one Tempe search.** I verified all four ranking examples against the index, then traced one request through the schema, ranking, MCP and React. The [studio](../studio/README.md) keeps deeper tests and the ten-worker quota example in an optional appendix.
+
 ## What I would fund next
 
 - **Walk Score, Bike Score and Transit Score.** Evaluate the [Walk Score API](https://www.walkscore.com/professional/pricing.php) and license offline ranking and display where needed. Check coverage against the EPA baseline.
