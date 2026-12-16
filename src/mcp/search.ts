@@ -10,7 +10,7 @@ import { z } from "zod";
 import { type discoveryBrand, iconUrl } from "./branding.js";
 import { streetOrigin, streetTicket } from "./street.js";
 import { comparisonInput } from "../search/comparison.js";
-import { criteria } from "../search/contracts.js";
+import { criteria } from "../search/schema.js";
 import { describeMarket, type SearchService } from "../search/service.js";
 
 const uri = "ui://homematch/search-v9.html";

@@ -1,4 +1,4 @@
-import { criteria } from "../src/search/contracts.js";
+import { criteria } from "../src/search/schema.js";
 import { expect, it } from "vitest";
 import {
   actualFact,

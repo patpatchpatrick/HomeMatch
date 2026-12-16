@@ -1,3 +1,4 @@
+import { austinSample } from "../domain/regions.js";
 import { z } from "zod";
 import { setTimeout as wait } from "node:timers/promises";
 import { details, image } from "./repliers-sample.js";
@@ -64,7 +65,7 @@ export function normalizeAustin(raw: unknown, request: PageRequest): Page<SaleRe
     const r = parsed.data,
       a = r.address,
       d = r.details;
-    if (a.city !== "Austin" || a.state !== "TX") {
+    if (a.city !== austinSample.city || a.state !== austinSample.state) {
       skipped.outsideMarket++;
       continue;
     }
@@ -104,11 +105,15 @@ export function normalizeAustin(raw: unknown, request: PageRequest): Page<SaleRe
       listedAt: null,
       providerLastSeen: null,
       home: {
-        formattedAddress: line + (a.unitNumber ? " #" + a.unitNumber : "") + ", Austin, TX " + zipCode,
+        formattedAddress:
+          line +
+          (a.unitNumber ? " #" + a.unitNumber : "") +
+          `, ${austinSample.city}, ${austinSample.state} ` +
+          zipCode,
         addressLine1: line,
         addressLine2: a.unitNumber ?? null,
-        city: "Austin",
-        state: "TX",
+        city: austinSample.city,
+        state: austinSample.state,
         zipCode,
         ...r.map,
         propertyType,
@@ -149,7 +154,12 @@ export class RepliersAustin implements SaleProvider {
   constructor(private readonly key: string) {}
   async fetchPage(request: PageRequest) {
     const { market, offset, limit } = request;
-    if (!this.key || market.city !== "Austin" || market.state !== "TX" || offset % limit)
+    if (
+      !this.key ||
+      market.city !== austinSample.city ||
+      market.state !== austinSample.state ||
+      offset % limit
+    )
       throw new FeedError("Expected test credentials and an Austin sample page");
     if (offset) await wait(1100);
     const url = new URL("https://api.repliers.io/listings");
@@ -157,8 +167,8 @@ export class RepliersAustin implements SaleProvider {
       status: "A",
       type: "sale",
       class: "residential",
-      city: "Austin",
-      state: "TX",
+      city: austinSample.city,
+      state: austinSample.state,
       resultsPerPage: String(limit),
       pageNum: String(offset / limit + 1),
       fields: "mlsNumber,boardId,status,type,class,address,map,listPrice,details,lot.squareFeet,images,rooms",

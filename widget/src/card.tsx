@@ -1,6 +1,6 @@
 import { definition, type Rule } from "../../src/search/fields.js";
 import { useState, useId } from "react";
-import type { Destination } from "../../src/search/contracts.js";
+import type { Destination } from "../../src/search/fields.js";
 import { Gallery, Street, Maps } from "./gallery.js";
 import { fixtures, Link } from "./surface.js";
 import { Icon } from "./icon.js";

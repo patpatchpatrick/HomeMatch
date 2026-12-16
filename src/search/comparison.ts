@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { criteria, type Ranked } from "./contracts.js";
+import { criteria } from "./schema.js";
+import { type Ranked } from "./contracts.js";
 import { definition, type Destination, type Field, type Rule, weights } from "./fields.js";
 import type { Results } from "./service.js";
 

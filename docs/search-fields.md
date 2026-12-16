@@ -1,6 +1,6 @@
 # What HomeMatch can search
 
-The [field registry](../src/search/fields.ts) defines the 19 fields, their units, valid comparisons and value types. The [shared filter editor](../widget/src/rule-editor.tsx) and [MCP contract](../src/search/contracts.ts) use it together. A buyer can require three bedrooms and prefer four. The same bedroom count supports both decisions.
+The [field registry](../src/search/fields.ts) defines the 19 fields, their units, valid comparisons and value types. The [shared filter editor](../widget/src/rule-editor.tsx) and [MCP contract](../src/search/schema.ts) use it together. A buyer can require three bedrooms and prefer four. The same bedroom count supports both decisions.
 
 The December 15, 2026 local index has 3,223 real RentCast sale snapshots in Arizona and 499 simulated Repliers examples in Austin. Each home has one indexed sale. Searches separate the two datasets. Counts measure this partial index only.
 

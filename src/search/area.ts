@@ -1,4 +1,5 @@
-import type { Candidate, Destination } from "./contracts.js";
+import type { Destination } from "./fields.js";
+import type { Candidate } from "./contracts.js";
 
 const noun: Record<Destination, string> = {
   park: "a park",

@@ -17,7 +17,7 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 import { createHttpServer, createStreetServer } from "../../src/mcp/http.js";
 import { applyRecords } from "../../src/ingestion/property-records.js";
 import { normalizeRecords } from "../../src/providers/property-records.js";
-import { indexPlaces } from "../../src/ingestion/places.js";
+import { indexPlaces } from "../../src/ingestion/index-amenities.js";
 
 const { db, pool, init, close } = isolatedDatabase();
 beforeAll(async () => {

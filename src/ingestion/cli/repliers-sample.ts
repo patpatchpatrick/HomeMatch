@@ -1,3 +1,4 @@
+import { austinSample } from "../../domain/regions.js";
 import "dotenv/config";
 import { parseArgs } from "node:util";
 import { z } from "zod";
@@ -18,7 +19,7 @@ async function run() {
   });
   const pages = z.coerce.number().int().min(1).max(6).parse(values.pages);
   const offset = z.coerce.number().int().min(0).max(500).multipleOf(100).parse(values.offset);
-  const market = { city: "Austin", state: "TX" };
+  const market = austinSample;
   if (!values.live || values["dry-run"])
     return console.log({ dryRun: true, market, dataset: "sample", pages, offset, maxAttempts: pages });
   const key = process.env.REPLIERS_API_KEY;

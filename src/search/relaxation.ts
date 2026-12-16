@@ -1,4 +1,5 @@
-import type { Criteria, FieldCoverage, PropertySearchBackend, Query } from "./contracts.js";
+import type { Criteria } from "./schema.js";
+import type { FieldCoverage, PropertySearchBackend, Query } from "./contracts.js";
 import { definition, type Rule } from "./fields.js";
 import { rulesFor, withRules } from "./normalize.js";
 
@@ -23,8 +24,9 @@ export function reviewUnknown(
       if (!c.unknown || c.importance !== "required" || c.operator === "unknown") return [];
       if (total && c.known > c.unknown && definition(c.field).kind === "number") return [];
       if (rules.some((r, j) => j !== i && r.field === c.field && r.importance === "required")) return [];
-      const next = rules.map((rule, j): Rule =>
-        i === j ? { field: rule.field, operator: "unknown", importance: "required" } : rule,
+      const next = rules.map(
+        (rule, j): Rule =>
+          i === j ? { field: rule.field, operator: "unknown", importance: "required" } : rule,
       );
       const label = `Show ${c.unknown} ${c.unknown === 1 ? "home" : "homes"} with unknown ${missingFact(c).toLowerCase()}`;
       return [{ review: true, label, total: c.unknown, criteria: withRules(input, next) }];

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { criteria } from "../src/search/contracts.js";
+import { criteria } from "../src/search/schema.js";
 import { rulesFor } from "../src/search/normalize.js";
 import { availableFields, initial } from "../widget/src/rule-editor.js";
 import { refine } from "../widget/src/refinements.js";

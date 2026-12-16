@@ -1,4 +1,4 @@
-import type { Criteria } from "./contracts.js";
+import type { Criteria } from "./schema.js";
 import { definition, importanceLevels, type Field, type Rule } from "./fields.js";
 
 // Older MCP clients can still send the original named filters. Resolve those

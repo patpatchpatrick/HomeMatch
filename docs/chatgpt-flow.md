@@ -83,7 +83,7 @@ For each requirement, `fieldCoverage` counts homes meeting every other requireme
 | --- | --- |
 | Instructions ChatGPT reads and response formatting | [MCP tool registration](../src/mcp/search.ts) |
 | Fields, comparisons and units | [Registry](../src/search/fields.ts) |
-| Valid filters and limits | [Search contract](../src/search/contracts.ts) |
+| Valid filters and limits | [Search contract](../src/search/schema.ts) |
 | Coverage, evidence and messages | [Search service](../src/search/service.ts) |
 | Comparison, follow-up suggestions and presentation | [Comparison service](../src/search/comparison.ts) and [side-by-side view](../widget/src/comparison.tsx) |
 | Measured alternative searches | [Relaxation](../src/search/relaxation.ts) |

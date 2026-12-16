@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { definition, type Field, type Rule } from "../../src/search/fields.js";
-import type { Criteria } from "../../src/search/contracts.js";
+import type { Criteria } from "../../src/search/schema.js";
 import { withRules } from "../../src/search/normalize.js";
 import { availableFields, initial, RuleRows, submittedRules } from "./rule-editor.js";
 

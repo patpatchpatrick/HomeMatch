@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import { criteria, type Criteria } from "../src/search/contracts.js";
+import { criteria, type Criteria } from "../src/search/schema.js";
 import { rulesFor } from "../src/search/normalize.js";
 import { CriteriaSummary } from "../widget/src/criteria-summary.js";
 

@@ -58,6 +58,8 @@ The first Austin search and photos rendered in ChatGPT. The revised controls and
 
 35. **Replayed the reviewer's edge cases.** I caught a duplicated bedroom preference that inflated fit and a stale offset that hid valid homes. I tested both with controlled fixtures and made the preview identify its synthetic data through every property tool.
 
+36. **Made the search decisions easier to inspect.** I separated field definitions, bound SQL, outcome classification and explanations. I kept scoring in the database and tested every registered field against the SQL map.
+
 ## What I would fund next
 
 - **Walk Score, Bike Score and Transit Score.** Evaluate the [Walk Score API](https://www.walkscore.com/professional/pricing.php) and license offline ranking and display where needed. Check coverage against the EPA baseline.

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { areaContext, walkabilityBand } from "../src/search/area.js";
-import { criteria } from "../src/search/contracts.js";
+import { criteria } from "../src/search/schema.js";
 
 test("EPA class edges match the published bands", () => {
   expect([5.75, 5.76, 10.5, 10.51, 15.25, 15.26].map(walkabilityBand)).toEqual([

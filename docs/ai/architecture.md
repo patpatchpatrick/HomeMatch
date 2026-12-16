@@ -24,13 +24,13 @@ MCP handlers validate and translate. Each HTTP request is stateless. Components 
 
 Add a SaleProvider in src/providers that validates its feed and returns normalized pages. Keep launch options and credentials in src/ingestion/cli. Pass the adapter to ingest.ts for pagination and run tracking. Keep transactional page writes in save-page.ts. Each fetchPage performs one request. Put pagination and retry policy in the orchestrator so the database reserves every attempt. Identity is scoped by provider. A second feed may describe the same physical home until an explicit identity rule exists.
 
-The [offline importers](../data-sources.md) merge property facts and nearby evidence into separate JSONB keys, upsert the OSM catalog by provider ID, and register reviewed Google links in property_images. Street previews load only on user action. The imagery and amenity provider interfaces describe future automated lookups. Search never performs enrichment requests.
+The [offline importers](../data-sources.md) merge property facts and nearby evidence into separate JSONB keys, upsert the OSM catalog by provider ID, and register reviewed Google links in property_images. Street previews load only on user action. See [the pilot index](../../src/enrichment/README.md) for experiments and operational dependencies. Search never performs enrichment requests.
 
 ## Query path
 
 The process creates one database pool and injects a SearchService with a PostgresSearchBackend. The backend accepts validated criteria, filters exact city/state pairs, applies inclusive numeric comparisons and uses ST_DWithin for a radius. Each requested preference earns its full weight when its threshold is met. Low, medium and high contribute 1, 2 and 3. Unknowns earn zero and reduce evidence coverage. Relevance sorts by earned fit, then lower confirmed miss weight, then stable IDs. Price sorts use price and stable IDs. Only the requested page reaches Node.
 
-For a new search field, add its public definition to `src/search/fields.ts`, a fixed SQL expression to `src/search/postgres.ts` and tests for present, missing and contradictory evidence. `normalize.ts` converts older calls to rules. SQL grades each rule and computes field coverage before pagination. The service explains those same grades. The preview and MCP validation share the registry.
+For a new search field, add its public definition to `src/search/fields.ts`, a fixed SQL expression to `src/search/field-expressions.ts` and tests for present, missing and contradictory evidence. `normalize.ts` converts older calls to rules. SQL grades each rule and computes field coverage before pagination. The service explains those same grades. The preview and MCP validation share the registry.
 
 The React results bundle uses the MCP Apps bridge in ChatGPT. The loopback browser preview adds a simple form and uses the SDK client over the same HTTP endpoint. Both displays share one results component. The separate fixture server uses tests/database.ts and a generated database on port 55433.
 

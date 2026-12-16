@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { readFile } from "node:fs/promises";
 import { openLocalDatabase } from "../db/client.js";
-import { indexPlaces } from "../ingestion/places.js";
+import { indexPlaces } from "../ingestion/index-amenities.js";
 const read = async (path: string): Promise<unknown> => JSON.parse(await readFile(path, "utf8"));
 const austin = process.argv[2] === "--austin";
 const db = openLocalDatabase();

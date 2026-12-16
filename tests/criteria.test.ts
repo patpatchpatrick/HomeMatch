@@ -1,5 +1,6 @@
+import { expressions } from "../src/search/field-expressions.js";
 import { expect, test } from "vitest";
-import { criteria, ruleSchema } from "../src/search/contracts.js";
+import { criteria, ruleSchema } from "../src/search/schema.js";
 import { definition, fieldNames, maxRules } from "../src/search/fields.js";
 import { rulesFor, withRules } from "../src/search/normalize.js";
 
@@ -126,4 +127,9 @@ test("inclusive bounds and a different preference can coexist", () => {
       ],
     }).success,
   ).toBe(true);
+});
+
+test("every public field has one fixed server-owned SQL mapping", () => {
+  expect(Object.keys(expressions).sort()).toEqual([...fieldNames].sort());
+  expect(rulesFor(criteria.parse({ cities }))).toEqual([]);
 });

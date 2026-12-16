@@ -13,3 +13,6 @@ export const regions = {
   },
 };
 export type Region = keyof typeof regions;
+
+// The Repliers agreement and adapter currently cover one simulated market.
+export const austinSample = { city: regions.austin.cities[0]!, state: regions.austin.state };
