@@ -51,7 +51,7 @@ The controller keeps the full presenter notes as talking points. Reading them ve
 
 ## What to explain
 
-Use [the code tour](../docs/code-tour.md) to prepare. Show why search can run without spending listing quota. Trace the two providers, the home and offer relationships, and the bedroom rule before the ranking animation. Show how the same tools support conversation and widget actions. Close with the one-dollar test, future decisions and the URLs. Verify repository access separately before sharing the closing slide.
+Use [the code tour](../docs/code-tour.md) to prepare. Show why search can run without spending listing quota. Trace the two providers, the home and offer relationships, and the bedroom rule before the ranking animation. Show how the same tools support conversation and widget actions. Close with testing, error handling, future decisions and the URLs. Verify repository access separately before sharing the closing slide.
 
 For a faster walkthrough, jump from the module overview to **Follow one request**, show the provider mapping, the full ER diagram at **Save the park distance**, and **Named filters**. Keep the filter and reorder animation. Jump to the five tool list, response channels and React refinement. Finish with future work and the closing. The appendix has real code excerpts, synthetic test cases, failure states and the request budget race.
 
@@ -76,7 +76,7 @@ The [slide SQL](src/tempe-page.sql) is a runnable, read-only version of this one
 - The [tool description](../src/mcp/search.ts) tells ChatGPT to disclose measurable substitutes. The [schema](../src/search/schema.ts) allows `proxyFor: "office space"` on bedrooms. ChatGPT chooses whether to suggest a fourth bedroom for a buyer who needs three. The label explains the choice without adding points or verifying a dedicated office.
 - Zod checks incoming values at runtime. The MCP SDK advertises the allowed inputs to the client. A bedroom count of 3.5 fails validation. [Output schemas](../src/mcp/widget-envelope.ts) also describe the structured fields the widget needs.
 - Advance after **Three response channels** for the [actual local response excerpt](assets/tempe-response.json). It keeps selected fields from the first home, the complete text summary and that listing’s empty gallery. The listing ID connects them. The score is on a 0–1 scale. A value of 1 displays as 100/100. Keep signed media tickets and unreviewed payloads out of the studio.
-- After the comparison, advance directly to future work and the close. The one-dollar price test is available in the optional appendix.
+- After the comparison, cover testing and error handling. On **Where I’d take HomeMatch next**, use **Search reliability** to describe a future test of retrying a timed-out budget change without losing the other filters. The one-dollar price test is available in the optional appendix.
 
 ### How the request runs
 

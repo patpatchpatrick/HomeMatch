@@ -369,7 +369,7 @@ const chapters: Chapter[] = [
         "Future work",
         23,
         13,
-        "I’d start with licensed coverage, freshness checks and source reconciliation. Evaluate ranking with buyers and measure route distances. Move jobs into separate workers only if refresh load or search latency makes that worthwhile.",
+        "I’d expand licensed coverage and test the ranking against buyers’ shortlists. For reliability, I’d simulate a timeout after a buyer changes the budget. Can they retry with the new budget and all their other filters intact?",
       ],
       [
         "Closing",

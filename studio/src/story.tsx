@@ -1,4 +1,4 @@
-import { MapPin, Search, Route, ListFilter, Database, BedDouble, Trees, Check, X } from "lucide-react";
+import { MapPin, Search, ShieldCheck, ListFilter, Database, BedDouble, Trees, Check, X } from "lucide-react";
 import { Scoring } from "./search-flow";
 import { assets } from "../.generated/assets";
 import {
@@ -224,7 +224,7 @@ export function Closing({ m }: { m: Motion }) {
         [
           [Database, "More coverage", "License new feeds. Reconcile duplicates and stale offers."],
           [ListFilter, "Better ranking", "Test the order against real buyer shortlists."],
-          [Route, "Travel times", "Compare routes to the places people visit."],
+          [ShieldCheck, "Search reliability", "Test timeouts and let buyers retry with their filters intact."],
         ] as const
       ).map(([Icon, title, sub], i) => (
         <div
