@@ -1,15 +1,9 @@
 export const FPS = 30;
 export const WIDTH = 1920,
   HEIGHT = 1080;
-export const prompts = [
-  "Find homes in Tempe, Arizona with at least three bedrooms and a price up to $650,000. A park within half a mile is a strong preference.",
-  "I work remotely. Give a fourth bedroom medium priority as a possible office. Keep the park more important and keep my other criteria.",
-  "Compare the first and third homes for my priorities. What would I give up by picking the cheaper home?",
-];
-
 // Each row sets the manual animation length in frames and its total screen time
 // in the silent export. Speaking time never controls the interactive player.
-type Beat = [label: string, frames: number, seconds: number, note: string, prompt?: number];
+type Beat = [label: string, frames: number, seconds: number, note: string];
 type Chapter = { title: string; beats: Beat[] };
 const chapters: Chapter[] = [
   {
@@ -25,57 +19,19 @@ const chapters: Chapter[] = [
         "The idea",
         22,
         6,
-        "I built HomeMatch for HiringCafe. Describe the home you want in ChatGPT, then see which trade-offs each match involves.",
-      ],
-    ],
-  },
-  {
-    title: "Product demo",
-    beats: [
-      [
-        "The first question",
-        23,
-        13,
-        "Switch OBS to the ChatGPT window now, or continue through the offline captures. Select HomeMatch in a fresh chat.",
-        0,
-      ],
-      [
-        "Ranked homes",
-        24,
-        16,
-        "Show the count and the first card. The budget and bedroom floor are firm. A nearby park is a preference. Coverage is a partial Tempe sales snapshot.",
-      ],
-      [
-        "Inside a home",
-        22,
-        15,
-        "Open View property details, then Around this home. Point out the unknown pool status. The EPA index measures an area and park distances are straight-line.",
-      ],
-      [
-        "Refine the search",
-        28,
-        20,
-        "Ask for an extra bedroom. An office is an interpretation, so disclose it. Watch the order change while the budget and location stay fixed.",
-        1,
-      ],
-      [
-        "Compare the shortlist",
-        27,
-        18,
-        "Compare the new first and third results. Show how two homes can earn the same fit while differing on cost, space and park distance.",
-        2,
-      ],
-      [
-        "Back from ChatGPT",
-        22,
-        6,
-        "For a live demo, jump directly here before switching OBS back to the presentation. The next scene follows the query through the system.",
+        "Show the live search in ChatGPT now. While OBS is still on ChatGPT, advance once to the architecture overview. Then switch OBS back to Slides.",
       ],
     ],
   },
   {
     title: "System architecture",
     beats: [
+      [
+        "One codebase, two paths",
+        23,
+        9,
+        "I kept this in one TypeScript project. Offline commands prepare the data. The read-only server answers questions. Both use the same property model and database.",
+      ],
       [
         "Data sources",
         20,
@@ -86,7 +42,7 @@ const chapters: Chapter[] = [
         "Prepare the index",
         22,
         6,
-        "The CLI owns request budgets and normalization. Enrichment is a separate offline pass.",
+        "Each adapter translates its feed. The import command handles paging, retries and spending limits. Separate jobs add nearby places and area scores.",
       ],
       [
         "Store the records",
@@ -104,13 +60,19 @@ const chapters: Chapter[] = [
         "Connect ChatGPT",
         22,
         6,
-        "ChatGPT supplies the intent. The read-only MCP tools validate inputs and call the same search service used by the widget.",
+        "ChatGPT interprets the conversation and hosts our React widget. Both use the same tools for search, details and comparisons. The other two check coverage and connectivity.",
       ],
       [
         "Follow one request",
         54,
         11,
         "Trace the request into PostgreSQL and the ranked page back to ChatGPT. Search reads the prepared index, so a follow-up needs no listing API call.",
+      ],
+      [
+        "Why PostgreSQL?",
+        23,
+        10,
+        "Price, bedrooms and location are structured filters. PostgreSQL handles sorting and PostGIS handles distances. One database avoids syncing a second search index. I’d reconsider if measured latency or text search needs justify it.",
       ],
     ],
   },
@@ -121,7 +83,7 @@ const chapters: Chapter[] = [
         "Source record",
         20,
         5,
-        "Follow the Juniper Street property from the initial Tempe search. This is a partial RentCast snapshot.",
+        "Follow one real indexed Tempe example on Juniper Street. This is a partial RentCast snapshot.",
       ],
       [
         "Normalize",
@@ -147,6 +109,18 @@ const chapters: Chapter[] = [
         5,
         "An authorized feed could implement SaleProvider. Each provider needs field mapping, coverage checks and display rights.",
       ],
+      [
+        "One field from two feeds",
+        24,
+        8,
+        "The two providers spell bedroom count differently. Each adapter converts it to the same field. If the source omits it, we preserve that uncertainty.",
+      ],
+      [
+        "Limit listing API calls",
+        26,
+        8,
+        "Before fetching a page, the importer records an attempt in PostgreSQL. In this test ten workers compete for two slots. Only two succeed. A failed call still counts, and a retry needs another slot. Buyer searches use none.",
+      ],
     ],
   },
   {
@@ -156,7 +130,7 @@ const chapters: Chapter[] = [
         "The refined request",
         22,
         5,
-        "Return to the same Tempe search. We’ll follow just four indexed homes to make the order easy to see.",
+        "Take a Tempe buyer who needs three bedrooms and would like four. We’ll follow just four indexed homes to make the order easy to see.",
       ],
       [
         "Structured intent",
@@ -236,34 +210,34 @@ const chapters: Chapter[] = [
     title: "Inside the code",
     beats: [
       [
-        "One TypeScript project",
-        23,
-        7,
-        "One repository with separate CLI and HTTP entry points. Keeping providers, search and presentation separate keeps this prototype easy to change.",
-      ],
-      [
-        "Search backend",
+        "The field registry",
         23,
         9,
-        "Open the actual PostgresSearchBackend. The field registry determines allowed operators and SQL expressions.",
+        "The registry describes the choices shown in the editor and the checks exposed to ChatGPT. Three is the editor’s starting value. It only becomes a filter if the buyer asks for it.",
       ],
       [
-        "Requirements and weights",
-        20,
-        10,
-        "IS DISTINCT FROM 1 excludes both failed and unknown requirements. Weighted points use zero for missing evidence. The tie-break counts confirmed misses separately.",
+        "From distance to rule",
+        23,
+        8,
+        "A park within half a mile becomes one rule. The operator lte means at most. We preserve the priority from the request. The backend maps park to a stored distance in miles.",
       ],
       [
-        "Request budget",
-        26,
-        10,
-        "One database statement reserves quota before each request, including retries. The conditional update protects the last available attempt even under concurrency.",
+        "One field, two priorities",
+        22,
+        8,
+        "This unit test checks the rules we derive from the same request. The operator gte means at least. Three bedrooms decide eligibility. A fourth adds points for a possible office.",
       ],
       [
-        "Hard-filter tests",
+        "Test with known homes",
         25,
         10,
-        "The integration suite uses a separate PostGIS database. Show the over-budget, missing bedroom and unsupported-feature checks. These test structured search. ChatGPT interpretation needs its own rehearsal.",
+        "The test creates a fresh PostGIS database, imports synthetic listings and runs the real search. A Tempe row is rejected during import. Two Scottsdale homes qualify. The cheapest has no confirmed bedroom count.",
+      ],
+      [
+        "Move the limit by one dollar",
+        25,
+        7,
+        "The $605,000 home qualifies exactly at the ceiling. Lower the cap one dollar and there are no eligible homes. This catches off-by-one mistakes. ChatGPT interpretation gets a separate live check.",
       ],
       [
         "Failure states",
@@ -295,14 +269,14 @@ const chapters: Chapter[] = [
 let cursor = 0,
   exportCursor = 0;
 export const cues = chapters.flatMap(({ title, beats }, scene) =>
-  beats.map(([label, frames, seconds, note, prompt], step) => {
+  beats.map(([label, frames, seconds, note], step) => {
     const start = cursor,
       exportStart = exportCursor;
     cursor += frames;
     exportCursor += seconds * FPS;
     if (!Number.isInteger(frames) || frames <= 0 || frames > seconds * FPS)
       throw Error("Invalid checkpoint " + label);
-    return { title, scene, step, label, note, prompt, start, frame: cursor, exportStart, seconds };
+    return { title, scene, step, label, note, start, frame: cursor, exportStart, seconds };
   }),
 );
 export const scenes = chapters.map(({ title, beats }, scene) => {

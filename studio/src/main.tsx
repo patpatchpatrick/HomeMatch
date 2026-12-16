@@ -5,7 +5,6 @@ import {
   ArrowRight,
   Check,
   ChevronLeft,
-  ChevronRight,
   Copy,
   ExternalLink,
   Maximize,
@@ -28,7 +27,6 @@ import {
   FPS,
   WIDTH,
   HEIGHT,
-  prompts,
   destination,
   time,
 } from "./timeline";
@@ -307,17 +305,6 @@ function Studio() {
                 <NotebookPen />
                 {cue.label}
               </span>
-              <div className="buttons">
-                {scene === 1 && step < 5 && (
-                  <button onClick={() => go(chapter.last)} disabled={locked}>
-                    Return from demo
-                    <ChevronRight />
-                  </button>
-                )}
-                {cue.prompt !== undefined && (
-                  <CopyButton key={cue.prompt} label="Copy prompt" value={prompts[cue.prompt]} />
-                )}
-              </div>
             </div>
             <p>{cue.note}</p>
           </div>

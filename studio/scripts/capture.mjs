@@ -27,20 +27,6 @@ try {
     return r;
   };
   const initial = await run("search_homes", args);
-  const refined = await run("search_homes", {
-    ...initial.structuredContent.criteria,
-    preferences: [{ field: "bedrooms", target: 4, importance: "medium", proxyFor: "office space" }],
-  });
-  const { homes, criteria } = refined.structuredContent;
-  const pair = await run("compare_homes", {
-    criteria,
-    propertyIds: [homes[0].propertyId, homes[2].propertyId],
-  });
-  console.log(
-    initial.structuredContent.total,
-    homes.slice(0, 3).map((h) => [h.bedrooms, h.price, h.score]),
-    pair.structuredContent.takeaway,
-  );
   const page = await browser.newPage({
     viewport: { width: 768, height: 1600 },
     colorScheme: "dark",
@@ -73,20 +59,9 @@ try {
     { html, initial },
   );
   const frame = page.frames()[1];
-  const capture = async (name, selector) => {
-    const el = frame.locator(selector).first();
-    await el.waitFor({ timeout: 6000 });
-    await el.screenshot({ path: `assets/${name}.png` });
-  };
-  await capture("result", "article");
-  await frame.locator("article").first().locator(".property-details summary").click();
-  await capture("details", ".property-details");
-  await page.evaluate((r) => window.show(r), refined);
-  await frame.getByText("4+ bedrooms", { exact: true }).first().waitFor({ timeout: 5000 });
-  await frame.locator(".breakdown > summary").first().click();
-  await capture("refined", "article");
-  await page.evaluate((r) => window.show(r), pair);
-  await capture("comparison", ".compare-table");
+  const card = frame.locator("article").first();
+  await card.waitFor({ timeout: 6000 });
+  await card.screenshot({ path: "assets/result.png" });
 } finally {
   await browser.close();
   await client.close();

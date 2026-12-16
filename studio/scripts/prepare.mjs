@@ -1,35 +1,41 @@
-// Build an offline, explicit allowlist. Never serve the project directory or an environment file.
+// Bundle an explicit local allowlist. Never serve the working directory.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 const uri = (file, mime) => "data:" + mime + ";base64," + readFileSync(file).toString("base64");
 const assets = {
   logo: uri("../widget/assets/HomeMatch-logo.svg", "image/svg+xml"),
-
   font: uri("node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2", "font/woff2"),
-  ...Object.fromEntries(
-    ["result", "details", "refined", "comparison"].map((name) => [
-      name,
-      uri("assets/" + name + ".png", "image/png"),
-    ]),
-  ),
+  result: uri("assets/result.png", "image/png"),
 };
-const code = [
-  ["src/search/postgres.ts", 'if (rule.importance === "required") {', 11, [2, 3, 9]],
-  ["src/ingestion/budget.ts", "WITH reservation AS (", 11, [4, 5, 6]],
-  ["tests/integration/database.test.ts", 'test("hard filters exclude', 13, [3, 4, 10, 12]],
-].map(([path, needle, size, focus]) => {
+function excerpt(path, ...ranges) {
   const source = readFileSync("../" + path, "utf8").split("\n");
-  const start = source.findIndex((line) => line.includes(needle));
-  if (start < 0) throw Error("Review excerpt for " + path);
-  const lines = source.slice(start, start + size);
-  const pad = Math.min(...lines.filter(Boolean).map((l) => l.search(/\S/)));
-  return { path, first: start + 1, focus, lines: lines.map((l) => l.slice(pad)) };
-});
+  const lines = ranges.flatMap(([needle, size = 1]) => {
+    const first = source.findIndex((line) => line.includes(needle));
+    if (first < 0 || first + size > source.length) throw Error("Review excerpt for " + path);
+    return source.slice(first, first + size).map((text, i) => ({ number: first + i + 1, text }));
+  });
+  const pad = Math.min(...lines.filter((l) => l.text.trim()).map((l) => l.text.search(/\S/)));
+  return { path, lines: lines.map((l) => ({ ...l, text: l.text.slice(pad) })) };
+}
+const excerpts = {
+  rentcast: excerpt("src/providers/rentcast.ts", ["bedrooms: row.bedrooms", 3]),
+  repliers: excerpt("src/providers/repliers.ts", ["bedrooms: d.numBedrooms", 3]),
+  fields: excerpt(
+    "src/search/fields.ts",
+    ["export const fields =", 4],
+    ["pool: flag("],
+    ["park: distance("],
+    ["grocery: distance("],
+  ),
+  normalize: excerpt("src/search/normalize.ts", ["for (const place of input.nearby)", 7]),
+  bedroom: excerpt("tests/criteria.test.ts", ["const input = criteria.parse({", 9]),
+  boundary: excerpt("tests/integration/database.test.ts", ["const atLimit = await service.search", 5]),
+};
 mkdirSync(".generated", { recursive: true });
 writeFileSync(
   ".generated/assets.ts",
   "export const assets = " +
     JSON.stringify(assets) +
     ";\nexport const excerpts = " +
-    JSON.stringify(code, null, 2) +
+    JSON.stringify(excerpts, null, 2) +
     ";\n",
 );

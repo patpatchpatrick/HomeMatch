@@ -3,11 +3,9 @@ import {
   Database,
   MessagesSquare,
   FileStack,
-  Terminal,
   MapPin,
   Layers,
   House,
-  ArrowRight,
   ShieldCheck,
   Search,
   CodeXml,
@@ -22,103 +20,20 @@ import {
   green,
   sky,
   dim,
-  white,
   mono,
   box,
   row,
   center,
   panel,
-  caps,
   lift,
 } from "./design";
-import { excerpts } from "../.generated/assets";
-import { credit, Shot } from "./story";
-
-export function Architecture({ m }: { m: Motion }) {
-  const { show, step, p } = m;
-  const pulse = (i: number) => (step === 5 ? p * 6 - i : undefined);
-  return (
-    <Frame
-      m={m}
-      title="Prepare once. Search on every turn."
-      source="* Repliers provides simulated Austin listings.   ·   The search runs without a listing API call."
-    >
-      <div style={{ ...box(103, 319, 800), ...caps, color: sky, ...lift(show(0)) }}>Offline import</div>
-      <Node
-        x={103}
-        y={386}
-        w={522}
-        icon={FileStack}
-        color={sky}
-        label="Listings + location"
-        sub="RentCast, Repliers*, OSM, EPA"
-        v={show(0)}
-      />
-      <Line x={634} y={468} w={126} color={sky} v={show(1)} />
-      <Node
-        x={769}
-        y={386}
-        w={492}
-        icon={Terminal}
-        color={sky}
-        label="Ingestion CLI"
-        sub="Normalize, save, enrich"
-        v={show(1, 0.12)}
-      />
-      <Line x={1270} y={468} w={116} color={sky} v={show(2)} pulse={step === 2 ? p : undefined} />
-      <div
-        style={{
-          ...box(1395, 386, 420, 470),
-          ...panel,
-          ...lift(show(2)),
-          padding: "46px 40px",
-          borderColor: step === 5 ? green : "#385552",
-        }}
-      >
-        <Badge icon={Database} size={78} />
-        <div style={{ fontSize: 44, fontWeight: 650, marginTop: 24 }}>PostgreSQL</div>
-        <div style={{ fontSize: 30, color: dim, marginTop: 10 }}>PostGIS · GiST</div>
-        <div
-          style={{
-            ...lift(show(3)),
-            borderTop: "2px solid #354446",
-            paddingTop: 28,
-            marginTop: 46,
-            fontSize: 32,
-            lineHeight: 1.6,
-          }}
-        >
-          Filter → Rank
-          <br />
-          Sort → Page
-        </div>
-      </div>
-      <div style={{ ...box(103, 620, 900), ...caps, color: green, ...lift(show(3)) }}>Read-only request</div>
-      {(
-        [
-          [MessagesSquare, "ChatGPT", "User intent"],
-          [Server, "MCP server", "Validate tools"],
-          [Search, "SearchService", "Check coverage"],
-        ] as const
-      ).map(([icon, label, sub], i) => {
-        const x = 103 + 430 * i;
-        return (
-          <div key={label} style={box(0, 0, 1920)}>
-            <Node x={x} y={692} w={340} icon={icon} label={label} sub={sub} v={show(i === 2 ? 3 : 4)} />
-            <Line x={x + 347} y={748} w={76} v={show(i === 2 ? 3 : 4)} pulse={pulse(i)} />
-            <Line x={x + 423} y={807} w={-76} v={show(5)} color={sky} pulse={pulse(5 - i)} />
-          </div>
-        );
-      })}
-      <div style={{ ...box(104, 891, 1150), ...row, ...lift(show(5)), color: sky, fontSize: 29 }}>
-        ← Ranked page with match evidence
-      </div>
-    </Frame>
-  );
-}
+import { assets } from "../.generated/assets";
+import { ProviderFields, Budget } from "./walkthrough";
 
 export function Ingestion({ m }: { m: Motion }) {
   const { show, step } = m;
+  if (step === 5) return <ProviderFields m={m} />;
+  if (step === 6) return <Budget m={m} />;
   return (
     <Frame
       m={m}
@@ -189,7 +104,11 @@ export function Integration({ m }: { m: Motion }) {
   const { show, step, p } = m;
   if (step === 5)
     return (
-      <Frame m={m} title="One response powers the card" source={credit}>
+      <Frame
+        m={m}
+        title="One response powers the card"
+        source="HomeMatch widget capture   ·   Tempe, AZ   ·   Partial RentCast snapshot   ·   Dec 15, 2026"
+      >
         <div style={{ ...box(107, 363, 760), ...lift(show(5)) }}>
           <Tag>
             <CodeXml />
@@ -205,7 +124,16 @@ export function Integration({ m }: { m: Motion }) {
           </div>
         </div>
         <div style={lift(show(5))}>
-          <Shot name="result" x={1095} y={287} w={608} h={645} />
+          <div
+            style={{
+              ...box(1095, 287, 608, 645),
+              overflow: "hidden",
+              borderRadius: 25,
+              boxShadow: "0 28px 76px #0006,0 0 0 2px #3b4748",
+            }}
+          >
+            <img style={{ display: "block", width: "100%" }} src={assets.result} />
+          </div>
         </div>
       </Frame>
     );
@@ -293,162 +221,6 @@ export function Integration({ m }: { m: Motion }) {
           ))}
         </div>
       )}
-    </Frame>
-  );
-}
-export function Engineering({ m }: { m: Motion }) {
-  const { step, show } = m;
-  if (step === 0)
-    return (
-      <Frame
-        m={m}
-        title="A modular monolith in TypeScript"
-        source="One PostgreSQL database   ·   Shared contracts   ·   Two entry points"
-      >
-        {(
-          [
-            [FileStack, "Providers", "Map external fields"],
-            [Terminal, "Ingestion", "Control API spend"],
-            [Database, "Persistence", "PostgreSQL + PostGIS"],
-            [Search, "Search", "Filter and rank"],
-            [Server, "MCP", "Expose read-only tools"],
-            [Layers, "Widget", "Render the result"],
-          ] as const
-        ).map(([icon, label, sub], i) => (
-          <Node
-            key={label}
-            x={105 + (i % 3) * 580}
-            y={350 + Math.floor(i / 3) * 260}
-            w={548}
-            h={222}
-            label={label}
-            sub={sub}
-            icon={icon}
-            v={show(0, i * 0.07)}
-            active={i === 3}
-          />
-        ))}
-      </Frame>
-    );
-  if (step === 5)
-    return (
-      <Frame
-        m={m}
-        title="An empty page can mean different things"
-        source="SearchService outcomes   ·   Errors travel separately through MCP"
-      >
-        {["No eligible homes", "Outside coverage", "Unverifiable requirement", "Query failed"].map(
-          (state, i) => (
-            <div
-              key={state}
-              style={{
-                ...row,
-                ...box(105, 310 + i * 153, 1710, 132),
-                ...lift(show(5, i * 0.1)),
-                borderBottom: "2px solid #344246",
-                fontSize: 39,
-              }}
-            >
-              <div style={{ width: 645 }}>{state}</div>
-              <ArrowRight color={green} size={40} />
-              <div style={{ marginLeft: 62, color: dim }}>
-                {
-                  [
-                    "Offer a change to the search",
-                    "Suggest indexed markets",
-                    "Explain the missing evidence",
-                    "Return a tool error",
-                  ][i]
-                }
-              </div>
-            </div>
-          ),
-        )}
-      </Frame>
-    );
-  const block = excerpts[Math.max(0, step - 2)];
-  const size = Math.min(30, Math.floor(1540 / Math.max(...block.lines.map((l) => l.length)) / 0.61));
-  const height = 538 / block.lines.length;
-  const v = step === 2 ? 1 : show(step);
-  return (
-    <Frame
-      m={m}
-      title={
-        [
-          "",
-          "Inside the search backend",
-          "Require proof. Weight preferences.",
-          "Reserve quota before each request",
-          "Test the hard constraints",
-        ][step]
-      }
-    >
-      <div
-        style={{
-          ...box(105, 295, 1710, 663),
-          ...panel,
-          overflow: "hidden",
-          opacity: v,
-          transform: `scale(${0.88 + 0.12 * v})`,
-          transformOrigin: "24% 80%",
-          fontFamily: mono,
-          letterSpacing: "normal",
-        }}
-      >
-        <div
-          style={{
-            ...row,
-            height: 83,
-            background: "#212e32",
-            paddingLeft: 42,
-            color: sky,
-            fontSize: 29,
-            marginBottom: 20,
-          }}
-        >
-          <CodeXml size={36} />
-          {block.path}
-        </div>
-        {block.lines.map((line, i) => {
-          const highlight = step > 1 && block.focus.includes(i + 1);
-          return (
-            <div
-              key={i}
-              style={{
-                ...row,
-                height,
-                fontSize: size,
-                color: highlight ? white : "#c0cdcf",
-                borderLeft: "6px solid " + (highlight ? green : "transparent"),
-                background: highlight ? `rgba(66,217,144,${0.14 * show(step)})` : "",
-                whiteSpace: "pre",
-              }}
-            >
-              <span
-                style={{
-                  width: 92,
-                  textAlign: "right",
-                  color: highlight ? green : "#849699",
-                  marginRight: 12,
-                }}
-              >
-                {block.first + i}
-              </span>
-              <span>
-                {line
-                  .split(
-                    /(\b(?:if|else|const|await|async|expect|WITH|AS|SET|INSERT INTO|WHERE|SELECT|RETURNING|UPDATE|ON CONFLICT)\b)/,
-                  )
-                  .map((part, j) => (
-                    <span key={j} style={{ color: j % 2 ? sky : undefined }}>
-                      {part}
-                    </span>
-                  ))}
-              </span>
-            </div>
-          );
-        })}
-      </div>
     </Frame>
   );
 }

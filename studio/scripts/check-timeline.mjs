@@ -12,7 +12,7 @@ import {
 } from "../src/timeline.ts";
 
 test("ordered checkpoints cover the composition exactly", () => {
-  assert.equal(scenes.length, 8);
+  assert.equal(scenes.length, 7);
   let boundary = 0;
   for (const [i, c] of cues.entries()) {
     assert.equal(c.start, boundary);
@@ -26,7 +26,7 @@ test("ordered checkpoints cover the composition exactly", () => {
   assert.equal(boundary + 1, duration);
 });
 test("each export segment settles and holds inside the manual timeline", () => {
-  assert.equal(exportDuration, FPS * 320);
+  assert.equal(exportDuration, FPS * 263);
   for (const c of cues) {
     const next = c.exportStart + c.seconds * FPS;
     assert.equal(exportFrame(c.exportStart), c.start);

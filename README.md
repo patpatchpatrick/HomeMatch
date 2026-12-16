@@ -6,7 +6,7 @@ For a file-by-file walkthrough, follow [one bedroom count from import to a ranke
 
 Start with [the ChatGPT request and response walkthrough](docs/chatgpt-flow.md). See [How I built HomeMatch](docs/interview.md) for the short interview walkthrough. Use the [reviewer setup and rehearsal checklist](docs/interview-demo.md) before sharing the demo.
 
-The optional [Content Studio](studio/README.md) walks through a Tempe search, the architecture and the ranking code. It runs locally with captured widget results, presenter notes and a separate OBS view.
+The optional [Content Studio](studio/README.md) explains the architecture, ranking and tests after a live ChatGPT demo. It runs locally with presenter notes and a separate OBS view.
 
 ## Try it locally
 

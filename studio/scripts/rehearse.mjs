@@ -59,8 +59,20 @@ try {
   await control.locator("header").waitFor();
   await button("Next scene").click();
   await wait(scenes[1].first);
-  await button("Return from demo").click();
-  await wait(scenes[1].last);
+  assert.equal(await control.locator("h1").innerText(), "System architecture");
+  await output.getByText("A modular monolith in TypeScript").waitFor();
+  await control.locator(".bars button").nth(5).click();
+  await wait(scenes[1].first + 5);
+  for (const label of [
+    "Conversational search",
+    "Interactive React UI",
+    "search_homes",
+    "get_home_details",
+    "compare_homes",
+    "get_coverage",
+    "check_connection",
+  ])
+    await output.getByText(label, { exact: true }).waitFor();
   await button("Reset scene").click();
   await wait(scenes[1].first);
   await button("Prev scene").click();
