@@ -64,6 +64,8 @@ The first Austin search and photos rendered in ChatGPT. The revised controls and
 
 38. **Built the presentation around one Tempe search.** I verified all four ranking examples against the index, then traced one request through the schema, ranking, MCP and React. The [studio](../studio/README.md) keeps deeper tests and the ten-worker quota example in an optional appendix.
 
+39. **Checked the reviewer experience.** I ran the hosted tools independently of the local server, verified the documented setup paths and tested the same budget change in a disposable preview. Installation in a second ChatGPT workspace and recording the walkthrough remain separate checks.
+
 ## What I would fund next
 
 - **Walk Score, Bike Score and Transit Score.** Evaluate the [Walk Score API](https://www.walkscore.com/professional/pricing.php) and license offline ranking and display where needed. Check coverage against the EPA baseline.

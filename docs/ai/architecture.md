@@ -8,7 +8,7 @@ ChatGPT / widget → MCP tools → search service → query backend → Postgres
 operator CLI → request budget → provider adapter → normalized page → save-page.ts
 ```
 
-The domain owns property, listing, provenance and criteria contracts. Providers own wire formats. Ingestion validates records before idempotent writes. Store provider identities separately from physical homes. Absence from a partial refresh cannot establish inactivity.
+The domain owns property, listing and provenance types. Search owns the request schema and backend contracts. Providers own wire formats. Ingestion validates records before idempotent writes. Store provider identities separately from physical homes. Absence from a partial refresh cannot establish inactivity.
 
 The search service resolves criteria, coverage, eligibility, ranking, explanations and pagination. Use parameterized queries and whitelisted sorts. Keep provider shapes out of this layer. Use geography points in longitude, latitude order and meters for distance calculations.
 
@@ -40,6 +40,6 @@ For a new city on an existing authorized feed, check rights, quota and available
 
 For a paid MLS feed, confirm board approval, photo display rights, attribution, caching and removal obligations. Implement a new production provider and test with redacted fixtures. Preserve the board and listing identity, map property IDs when available, and validate units, listing status, refresh timestamps and photo rights. Replace removed media promptly and reconcile explicit status changes. A missed page never establishes delisting. Add a worker when maintaining the required update interval outgrows manual imports.
 
-Each market currently belongs to one dataset. Austin uses a separate sample status in both the listing and market rows. Ingestion refuses to change an existing market's dataset. To offer live Austin alongside samples, first partition market identity by dataset or move the demo to its own database. Changing credentials alone cannot convert the demo adapter into a licensed production integration.
+Each market currently belongs to one dataset. The test preview writes the fixture status only inside an isolated database. Austin uses a separate sample status in both the listing and market rows. Ingestion refuses to change an existing market's dataset. To offer live Austin alongside samples, first partition market identity by dataset or move the demo to its own database. Changing credentials alone cannot convert the demo adapter into a licensed production integration.
 
 For the tool and widget responsibilities, see the [ChatGPT flow](../chatgpt-flow.md).

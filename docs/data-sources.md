@@ -1,6 +1,14 @@
 # Ingestion
 
-RentCast's [API license](https://www.rentcast.io/terms-api) covers storage and display subject to its restrictions. Keep the local index private and add extraction controls before public access. Verify [billing](https://developers.rentcast.io/reference/billing-and-pricing) and remaining requests in the [dashboard](https://app.rentcast.io/app/api). Additional successful requests can incur charges.
+RentCast's [API license](https://www.rentcast.io/terms-api) covers storage and display subject to its restrictions. Keep the database private and review extraction controls before public access. Verify [billing](https://developers.rentcast.io/reference/billing-and-pricing) and remaining requests in the [dashboard](https://app.rentcast.io/app/api). Additional successful requests can incur charges.
+
+## Interview use and distribution
+
+Reviewed December 16, 2026. The [RentCast API license](https://www.rentcast.io/terms-api) allows storage, display and AI integration subject to its restrictions, including safeguards against unauthorized extraction. The demo limits requests and page sizes. These controls cannot establish license compliance on their own. Confirm the account terms and protections before wider sharing. Keep raw feeds out of Git.
+
+[Repliers test access](https://help.repliers.com/en/article/understanding-test-api-keys-1bmol07/) supplies simulated data for prototyping. Confirm external display and image rights before distributing gallery content. No MLS authorization or third-party photography license is assumed. The committed interview screenshots show factual Arizona cards without listing imagery. Preserve [OpenStreetMap attribution and ODbL information](https://www.openstreetmap.org/copyright) and identify the [EPA area measure](https://www.epa.gov/smartgrowth/smart-location-mapping). A mapped place or street preview cannot verify an address image or route.
+
+## Sale import
 
 Use the [sale endpoint](https://developers.rentcast.io/reference/sale-listings) with Active status. Filter to the requested city and state and a residential type. Skip land and commercial apartment buildings. Treat an ID as the provider's home identifier and its current sale slot. The provider's listingType is a sale subtype. Preserve source lastSeenDate separately from the import timestamp. Do not treat a missing HOA as zero.
 
