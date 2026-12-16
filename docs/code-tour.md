@@ -46,6 +46,10 @@ A separate search engine would require another index to refresh, monitor and kee
 
 [Place import](../src/ingestion/index-amenities.ts) keeps one catalog row per provider and external ID, even when many homes share the same park. A temporary spatial index helps PostGIS find nearby features. Each home stores up to five summaries, one per supported category within two miles. The [search query](../src/search/field-expressions.ts) reads the saved miles. A park outside the extract may be missing.
 
+[indexPlaces](../src/ingestion/index-amenities.ts) processes a region in one database operation. For every indexed home in its target cities, `ST_DWithin` finds candidate places within two miles. `ST_Distance` measures from the home’s coordinates to the incoming park area or destination point. SQL orders by home, category, distance and source ID, then keeps the closest mapped result per category. No match means the distance is unknown.
+
+**Multiple providers are future work.** The current OpenStreetMap job updates repeated IDs within one provider. A second feed could represent the same place with a different ID. Keep source IDs and provenance in a mapping to a shared place ID. Prefer a verified shared identifier. Otherwise, compare nearby candidates using category, normalized name, address and overlapping geometry. Keep ambiguous pairs separate. Recompute summaries over the combined catalog so a second feed cannot overwrite nearer results from the first.
+
 The trade-off is refresh cost and freshness. The importer currently recomputes a region and writes the selected categories back to every covered home there. At larger scale, measure refresh time and rows rewritten. If needed, process changes in batches, recomputing homes near both old and new locations of changed features and handling removals explicitly. Keep periodic regional checks to catch drift.
 
 ## What do the tests actually prove?

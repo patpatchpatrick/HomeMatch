@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 const uri = (file, mime) => "data:" + mime + ";base64," + readFileSync(file).toString("base64");
 const assets = {
+  tempeResponse: readFileSync("assets/tempe-response.json", "utf8").trimEnd(),
   logo: uri("../widget/assets/HomeMatch-logo.svg", "image/svg+xml"),
   font: uri("node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2", "font/woff2"),
   comparison: uri("assets/comparison.png", "image/png"),
@@ -34,6 +35,7 @@ const excerpts = {
     ["pool: flag(", 5],
     ["park: distance(", 2],
   ),
+  page: excerpt("studio/src/tempe-page.sql", ["WITH eligible AS", 16]),
   aliases: excerpt("src/search/normalize.ts", ['minPrice: ["price"', 15]),
   normalize: excerpt("src/search/normalize.ts", ["for (const place of input.nearby)", 7]),
   bedroom: excerpt("tests/criteria.test.ts", ["const input = criteria.parse({", 9]),

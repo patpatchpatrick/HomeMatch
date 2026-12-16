@@ -1,0 +1,16 @@
+{
+  "structuredContent": {
+    "status": "matches", "total": 206,
+    "homes": [{
+      "listingId": "d7dd374b-70db-4c9d-981a-f3cd54332bf8",
+      "price": 439900, "bedrooms": 4, "score": 1, "photoCount": 0
+    }]
+  },
+  "content": [{
+    "type": "text",
+    "text": "206 matches in this partial index. Availability may have changed. Partial OpenStreetMap sample. Straight-line distances only. Routes and access unverified. Showing 1–6 of 206 eligible homes in the widget."
+  }],
+  "_meta": {
+    "galleries": { "d7dd374b-70db-4c9d-981a-f3cd54332bf8": [] }
+  }
+}

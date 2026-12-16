@@ -1,3 +1,4 @@
+import { assets } from "../.generated/assets";
 import { request } from "./tempe-request";
 import {
   Server,
@@ -166,12 +167,13 @@ const actions = [
 ];
 export function Integration({ m }: { m: Motion }) {
   const { step, show, p } = m;
+  if (step === 6) return <SearchResponse m={m} />;
   if (step < 2)
     return (
       <Frame
         m={m}
-        title="Five read-only tools"
-        source="Streamable HTTP   ·   /mcp   ·   Import and administration stay offline."
+        title="HomeMatch MCP tools"
+        source="Read-only access   ·   Streamable HTTP at /mcp   ·   Imports run separately."
       >
         <div style={{ ...box(105, 318, 1700), ...row, fontSize: 28, color: dim }}>
           <span style={{ width: 431 }}>Tool</span>
@@ -199,7 +201,11 @@ export function Integration({ m }: { m: Motion }) {
     <Frame
       m={m}
       title="What crosses the MCP boundary?"
-      source="src/mcp/search.ts   ·   ChatGPT interprets the request. SearchService checks the index."
+      source={
+        step === 3
+          ? "src/mcp/search.ts   ·   src/search/schema.ts   ·   A required dedicated office would need separate verification."
+          : "src/mcp/search.ts   ·   ChatGPT interprets the request. SearchService checks the index."
+      }
     >
       <Node
         x={105}
@@ -215,8 +221,8 @@ export function Integration({ m }: { m: Motion }) {
         search_homes
       </div>
       <Line x={625} y={357} w={670} v={show(2)} pulse={step === 2 ? p : undefined} />
-      <Line x={1295} y={413} w={-670} v={show(4)} pulse={step === 4 ? p : undefined} color={sky} />
-      <div style={{ ...box(619, 438, 680), ...center, color: sky, fontSize: 30, ...lift(show(4)) }}>
+      <Line x={1295} y={413} w={-670} v={show(5)} pulse={step === 5 ? p : undefined} color={sky} />
+      <div style={{ ...box(619, 438, 680), ...center, color: sky, fontSize: 30, ...lift(show(5)) }}>
         Ranked homes + evidence
       </div>
       {step === 2 && (
@@ -232,12 +238,17 @@ export function Integration({ m }: { m: Motion }) {
             whiteSpace: "pre",
           }}
         >
-          {request}
+          {request.split(/("proxyFor":"office space")/).map((part, i) => (
+            <span key={i} style={i === 1 ? { color: green, background: "#173b30" } : undefined}>
+              {part}
+            </span>
+          ))}
         </div>
       )}
-      {step === 3 && (
-        <div style={{ ...box(106, 640, 1707), ...lift(show(3)) }}>
-          <Node x={0} y={0} w={460} icon={ShieldCheck} label="Zod" sub="Check the arguments" />
+      {step === 3 && <OfficeProxy m={m} />}
+      {step === 4 && (
+        <div style={{ ...box(106, 549, 1707), ...lift(show(4)) }}>
+          <Node x={0} y={0} w={460} icon={ShieldCheck} label="Zod" sub="Validate the input" />
           <Line x={478} y={82} w={98} pulse={p * 2} />
           <Node
             x={590}
@@ -250,12 +261,30 @@ export function Integration({ m }: { m: Motion }) {
           />
           <Line x={1110} y={82} w={96} pulse={p * 2 - 1} />
           <Node x={1226} y={0} w={473} icon={Database} label="PostgreSQL" sub="Filter, rank and page" />
+          <div
+            style={{
+              ...box(0, 215, 1707),
+              ...lift(show(4, 0.32)),
+              borderTop: "2px solid #354446",
+              paddingTop: 30,
+            }}
+          >
+            <div style={{ fontSize: 36 }}>
+              Zod checks each tool call against the rules we wrote for its inputs.
+            </div>
+            <div style={{ ...row, fontSize: 32, color: dim, marginTop: 20 }}>
+              <span style={{ color: green }}>3 bedrooms ✓</span>
+              <span>Whole number required</span>
+              <span style={{ marginLeft: "auto", color: sky }}>3.5 bedrooms</span>
+              <span>Rejected before the query runs</span>
+            </div>
+          </div>
         </div>
       )}
-      {step === 4 && (
+      {step === 5 && (
         <div style={{ ...box(106, 556, 1707, 363), ...panel, padding: "34px 55px" }}>
           {["structuredContent", "content", "_meta"].map((key, i) => (
-            <div key={key} style={{ ...row, ...lift(show(4, i * 0.16)), height: 96, fontSize: 36 }}>
+            <div key={key} style={{ ...row, ...lift(show(5, i * 0.16)), height: 96, fontSize: 36 }}>
               <span style={{ width: 530, fontFamily: mono, color: sky }}>{key}</span>
               {
                 [
@@ -268,6 +297,81 @@ export function Integration({ m }: { m: Motion }) {
           ))}
         </div>
       )}
+    </Frame>
+  );
+}
+
+function OfficeProxy({ m }: { m: Motion }) {
+  return (
+    <div style={{ ...box(105, 534, 1710, 394), ...panel, padding: "32px 42px", ...lift(m.show(3)) }}>
+      <div style={{ ...row, fontSize: 38, marginBottom: 25 }}>
+        “We need three bedrooms. I’d love space for an office.”
+      </div>
+      {[
+        ["Tool schema", "HomeMatch allows", 'proxyFor: "office space"', "on a bedroom rule."],
+        ["ChatGPT", "Can suggest", "4+ bedrooms", "so one room could serve as an office."],
+        ["HomeMatch", "Scores the", "bedroom count", "and tells the buyer an office is unverified."],
+      ].map(([label, before, value, after], i) => (
+        <div
+          key={label}
+          style={{
+            ...row,
+            height: 85,
+            fontSize: 32,
+            borderTop: "2px solid #334244",
+            ...lift(m.show(3, 0.15 + i * 0.17)),
+          }}
+        >
+          <b style={{ color: sky, width: 285 }}>{label}</b>
+          <span>
+            {before} <span style={{ color: green, fontFamily: i === 0 ? mono : undefined }}>{value}</span>{" "}
+            {after}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SearchResponse({ m }: { m: Motion }) {
+  const explanations = [
+    ["structuredContent", "206 matches. The first home earned every preference point, so its score is 1."],
+    ["content", "ChatGPT gets the coverage caveat and the page range in plain text."],
+    ["_meta", "The widget looks up photos by listing ID. This home’s gallery is empty."],
+  ];
+  return (
+    <Frame
+      m={m}
+      title="What search_homes returns"
+      source="Local MCP response   ·   Selected fields from the first of 6 Tempe results   ·   RentCast snapshot   ·   © OpenStreetMap contributors"
+    >
+      <pre
+        data-response
+        style={{
+          ...box(105, 295, 1166),
+          ...panel,
+          margin: 0,
+          padding: "20px 28px",
+          whiteSpace: "pre-wrap",
+          fontFamily: mono,
+          fontSize: 25,
+          lineHeight: 1.28,
+          letterSpacing: 0,
+          ...lift(m.show(6)),
+        }}
+      >
+        {assets.tempeResponse.split(/("(?:structuredContent|content|_meta)")/).map((part, i) => (
+          <span key={i} style={{ color: i % 2 ? sky : undefined }}>
+            {part}
+          </span>
+        ))}
+      </pre>
+      {explanations.map(([label, text], i) => (
+        <div key={label} style={{ ...box(1314, 314 + i * 213, 498), ...lift(m.show(6, 0.12 + i * 0.19)) }}>
+          <div style={{ fontSize: 33, fontFamily: mono, color: sky }}>{label}</div>
+          <div style={{ fontSize: 30, lineHeight: 1.33, marginTop: 15 }}>{text}</div>
+        </div>
+      ))}
     </Frame>
   );
 }

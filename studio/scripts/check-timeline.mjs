@@ -12,7 +12,7 @@ import {
 } from "../src/timeline.ts";
 
 test("ordered checkpoints cover the composition exactly", () => {
-  assert.equal(scenes.length, 10);
+  assert.equal(scenes.length, 9);
   assert.equal(scenes[0].title, "System architecture");
   let boundary = 0;
   for (const [i, c] of cues.entries()) {
@@ -56,4 +56,6 @@ test("the main export closes before optional code and quota examples", () => {
   assert.equal(cues[appendix.first - 1].label, "Closing");
   assert.equal(exportFrame(exportDuration - 1), cues[appendix.first - 1].frame);
   assert.equal(cues.length, 51);
+  const compare = cues.findIndex((c) => c.label === "Compare the trade-off");
+  assert.equal(cues[compare + 1].label, "Future work");
 });

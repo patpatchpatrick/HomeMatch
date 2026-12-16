@@ -1,22 +1,7 @@
 import { excerpts } from "../.generated/assets";
 import { Code } from "./walkthrough";
-import { ListFilter, ArrowRight, Image, ListOrdered } from "lucide-react";
-import {
-  Frame,
-  Line,
-  Node,
-  mono,
-  Tag,
-  box,
-  row,
-  panel,
-  caps,
-  lift,
-  dim,
-  green,
-  sky,
-  type Motion,
-} from "./design";
+import { ArrowRight, Trees, BedDouble } from "lucide-react";
+import { Frame, mono, Badge, box, row, panel, caps, lift, dim, green, sky, type Motion } from "./design";
 
 export function Registry({ m }: { m: Motion }) {
   if (m.step === 2) return <RuleScore m={m} />;
@@ -28,15 +13,15 @@ export function Registry({ m }: { m: Motion }) {
         ["hasPool · true", "pool = true"],
       ]
     : [
-        ["Bedrooms", "A whole number"],
-        ["Pool", "Yes or no"],
-        ["Park", "A maximum distance in miles"],
+        ["Bedrooms", "At least, at most or exactly"],
+        ["Pool", "Equals yes or no"],
+        ["Park", "Within a distance in miles"],
       ];
   const width = aliases ? 974 : 1134;
   return (
     <Frame
       m={m}
-      title={aliases ? "Named filters become required rules" : "What can a buyer search for?"}
+      title={aliases ? "Each shortcut picks one comparison" : "What can a buyer search for?"}
       source={
         aliases
           ? "src/search/normalize.ts   ·   expandedRules translates named filters. Explicit rules can also carry a preference priority."
@@ -77,8 +62,8 @@ export function Registry({ m }: { m: Motion }) {
           }}
         >
           {aliases
-            ? "gte ≥    ·    lte ≤    ·    eq ="
-            : "Each field limits which values and comparisons are valid."}
+            ? "gte = at least   ·   lte = at most   ·   eq = exactly"
+            : "For example, the bedroom count can be ≥ 3, ≤ 4 or exactly 3."}
         </div>
       </div>
     </Frame>
@@ -102,7 +87,7 @@ function RuleScore({ m }: { m: Motion }) {
         <div style={{ ...row, fontSize: 40, marginBottom: 49 }}>
           <b>2612 S Juniper St</b>
           <span style={{ marginLeft: "auto", fontSize: 30, color: dim }}>
-            Preference weights &nbsp; · &nbsp; Low 1 &nbsp; · &nbsp; Medium 2 &nbsp; · &nbsp; High 3
+            “A nearby park matters more than a fourth bedroom.”
           </span>
         </div>
         {[["Rule", "Priority", "Stored value", "Result"], ...rows].map(
@@ -139,78 +124,97 @@ function RuleScore({ m }: { m: Motion }) {
 }
 
 export function Scoring({ m }: { m: Motion }) {
-  const { step, show } = m;
-  if (step === 7)
-    return (
-      <Frame
-        m={m}
-        title="What does a 60 mean?"
-        source="EPA higher preference   ·   (area index − 1) / 19   ·   Without preferences the ranking score is null."
-      >
-        <div style={{ ...box(105, 304, 1710), ...row, fontSize: 36, ...lift(show(7)) }}>
-          <Tag>Low × 1</Tag> <Tag>Medium × 2</Tag> <Tag>High × 3</Tag>
-          <span style={{ marginLeft: "auto", color: dim }}>Juniper St · Tempe</span>
-        </div>
-        <div style={{ ...box(105, 459, 1710), ...row, gap: 18 }}>
-          {Array.from({ length: 5 }, (_, i) => (
-            <div
-              key={i}
-              style={{
-                width: 327,
-                height: 116,
-                ...panel,
-                background: i < 3 ? "#184838" : "#1b2429",
-                borderColor: i < 3 ? green : "#425153",
-                ...lift(show(7, i * 0.085)),
-              }}
-            />
-          ))}
-        </div>
-        <div style={{ ...box(110, 604, 1710), ...row, fontSize: 34, ...lift(show(7, 0.2)) }}>
-          <span style={{ width: 1010, color: green }}>Park within 0.5 mi · 3 earned</span>Fourth bedroom · 0
-          of 2
-        </div>
-        <div style={{ ...box(110, 737, 1710), ...row, fontSize: 62, ...lift(show(7, 0.45)) }}>
-          <b>
-            3 / 5 = <span style={{ color: green }}>60 / 100</span>
-          </b>
-          <span style={{ marginLeft: 80, color: dim, fontSize: 33 }}>
-            Unknowns earn zero and stay labeled unknown.
-          </span>
-        </div>
-      </Frame>
-    );
+  if (m.step === 7) return <JuniperFit m={m} />;
+  const steps = [
+    ["Filter", "206 Tempe homes meet the budget and bedroom minimum."],
+    ["Score", "Add park and bedroom points. Divide by the 5 possible points."],
+    ["Sort", "Highest fit first. Break ties by weighted misses, then IDs."],
+    ["Take a page", "Return the first 6 homes. Load photos for this page only."],
+  ];
   return (
     <Frame
       m={m}
-      title="Rank the whole set before taking a page"
-      source="src/search/query-builder.ts   ·   Positive fit by default for price sorts with preferences   ·   Show all restores every eligible home"
+      title="PostgreSQL scores and sorts before paging"
+      source="Simplified SQL for the Tempe example   ·   src/search/query-builder.ts binds the actual search values."
     >
-      <div style={{ ...box(105, 312, 1700), ...caps, ...lift(show(8)) }}>
-        Tempe · 206 eligible homes · Best match
-      </div>
-      {["Score + ties", "LIMIT / OFFSET", "Page details"].map((label, i) => (
-        <div key={label}>
-          <Node
-            x={106 + i * 616}
-            y={419}
-            w={475}
-            h={196}
-            label={label}
-            sub={["Full eligible set", "6 homes by default", "Facts and gallery URLs"][i]}
-            icon={[ListOrdered, ListFilter, Image][i]}
-            v={show(8, i * 0.18)}
-          />
-          {i > 0 && <Line x={i * 616 - 22} y={517} w={110} v={show(8, i * 0.16)} pulse={m.p * 2 - i + 1} />}
+      <Code block={excerpts.page} focus={[9, 10, 14, 15]} size={25} w={1125} y={304} v={m.show(8)} />
+      {steps.map(([title, text], i) => (
+        <div key={title} style={{ ...box(1280, 313 + i * 155, 535), ...lift(m.show(8, 0.1 + i * 0.16)) }}>
+          <div style={{ ...row, fontWeight: 640, fontSize: 36 }}>
+            <span style={{ ...caps, color: sky }}>0{i + 1}</span>
+            {title}
+          </div>
+          <div style={{ marginTop: 10, fontSize: 30, lineHeight: 1.3, color: dim }}>{text}</div>
         </div>
       ))}
-      <div style={{ ...box(105, 743, 1710), ...row, fontSize: 33, ...lift(show(8, 0.45)) }}>
-        {["Higher fit", "Lower confirmed miss weight", "Property ID", "Listing ID"].map((s, i) => (
-          <div key={s} style={{ ...row }}>
-            {i > 0 && <ArrowRight color={dim} />}
-            <span style={{ color: i === 0 ? green : sky }}>{s}</span>
+    </Frame>
+  );
+}
+
+function JuniperFit({ m }: { m: Motion }) {
+  const preferences = [
+    {
+      icon: Trees,
+      title: "Park within half a mile",
+      priority: "High",
+      possible: 3,
+      earned: 3,
+      evidence: "Meyer Park is 0.14 miles away.",
+    },
+    {
+      icon: BedDouble,
+      title: "A fourth bedroom",
+      priority: "Medium",
+      possible: 2,
+      earned: 0,
+      evidence: "The home has three bedrooms.",
+    },
+  ];
+  return (
+    <Frame
+      m={m}
+      title="Why Juniper Street scores 60/100"
+      source="2612 S Juniper St, Tempe   ·   RentCast snapshot   ·   Straight-line distance   ·   © OpenStreetMap contributors"
+    >
+      <div style={{ ...box(105, 298, 1710), ...lift(m.show(7)) }}>
+        <div style={{ fontSize: 43 }}>“A nearby park matters more to me than a fourth bedroom.”</div>
+        <div style={{ fontSize: 32, color: dim, marginTop: 16 }}>
+          At $486,000 with 3 bedrooms, this home qualifies. Only the buyer’s two preferences earn points.
+        </div>
+      </div>
+      {preferences.map(({ icon, title, priority, possible, earned, evidence }, i) => (
+        <div
+          key={title}
+          style={{
+            ...box(105 + i * 875, 446, 835, 290),
+            ...panel,
+            padding: "31px 38px",
+            ...lift(m.show(7, 0.1 + i * 0.21)),
+          }}
+        >
+          <div style={{ ...row, fontSize: 39, fontWeight: 630 }}>
+            <Badge icon={icon} size={57} color={i ? sky : green} />
+            {title}
           </div>
-        ))}
+          <div style={{ fontSize: 30, color: dim, marginTop: 18 }}>
+            {priority} priority · Worth {possible} points
+          </div>
+          <div
+            style={{ ...row, borderTop: "2px solid #354446", marginTop: 25, paddingTop: 26, fontSize: 30 }}
+          >
+            <span>{evidence}</span>
+            <b style={{ marginLeft: "auto", color: earned ? green : dim, fontSize: 35 }}>{earned} earned</b>
+          </div>
+        </div>
+      ))}
+      <div style={{ ...box(105, 782, 1710), ...row, ...lift(m.show(7, 0.52)), fontSize: 46 }}>
+        <b>3 of 5 possible points</b>
+        <span style={{ marginLeft: "auto" }}>3 ÷ 5 × 100</span>
+        <ArrowRight size={48} color={dim} />
+        <b style={{ color: green }}>60/100 preference fit</b>
+      </div>
+      <div style={{ ...box(105, 875, 1710), ...lift(m.show(7, 0.62)), fontSize: 32, color: dim }}>
+        Both facts are known. The home misses the fourth bedroom preference.
       </div>
     </Frame>
   );

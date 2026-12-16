@@ -5,7 +5,7 @@ import { Engineering } from "./walkthrough";
 import { Ingestion, Integration } from "./technical";
 import { type, motion, Typeface } from "./design";
 import { WIDTH, HEIGHT, cues, indexAt, exportFrame } from "./timeline";
-import { Storage, Boundary } from "./storage";
+import { Storage } from "./storage";
 import { Registry } from "./search-flow";
 import { Interaction } from "./interaction";
 const views = [
@@ -16,7 +16,6 @@ const views = [
   Ranking,
   Integration,
   Interaction,
-  Boundary,
   Closing,
   Engineering,
 ];

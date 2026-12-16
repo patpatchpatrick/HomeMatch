@@ -1,6 +1,6 @@
 # HomeMatch Content Studio
 
-Use the [live Tempe demo](../docs/interview-demo.md) for the first 3–4 minutes. Switch to architecture for a 5–6 minute narrated walkthrough. There are nine main scenes with 44 checkpoints plus a seven-step optional appendix. Manual checkpoints wait for the presenter. Sidebar times describe the silent export.
+Use the [live Tempe demo](../docs/interview-demo.md) for the first 3–4 minutes. Switch to architecture for a 5–6 minute narrated walkthrough. There are eight main scenes with 44 checkpoints plus a seven-step optional appendix. Manual checkpoints wait for the presenter. Sidebar times describe the silent export.
 
 ## Launch
 
@@ -43,7 +43,7 @@ The last frame stays visible. Completion appears in the controller only. The cle
 
 Use [the code tour](../docs/code-tour.md) to prepare. Show why search can run without spending listing quota. Trace the two providers, the home and offer relationships, and the bedroom rule before the ranking animation. Show how the same tools support conversation and widget actions. Close with the one-dollar test, future decisions and the URLs. Verify repository access separately before sharing the closing slide.
 
-For a faster walkthrough, jump from the module overview to **Follow one request**, show the provider mapping, the full ER diagram at **Save the park distance**, and **Named filters**. Keep the filter and reorder animation. Jump to the five tool list, response channels and React refinement. Keep the boundary proof and closing. The appendix has real code excerpts, synthetic test cases, failure states and the request budget race.
+For a faster walkthrough, jump from the module overview to **Follow one request**, show the provider mapping, the full ER diagram at **Save the park distance**, and **Named filters**. Keep the filter and reorder animation. Jump to the five tool list, response channels and React refinement. Finish with future work and the closing. The appendix has real code excerpts, synthetic test cases, failure states and the request budget race.
 
 The four Tempe ranking examples were checked against the December 15, 2026 partial RentCast snapshot. The actual local widget captures use that snapshot in a test host with external media blocked. The comparison follows a hard park limit and a $700k ceiling. Scottsdale boundary and repeat-import examples use synthetic data. Repeat the signed-in flow separately after deployment.
 
@@ -52,6 +52,21 @@ The four Tempe ranking examples were checked against the December 15, 2026 parti
 1. **Field definitions** shows selected declarations from [fields.ts](../src/search/fields.ts). The editor and validator share these types and comparisons.
 2. **Named filters** shows all 15 shortcuts in [normalize.ts](../src/search/normalize.ts). Follow `minBedrooms` across the highlighted line. A value of 3 becomes a required check for at least three bedrooms. An explicit rule can give a different target a preference priority.
 3. **From rules to fit** follows the [Tempe request](src/tempe-request.ts) through [SQL scoring](../src/search/query-builder.ts). Juniper meets the price and bedroom limits. The park earns three points. The fourth bedroom earns zero. Only the five possible preference points enter the denominator.
+
+### Explaining Juniper’s score
+
+The buyer cares more about a nearby park than an extra bedroom. The [sample tool call](src/tempe-request.ts) expresses those preferences as high and medium priority. HomeMatch gives them three and two possible points respectively. A low priority would be worth one point. Neither preference is low here. The buyer can change priorities in the widget.
+
+Juniper qualifies at $486,000 with three bedrooms. The price cap and bedroom minimum earn no points. Meyer Park is 0.14 miles away, so the home earns three points. Its known bedroom count falls short of four, so it earns zero of the other two points. Three divided by five gives 60/100. Both facts are known. An unknown park distance would earn no park points and remain marked unknown.
+
+The [slide SQL](src/tempe-page.sql) is a runnable, read-only version of this one search. The [query builder](../src/search/query-builder.ts) binds values, handles other criteria, counts matches and returns the requested page. PostgreSQL computes the score and resolves ties before pagination. The application fetches gallery links for that page.
+
+### Explaining the MCP example
+
+- The [tool description](../src/mcp/search.ts) tells ChatGPT to disclose measurable substitutes. The [schema](../src/search/schema.ts) allows `proxyFor: "office space"` on bedrooms. ChatGPT chooses whether to suggest a fourth bedroom for a buyer who needs three. The label explains the choice without adding points or verifying a dedicated office.
+- Zod checks incoming values at runtime. The MCP SDK advertises the allowed inputs to the client. A bedroom count of 3.5 fails validation. [Output schemas](../src/mcp/widget-envelope.ts) also describe the structured fields the widget needs.
+- Advance after **Three response channels** for the [actual local response excerpt](assets/tempe-response.json). It keeps selected fields from the first home, the complete text summary and that listing’s empty gallery. The listing ID connects them. The score is on a 0–1 scale. A value of 1 displays as 100/100. Keep signed media tickets and unreviewed payloads out of the studio.
+- After the comparison, advance directly to future work and the close. The one-dollar price test is available in the optional appendix.
 
 ### Database talking points
 
@@ -67,7 +82,7 @@ Follow a single change in the [schema](../src/db/schema/index.ts). An offer can 
 
 ## Edits
 
-- Edit speaker notes, animation frames and export seconds in [timeline.ts](src/timeline.ts). See [architecture.tsx](src/architecture.tsx) for the diagrams, [story.tsx](src/story.tsx) for ranking, [technical.tsx](src/technical.tsx) for ingestion and MCP, [storage.tsx](src/storage.tsx) for relationships and the boundary proof, [search-flow.tsx](src/search-flow.tsx) for fields and paging, [interaction.tsx](src/interaction.tsx) for React and [walkthrough.tsx](src/walkthrough.tsx) for the appendix. Restart the studio and refresh both views after changes.
+- Edit speaker notes, animation frames and export seconds in [timeline.ts](src/timeline.ts). See [architecture.tsx](src/architecture.tsx) for the diagrams, [story.tsx](src/story.tsx) for ranking, [technical.tsx](src/technical.tsx) for ingestion and MCP, [storage.tsx](src/storage.tsx) for table relationships and import tracking, [search-flow.tsx](src/search-flow.tsx) for fields and paging, [interaction.tsx](src/interaction.tsx) for React and [walkthrough.tsx](src/walkthrough.tsx) for the appendix. Restart the studio and refresh both views after changes.
 - The [preparation script](scripts/prepare.mjs) reads selected lines from the repository on startup and export. Check the highlights after changing source files. Never include environment files, request logs, contact information or credentials.
 - To refresh both widget screenshots, run `cd studio && DEMO_PORT=3100 node scripts/capture.mjs` from the root with the root dependencies installed, Chrome available and the local MCP server running against the Tempe and Austin indexes. The command overwrites `assets/result.png` and `assets/comparison.png`. It sends the [same JSON as the slide](src/tempe-request.ts) to the local index and blocks external browser requests. Check the crop, attribution and date after replacing the image.
 
@@ -83,7 +98,7 @@ npm run rehearse
 
 The rehearsal runs a separate local server on port 3211 and exercises the controller and clean output in Chrome. Set `STUDIO_STILLS` to a temporary directory to save a JPEG of every settled checkpoint during rehearsal. Verify the actual OBS scene switch and signed-in ChatGPT flow manually.
 
-For a fixed 5:43 silent H.264 render at 1920 × 1080 and 30 fps, run `npm run export`. It writes `out/HomeMatch.mp4`. The render uses explicit holds and the local captures. The appendix, live ChatGPT demo, presenter pauses, mic input and external windows are excluded. A single frame or short range can be checked first. On a Mac with Chrome installed, supply the browser path to avoid a separate Chromium download.
+For a fixed 5:47 silent H.264 render at 1920 × 1080 and 30 fps, run `npm run export`. It writes `out/HomeMatch.mp4`. The render uses explicit holds and the local captures. The appendix, live ChatGPT demo, presenter pauses, mic input and external windows are excluded. A single frame or short range can be checked first. On a Mac with Chrome installed, supply the browser path to avoid a separate Chromium download.
 
 ```sh
 npm run still -- --frame=135 --browser-executable="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"

@@ -113,7 +113,36 @@ try {
       assert.ok(frame.includes('minWalkabilityIndex: ["walkability", "gte"]'));
     }
     if (i === scenes[3].last) await output.getByText("60 / 100 preference fit", { exact: true }).waitFor();
+    if (i === scenes[4].last - 1) {
+      const frame = await output.locator("[data-frame]").innerText();
+      for (const text of ["Meyer Park is 0.14 miles away.", "3 ÷ 5 × 100", "Both facts are known."])
+        assert.ok(frame.includes(text));
+    }
+    if (i === scenes[4].last) {
+      const frame = await output.locator("[data-frame]").textContent();
+      assert.ok(frame.includes("ORDER BY score DESC, misses, id, offer"));
+      assert.ok(frame.includes("LIMIT 6 OFFSET 0"));
+    }
+    if (i === scenes[5].first || i === scenes[5].first + 1)
+      await output.getByText("HomeMatch MCP tools", { exact: true }).waitFor();
+    if (i === scenes[5].first + 3) {
+      const frame = await output.locator("[data-frame]").innerText();
+      assert.ok(frame.includes('proxyFor: "office space"'));
+      assert.ok(frame.includes("an office is unverified"));
+    }
+    if (i === scenes[5].last) {
+      const sample = output.locator("[data-response]");
+      const { structuredContent, content, _meta } = JSON.parse(await sample.textContent());
+      assert.equal(structuredContent.total, 206);
+      assert.equal(content[0].type, "text");
+      assert.deepEqual(_meta.galleries[structuredContent.homes[0].listingId], []);
+      const bounds = await sample.boundingBox();
+      assert.ok(bounds.y + bounds.height < 970, "Response overlaps the source caption");
+    }
     if (i === scenes.at(-2).last) {
+      const closing = await output.locator("[data-frame]").textContent();
+      assert.ok(closing.includes("Hiring.Cafe"));
+      assert.ok(!closing.includes("Founding Product Engineer"));
       assert.equal(await control.locator(".status").textContent(), "End of talk");
       assert(await button("Appendix").isVisible());
     }

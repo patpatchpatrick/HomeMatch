@@ -1,9 +1,8 @@
-import { ArrowRight, CircleCheck, CircleX, Database, RefreshCw } from "lucide-react";
+import { ArrowRight, Database, RefreshCw } from "lucide-react";
 import {
   Frame,
   Line,
   Node,
-  Tag,
   box,
   row,
   center,
@@ -192,38 +191,6 @@ function Refresh({ m }: { m: Motion }) {
           <div style={{ fontSize: 27, color: dim, marginTop: 12 }}>{detail}</div>
         </div>
       ))}
-    </Frame>
-  );
-}
-
-export function Boundary({ m }: { m: Motion }) {
-  return (
-    <Frame
-      m={m}
-      title="Does one dollar change the answer?"
-      source="Synthetic Scottsdale fixture   ·   Real PostgreSQL and PostGIS   ·   tests/integration/database.test.ts"
-    >
-      <div style={{ ...box(106, 324, 1708), ...row, fontSize: 43, ...lift(m.show(0)) }}>
-        <Tag>Test home</Tag> $605,000 · 3 bedrooms{" "}
-        <span style={{ color: dim, marginLeft: "auto" }}>Required · 3+ bedrooms</span>
-      </div>
-      {["$605,000", "$604,999"].map((amount, i) => (
-        <div
-          key={amount}
-          style={{ ...box(106 + i * 877, 465, 830, 316), ...panel, ...lift(m.show(i, 0.15)), padding: 44 }}
-        >
-          <div style={{ ...caps }}>Price ceiling</div>
-          <div style={{ fontSize: 76, fontWeight: 650, margin: "14px 0 27px" }}>{amount}</div>
-          <div style={{ ...row, fontSize: 38, color: i ? gold : green }}>
-            {i ? <CircleX size={44} /> : <CircleCheck size={44} />}
-            {i ? "Excluded · $1 over" : "Included · exactly at the cap"}
-          </div>
-        </div>
-      ))}
-      <div style={{ ...box(106, 856, 1708), ...lift(m.show(1, 0.32)), ...row, color: dim, fontSize: 30 }}>
-        Other checks &nbsp; · &nbsp; Missing facts &nbsp; · &nbsp; Ranking and pages &nbsp; · &nbsp; Request
-        limits &nbsp; · &nbsp; MCP over HTTP
-      </div>
     </Frame>
   );
 }

@@ -81,7 +81,7 @@ export function Cover({ m, closing = false }: { m: Motion; closing?: boolean }) 
         </div>
       )}
       <div style={{ ...caps, ...box(0, 940, 1920), textAlign: "center", ...lift(v) }}>
-        Hiring.Cafe &nbsp; / &nbsp; Founding Product Engineer
+        Hiring.Cafe
       </div>
     </>
   );
