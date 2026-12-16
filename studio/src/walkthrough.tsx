@@ -18,7 +18,7 @@ import {
 } from "./design";
 
 type Block = (typeof excerpts)[keyof typeof excerpts];
-function Code({
+export function Code({
   block,
   x = 105,
   y = 310,

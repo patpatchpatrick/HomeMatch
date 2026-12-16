@@ -106,6 +106,13 @@ try {
         .map((el) => el.innerText.slice(0, 40)),
     );
     assert.deepEqual(overflow, [], "Layout overflow at " + i + " " + overflow.join(", "));
+    if (i === scenes[3].first) await output.getByText("src/search/fields.ts", { exact: true }).waitFor();
+    if (i === scenes[3].first + 1) {
+      const frame = await output.locator("[data-frame]").textContent();
+      assert.ok(frame.includes('minBedrooms: ["bedrooms", "gte"]'));
+      assert.ok(frame.includes('minWalkabilityIndex: ["walkability", "gte"]'));
+    }
+    if (i === scenes[3].last) await output.getByText("60 / 100 preference fit", { exact: true }).waitFor();
     if (i === scenes.at(-2).last) {
       assert.equal(await control.locator(".status").textContent(), "End of talk");
       assert(await button("Appendix").isVisible());

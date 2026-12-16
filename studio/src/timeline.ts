@@ -139,22 +139,22 @@ const chapters: Chapter[] = [
     title: "Field registry",
     beats: [
       [
-        "One bedroom field",
+        "Field definitions",
         22,
         6,
-        "The buyer mentioned bedrooms twice. The field registry describes what a bedroom count is and how we can compare it. The buyer supplies the targets.",
+        "The field registry defines the values and comparisons we accept. Bedrooms use whole numbers, pool is a yes or no field, and park takes a distance. The React editor and tool validator share these definitions.",
       ],
       [
-        "Shared vocabulary",
+        "Named filters",
         35,
         9,
-        "The tool validator and the React editor use the same definition. For example, bathrooms can be fractional, but bedrooms must be whole numbers. The server separately maps bedrooms to a trusted database column.",
+        "Older clients can send named filters. Read minBedrooms as bedrooms greater than or equal to the given number. These shortcuts are always required. ChatGPT can also send rules directly with an explicit priority. We merge identical targets so they count once.",
       ],
       [
-        "Two bedroom targets",
+        "From rules to fit",
         26,
         8,
-        "Three bedrooms are a hard minimum. A fourth earns two points at medium priority in this example. It suggests room for an office without promising one.",
+        "The server maps each field to a trusted SQL expression and binds the target value. Juniper passes both requirements. Its nearby park earns three points, but it misses the two for a fourth bedroom. That gives us three out of five. Now watch how that changes the order of the homes.",
       ],
     ],
   },

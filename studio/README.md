@@ -43,9 +43,15 @@ The last frame stays visible. Completion appears in the controller only. The cle
 
 Use [the code tour](../docs/code-tour.md) to prepare. Show why search can run without spending listing quota. Trace the two providers, the home and offer relationships, and the bedroom rule before the ranking animation. Show how the same tools support conversation and widget actions. Close with the one-dollar test, future decisions and the URLs. Verify repository access separately before sharing the closing slide.
 
-For a faster walkthrough, jump from the module overview to **Follow one request**, show the provider mapping, the full ER diagram at **Save the park distance**, and **Shared vocabulary**. Keep the filter and reorder animation. Jump to the five tool list, response channels and React refinement. Keep the boundary proof and closing. The appendix has real code excerpts, synthetic test cases, failure states and the request budget race.
+For a faster walkthrough, jump from the module overview to **Follow one request**, show the provider mapping, the full ER diagram at **Save the park distance**, and **Named filters**. Keep the filter and reorder animation. Jump to the five tool list, response channels and React refinement. Keep the boundary proof and closing. The appendix has real code excerpts, synthetic test cases, failure states and the request budget race.
 
 The four Tempe ranking examples were checked against the December 15, 2026 partial RentCast snapshot. The actual local widget captures use that snapshot in a test host with external media blocked. The comparison follows a hard park limit and a $700k ceiling. Scottsdale boundary and repeat-import examples use synthetic data. Repeat the signed-in flow separately after deployment.
+
+### Field registry talking points
+
+1. **Field definitions** shows selected declarations from [fields.ts](../src/search/fields.ts). The editor and validator share these types and comparisons.
+2. **Named filters** shows all 15 shortcuts in [normalize.ts](../src/search/normalize.ts). Follow `minBedrooms` across the highlighted line. A value of 3 becomes a required check for at least three bedrooms. An explicit rule can give a different target a preference priority.
+3. **From rules to fit** follows the [Tempe request](src/tempe-request.ts) through [SQL scoring](../src/search/query-builder.ts). Juniper meets the price and bedroom limits. The park earns three points. The fourth bedroom earns zero. Only the five possible preference points enter the denominator.
 
 ### Database talking points
 

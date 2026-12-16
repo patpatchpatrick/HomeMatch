@@ -68,6 +68,8 @@ The first Austin search and photos rendered in ChatGPT. The revised controls and
 
 40. **Connected the database to buyer questions.** I traced the saved distance to Meyer Park, showed how a price refresh keeps the same home ID and used one bedroom count to explain eligibility and preference points.
 
+41. **Checked two ways to ask for the same homes.** I ran the Tempe search with named filters and explicit rules. Both returned 206 eligible homes and scored Juniper at 60/100. I checked the query plan to confirm a park preference reads the saved distance.
+
 ## What I would fund next
 
 - **Walk Score, Bike Score and Transit Score.** Evaluate the [Walk Score API](https://www.walkscore.com/professional/pricing.php) and license offline ranking and display where needed. Check coverage against the EPA baseline.

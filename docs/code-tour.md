@@ -42,6 +42,12 @@ The important questions are structured. Which offers meet a price cap? Which hom
 
 A separate search engine would require another index to refresh, monitor and keep consistent. This choice avoids that cost for the current workload. It makes no performance claim against Elasticsearch. Measure representative query plans and p95 latency first. Revisit a dedicated backend for persistent latency problems after tuning or for substantial text retrieval needs. [PropertySearchBackend](../src/search/contracts.ts) is the boundary to evaluate another implementation while preserving the MCP contract.
 
+## How does storing nearby places scale?
+
+[Place import](../src/ingestion/index-amenities.ts) keeps one catalog row per provider and external ID, even when many homes share the same park. A temporary spatial index helps PostGIS find nearby features. Each home stores up to five summaries, one per supported category within two miles. The [search query](../src/search/field-expressions.ts) reads the saved miles. A park outside the extract may be missing.
+
+The trade-off is refresh cost and freshness. The importer currently recomputes a region and writes the selected categories back to every covered home there. At larger scale, measure refresh time and rows rewritten. If needed, process changes in batches, recomputing homes near both old and new locations of changed features and handling removals explicitly. Keep periodic regional checks to catch drift.
+
 ## What do the tests actually prove?
 
 - **Unit and HTTP tests** — `npm test`. A pool cannot use “at least”, 2.5 bedrooms are invalid, and an unsupported field is rejected. The SDK client checks tool discovery and invocation over HTTP.
