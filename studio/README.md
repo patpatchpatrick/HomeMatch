@@ -41,11 +41,23 @@ The last frame stays visible. Completion appears in the controller only. The cle
 
 ## What to explain
 
-Use [the code tour](../docs/code-tour.md) to prepare. Show why search can run without spending listing quota. Trace the two providers, the home and offer relationships, and the park rule before the ranking animation. Show how the same tools support conversation and widget actions. Close with the one-dollar test, future decisions and the URLs. Verify repository access separately before sharing the closing slide.
+Use [the code tour](../docs/code-tour.md) to prepare. Show why search can run without spending listing quota. Trace the two providers, the home and offer relationships, and the bedroom rule before the ranking animation. Show how the same tools support conversation and widget actions. Close with the one-dollar test, future decisions and the URLs. Verify repository access separately before sharing the closing slide.
 
-For a faster walkthrough, jump from the module overview to **Follow one request**, show the provider mapping, the full ER diagram at **Derived geographic facts**, and **Shared vocabulary**. Keep the filter and reorder animation. Jump to the five tool list, response channels and React refinement. Keep the boundary proof and closing. The appendix has real code excerpts, synthetic test cases, failure states and the request budget race.
+For a faster walkthrough, jump from the module overview to **Follow one request**, show the provider mapping, the full ER diagram at **Save the park distance**, and **Shared vocabulary**. Keep the filter and reorder animation. Jump to the five tool list, response channels and React refinement. Keep the boundary proof and closing. The appendix has real code excerpts, synthetic test cases, failure states and the request budget race.
 
 The four Tempe ranking examples were checked against the December 15, 2026 partial RentCast snapshot. The actual local widget captures use that snapshot in a test host with external media blocked. The comparison follows a hard park limit and a $700k ceiling. Scottsdale boundary and repeat-import examples use synthetic data. Repeat the signed-in flow separately after deployment.
+
+### Database talking points
+
+Follow a single change in the [schema](../src/db/schema/index.ts). An offer can change price while the physical home keeps its ID. The [page writer](../src/ingestion/save-page.ts) looks up the provider and its home ID in `property_sources`, then matches an offer separately by provider, listing type and listing ID. The repeat-import test updates four existing records and inserts zero. It proves a refresh can change a price without duplicating the home. It does not prove that two feeds describe the same address or preserve a price history.
+
+| Question | Where the answer lives in PostgreSQL |
+| --- | --- |
+| Which places do we know about? | `amenities` holds map pins for parks, cafés and other places. During [place import](../src/ingestion/index-amenities.ts), PostGIS measures against the original shapes, including park boundaries. It saves the nearest place per category within two miles in `properties.features.nearby`. The [park filter](../src/search/field-expressions.ts) reads those miles. |
+| How walkable is the area? | A [separate import](../src/ingestion/walkability.ts) saves the EPA index for the census block group in `properties.features.walkability`. Neither value is a walking route. |
+| Which cities can we search? | `market_coverage` records each market’s home count, dataset status and last successful sync. [Coverage queries](../src/search/postgres.ts) use it to distinguish missing coverage from zero matches. |
+| What happened during a refresh? | `ingestion_runs` records each [import](../src/ingestion/ingest.ts), its status, row counts and any sanitized error. One page can succeed even if a later page fails. |
+| Can we fetch another page? | `provider_api_usage` counts attempts per provider and budget period. The [budget check](../src/ingestion/budget.ts) counts each call before sending it. Failures and retries use the budget. Buyer searches read saved data and use none. |
 
 ## Edits
 

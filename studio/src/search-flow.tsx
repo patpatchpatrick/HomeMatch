@@ -1,13 +1,4 @@
-import {
-  ListFilter,
-  ShieldCheck,
-  Database,
-  ArrowRight,
-  Trees,
-  BedDouble,
-  Image,
-  ListOrdered,
-} from "lucide-react";
+import { ListFilter, ShieldCheck, Database, ArrowRight, BedDouble, Image, ListOrdered } from "lucide-react";
 import {
   Frame,
   Line,
@@ -27,98 +18,86 @@ import {
 
 export function Registry({ m }: { m: Motion }) {
   const { step, show, p } = m;
-  if (step === 2)
-    return (
-      <Frame
-        m={m}
-        title="One field, two different jobs"
-        source="src/search/normalize.ts   ·   Repeating the same target never earns extra points."
-      >
-        <Node x={105} y={500} w={450} icon={BedDouble} label="Bedrooms" sub="Whole number" active />
-        {["Required", "Preferred"].map((name, i) => (
-          <div
-            key={name}
-            style={{
-              ...box(680, 313 + i * 322, 1128, 263),
-              ...panel,
-              padding: 43,
-              ...lift(show(2, i * 0.3)),
-            }}
-          >
-            <div style={{ ...caps, color: i ? green : sky }}>{name}</div>
-            <div style={{ ...row, fontSize: 53, fontWeight: 620, marginTop: 18 }}>
-              {i ? "4+ bedrooms" : "3+ bedrooms"}
-              <ArrowRight color={dim} size={48} />
-              {i ? "Earn 2 points" : "Decide eligibility"}
-            </div>
-            <div style={{ fontSize: 30, color: dim, marginTop: 15 }}>
-              {i ? "Possible office space · Unverified" : "A missing bedroom count fails this requirement."}
-            </div>
-          </div>
-        ))}
-        <Line x={568} y={581} w={98} v={show(2)} pulse={p} />
-      </Frame>
-    );
   return (
     <Frame
       m={m}
-      title="What does “near a park” mean?"
-      source="src/search/fields.ts   ·   An editor default becomes a search rule only when requested."
+      title="One field, two different jobs"
+      source="src/search/fields.ts   ·   src/search/normalize.ts   ·   src/search/field-expressions.ts"
     >
-      <div style={{ ...box(105, 319, 624, 564), ...panel, padding: 43, ...lift(show(0)) }}>
-        <div style={{ ...row, fontSize: 50, marginBottom: 27 }}>
-          <Badge icon={Trees} />
-          park
+      <div style={{ ...box(105, 313, 672, 584), ...panel, padding: 43, ...lift(show(0)) }}>
+        <div style={{ ...caps, color: sky }}>Buyer request</div>
+        <div style={{ fontSize: 48, lineHeight: 1.24, margin: "20px 0 30px" }}>
+          “I need three bedrooms. I’d love a fourth for an office.”
         </div>
-        {[
-          ["Label", "Park"],
-          ["Kind", "Distance"],
-          ["Unit", "Miles"],
-          ["Operator", "lte  ·  at most"],
-          ["Editor default", "0.5 mi"],
-        ].map(([key, value]) => (
-          <div
-            key={key}
-            style={{
-              ...row,
-              justifyContent: "space-between",
-              fontSize: 31,
-              height: 73,
-              borderTop: "1px solid #3a4848",
-            }}
-          >
-            <span style={{ color: dim }}>{key}</span>
-            {value}
-          </div>
-        ))}
+        <div style={{ ...caps, paddingTop: 26, borderTop: "2px solid #354446" }}>Field registry</div>
+        <div style={{ ...row, fontSize: 43, margin: "17px 0" }}>
+          <Badge icon={BedDouble} />
+          Bedrooms
+        </div>
+        <div style={{ fontSize: 29, lineHeight: 1.55, color: dim }}>
+          Whole numbers
+          <br />
+          At least · At most · Exactly
+        </div>
       </div>
-      {[
-        ["Zod tool schema", "Validate the field, miles and priority"],
-        ["React rule editor", "Show the same choices in the widget"],
-        ["Server SQL mapping", "features → nearby → park → miles"],
-      ].map(([label, sub], i) => (
-        <div key={label}>
-          <Line
-            x={748}
-            y={396 + i * 204}
-            w={194}
-            v={show(1, i * 0.17)}
-            pulse={step === 1 ? p * 2 - i * 0.45 : undefined}
-            color={i === 2 ? sky : green}
-          />
-          <Node
-            x={964}
-            y={315 + i * 204}
-            w={844}
-            h={164}
-            icon={[ShieldCheck, ListFilter, Database][i]}
-            label={label}
-            sub={sub}
-            color={i === 2 ? sky : green}
-            v={show(1, i * 0.2)}
-          />
-        </div>
-      ))}
+      {step === 2 ? (
+        <>
+          <Line x={792} y={605} w={152} v={show(2)} pulse={p} />
+          {["Required", "Preferred · Medium priority"].map((name, i) => (
+            <div
+              key={name}
+              style={{
+                ...box(964, 313 + i * 322, 844, 263),
+                ...panel,
+                padding: 37,
+                ...lift(show(2, i * 0.3)),
+              }}
+            >
+              <div style={{ ...caps, color: i ? green : sky }}>{name}</div>
+              <div style={{ ...row, fontSize: 43, fontWeight: 620, marginTop: 25 }}>
+                {i ? "4+ bedrooms" : "3+ bedrooms"}
+                <ArrowRight color={dim} size={42} />
+                {i ? "Earn 2 points" : "Qualify"}
+              </div>
+              <div style={{ fontSize: 29, color: dim, marginTop: 22 }}>
+                {i
+                  ? "An extra bedroom could serve as an office."
+                  : "Exclude homes with fewer than three or no count."}
+              </div>
+            </div>
+          ))}
+        </>
+      ) : (
+        <>
+          {[
+            ["ChatGPT tool", "Reject invalid counts like 3.5 bedrooms."],
+            ["React editor", "Offer the same comparisons in the widget."],
+            ["Database query", "Check the bedroom count saved on the home."],
+          ].map(([label, sub], i) => (
+            <div key={label}>
+              <Line
+                x={792}
+                y={396 + i * 204}
+                w={152}
+                v={show(1, i * 0.17)}
+                pulse={step === 1 ? p * 2 - i * 0.45 : undefined}
+                color={i === 2 ? sky : green}
+              />
+              <Node
+                x={964}
+                y={315 + i * 204}
+                w={844}
+                h={164}
+                icon={[ShieldCheck, ListFilter, Database][i]}
+                label={label}
+                sub={sub}
+                color={i === 2 ? sky : green}
+                v={show(1, i * 0.2)}
+              />
+            </div>
+          ))}
+        </>
+      )}
     </Frame>
   );
 }

@@ -1,19 +1,9 @@
-import {
-  Database,
-  FileStack,
-  Terminal,
-  Search,
-  Server,
-  Layers,
-  MessagesSquare,
-  MapPin,
-  ListFilter,
-  type LucideIcon,
-} from "lucide-react";
+import { Database, FileStack, Terminal, Search, Server, MessagesSquare, type LucideIcon } from "lucide-react";
 import {
   Badge,
   Frame,
   Line,
+  ModuleLabel,
   Node,
   type Motion,
   box,
@@ -75,35 +65,40 @@ function Overview({ m }: { m: Motion }) {
 }
 
 export function WhyPostgres({ m }: { m: Motion }) {
+  const reasons = [
+    ["Structured filters", "Keep homes with 3+ bedrooms under $650,000."],
+    ["Location with PostGIS", "Search within a radius and measure distances to parks."],
+    ["Preference scoring", "Calculate a weighted score for each eligible home."],
+    ["Sorting and pagination", "Sort all matches before returning the requested page."],
+    ["One source of truth", "Search the same records the importer updates."],
+  ];
   return (
     <Frame
       m={m}
       title="Why PostgreSQL and PostGIS?"
-      source="Revisit a dedicated search engine if measured latency or full-text search needs justify it."
+      source="SearchService → PropertySearchBackend → PostgresSearchBackend   ·   src/search/contracts.ts"
     >
-      {(
-        [
-          [Layers, "One transaction", "Save a home, its offer and source IDs together."],
-          [ListFilter, "B-tree indexes", "City + state, ZIP and listing filters."],
-          [MapPin, "GiST + PostGIS", "ST_DWithin for radius · ST_Distance for enrichment."],
-        ] as const
-      ).map(([icon, title, text], i) => (
-        <div
-          key={title}
-          style={{
-            ...box(105, 310 + i * 164, 1710, 147),
-            ...lift(m.show(m.step, i * 0.12)),
-            ...row,
-            borderBottom: "2px solid #2d4143",
-          }}
-        >
-          <Badge icon={icon} size={78} />
-          <div style={{ fontSize: 41, fontWeight: 620, width: 490, marginLeft: 16 }}>{title}</div>
-          <div style={{ fontSize: 34, color: dim, width: 1040 }}>{text}</div>
+      <ul style={{ ...box(110, 292, 1700), listStyle: "none", margin: 0, padding: 0 }}>
+        {reasons.map(([label, detail], i) => (
+          <li key={label} style={{ ...row, ...lift(m.show(m.step, i * 0.085)), height: 96, gap: 28 }}>
+            <span style={{ width: 14, height: 14, borderRadius: "50%", background: green }} />
+            <b style={{ width: 486, fontSize: 39, fontWeight: 620 }}>{label}</b>
+            <span style={{ fontSize: 35, color: dim }}>{detail}</span>
+          </li>
+        ))}
+      </ul>
+      <div
+        style={{
+          ...box(110, 802, 1700),
+          borderTop: "2px solid #354446",
+          paddingTop: 30,
+          ...lift(m.show(m.step, 0.46)),
+        }}
+      >
+        <div style={{ ...caps, color: sky }}>When to revisit Elasticsearch</div>
+        <div style={{ fontSize: 35, marginTop: 14 }}>
+          When faster queries or richer text search justify running and syncing a second index.
         </div>
-      ))}
-      <div style={{ ...box(110, 860, 1700), fontSize: 38, color: green, ...lift(m.show(m.step, 0.4)) }}>
-        One database to maintain. Measure plans before adding a second index.
       </div>
     </Frame>
   );
@@ -112,6 +107,7 @@ export function WhyPostgres({ m }: { m: Motion }) {
 function ReadModule({
   x,
   w,
+  moduleLabel,
   icon,
   title,
   items,
@@ -120,6 +116,7 @@ function ReadModule({
 }: {
   x: number;
   w: number;
+  moduleLabel: string;
   icon: LucideIcon;
   title: string;
   items: string[];
@@ -127,8 +124,9 @@ function ReadModule({
   code?: boolean;
 }) {
   return (
-    <div style={{ ...box(x, 584, w, 333), ...panel, padding: "26px 24px", ...lift(v) }}>
-      <div style={{ ...row, fontSize: 35, fontWeight: 630, marginBottom: 18 }}>
+    <div style={{ ...box(x, 584, w, 333), ...panel, padding: "52px 24px 0", ...lift(v) }}>
+      <ModuleLabel name={moduleLabel} color={green} />
+      <div style={{ ...row, fontSize: 35, fontWeight: 630, marginBottom: 12 }}>
         <Badge icon={icon} size={54} />
         {title}
       </div>
@@ -141,7 +139,7 @@ function ReadModule({
             fontSize: code ? 25 : 27,
             fontFamily: code ? mono : undefined,
             color: dim,
-            lineHeight: 1.52,
+            lineHeight: 1.46,
           }}
         >
           <span style={{ width: 7, height: 7, borderRadius: 8, background: green }} />
@@ -162,13 +160,14 @@ export function Architecture({ m }: { m: Motion }) {
       title="High-level flows"
       source="* Repliers provides simulated Austin listings.   ·   Searches use the saved index without calling the listing providers."
     >
-      <div style={{ ...box(105, 285, 880), ...caps, color: sky, ...lift(show(1)) }}>Offline import</div>
+      <div style={{ ...box(105, 285, 880), ...caps, color: sky, ...lift(show(1)) }}>Before a search</div>
       <Node
         x={105}
         y={335}
         w={550}
         h={154}
         icon={FileStack}
+        moduleLabel="Providers"
         color={sky}
         label="Listings and location"
         sub="RentCast, Repliers*, OSM, EPA"
@@ -181,9 +180,10 @@ export function Architecture({ m }: { m: Motion }) {
         w={508}
         h={154}
         icon={Terminal}
+        moduleLabel="Ingestion"
         color={sky}
         label="Import commands"
-        sub="Normalize, save and enrich"
+        sub="Save homes and nearby places"
         v={show(2, 0.15)}
       />
       <Line x={1311} y={411} w={114} v={show(3)} color={sky} pulse={step === 3 ? p : undefined} />
@@ -191,11 +191,12 @@ export function Architecture({ m }: { m: Motion }) {
         style={{
           ...box(1435, 335, 380, 582),
           ...panel,
-          padding: "38px 30px",
+          padding: "54px 26px 24px",
           ...lift(show(3)),
           borderColor: step === 6 ? green : "#395355",
         }}
       >
+        <ModuleLabel name="Storage" color={sky} />
         <Badge icon={Database} size={75} />
         <div style={{ fontSize: 42, fontWeight: 650, marginTop: 22 }}>PostgreSQL</div>
         <div style={{ fontSize: 30, color: dim, marginTop: 12 }}>PostGIS</div>
@@ -204,7 +205,7 @@ export function Architecture({ m }: { m: Motion }) {
             ...lift(show(4)),
             borderTop: "2px solid #354446",
             paddingTop: 30,
-            marginTop: 60,
+            marginTop: 44,
             fontSize: 31,
             lineHeight: 1.65,
           }}
@@ -226,16 +227,27 @@ export function Architecture({ m }: { m: Motion }) {
         x={105}
         w={405}
         icon={MessagesSquare}
+        moduleLabel="Widget"
         title="ChatGPT"
         items={["Conversational search", "Interactive React UI"]}
         v={show(5)}
       />
-      <ReadModule x={588} w={398} icon={Server} title="MCP server" items={tools} v={show(5)} code />
+      <ReadModule
+        x={588}
+        w={398}
+        icon={Server}
+        moduleLabel="MCP server"
+        title="Read-only tools"
+        items={tools}
+        v={show(5)}
+        code
+      />
       <ReadModule
         x={1064}
         w={293}
         icon={Search}
-        title="Search"
+        moduleLabel="Search"
+        title="Matching"
         items={["Check coverage", "Build rules", "Explain fit"]}
         v={show(4)}
       />

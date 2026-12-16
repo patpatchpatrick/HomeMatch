@@ -229,11 +229,20 @@ export function Badge({
     </div>
   );
 }
+export function ModuleLabel({ name, color }: { name: string; color: string }) {
+  return (
+    <div style={{ ...caps, position: "absolute", left: 24, top: 15, fontSize: 18, letterSpacing: 2, color }}>
+      {name}
+    </div>
+  );
+}
+
 export function Node({
   x,
   y,
   w,
   h = 164,
+  moduleLabel,
   icon,
   label,
   sub,
@@ -245,6 +254,7 @@ export function Node({
   y: number;
   w: number;
   h?: number;
+  moduleLabel?: string;
   icon: LucideIcon;
   label: string;
   sub?: string;
@@ -259,12 +269,13 @@ export function Node({
         ...panel,
         ...row,
         ...lift(v),
-        padding: "0 26px",
+        padding: moduleLabel ? "32px 26px 0" : "0 26px",
         gap: 17,
         borderColor: active ? color : "#354447",
         background: active ? "#142b25" : "#172024",
       }}
     >
+      {moduleLabel && <ModuleLabel name={moduleLabel} color={color} />}
       <Badge icon={icon} color={color} size={62} />
       <div>
         <b style={{ fontSize: 32, letterSpacing: "-.04em", fontWeight: 620 }}>{label}</b>

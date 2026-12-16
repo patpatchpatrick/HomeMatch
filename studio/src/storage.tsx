@@ -23,6 +23,7 @@ function Table({
   x,
   y,
   name,
+  purpose,
   columns,
   v,
   color = sky,
@@ -30,15 +31,17 @@ function Table({
   x: number;
   y: number;
   name: string;
+  purpose: string;
   columns: string[];
   v: number;
   color?: string;
 }) {
   return (
-    <div style={{ ...box(x, y, 485), ...panel, ...lift(v), padding: "25px 30px", fontFamily: mono }}>
-      <div style={{ fontSize: 34, fontWeight: 680, color, marginBottom: 14 }}>{name}</div>
+    <div style={{ ...box(x, y, 485), ...panel, ...lift(v), padding: "22px 28px" }}>
+      <div style={{ fontFamily: mono, fontSize: 34, fontWeight: 680, color }}>{name}</div>
+      <div style={{ fontSize: 26, margin: "7px 0 13px" }}>{purpose}</div>
       {columns.map((column) => (
-        <div key={column} style={{ fontSize: 26, lineHeight: 1.58, color: dim }}>
+        <div key={column} style={{ fontFamily: mono, fontSize: 25, lineHeight: 1.42, color: dim }}>
           {column}
         </div>
       ))}
@@ -54,12 +57,17 @@ export function Storage({ m }: { m: Motion }) {
     <Frame
       m={m}
       title="One home can have several offers"
-      source="Selected columns   ·   src/db/schema/index.ts   ·   Sale and rental schema, sale-only search"
+      source={
+        step === 2
+          ? "2612 S Juniper St, Tempe   ·   Straight-line distance   ·   © OpenStreetMap contributors   ·   Selected columns"
+          : "Selected columns   ·   src/db/schema/index.ts   ·   Sale and rental schema, sale-only search"
+      }
     >
       <Table
         x={717}
         y={306}
         name="properties"
+        purpose="The physical home"
         color={green}
         v={show(0)}
         columns={["id  ·  address_line_1", "point  ·  bedrooms", "square_footage", "features  JSONB"]}
@@ -68,6 +76,7 @@ export function Storage({ m }: { m: Motion }) {
         x={105}
         y={306}
         name="property_sources"
+        purpose="Links a provider’s ID to a home"
         v={show(1)}
         columns={["property_id", "provider", "external_id"]}
       />
@@ -75,6 +84,7 @@ export function Storage({ m }: { m: Motion }) {
         x={1330}
         y={306}
         name="listings"
+        purpose="An offer with a price and status"
         v={show(0, 0.27)}
         columns={["id  ·  property_id", "provider  ·  status", "listing_type  ·  price"]}
       />
@@ -89,13 +99,14 @@ export function Storage({ m }: { m: Motion }) {
       <div style={{ ...lift(show(1, 0.35)) }}>
         <svg width={1920} height={950} style={box(0, 0, 1920)} fill="none" stroke={sky} strokeWidth={3}>
           <path d="M1202 534 H1280 V729 H1330" />
-          <path d="M1570 533 V642" strokeDasharray="9 8" />
+          <path d="M1570 548 V642" strokeDasharray="9 8" />
         </svg>
         <div style={{ ...box(1590, 570, 225), fontSize: 25, color: sky }}>Optional listing</div>
         <Table
           x={1330}
           y={642}
           name="property_images"
+          purpose="Photos linked to the home"
           v={1}
           columns={["property_id", "listing_id  ·  nullable", "image_type  ·  license"]}
         />
@@ -104,18 +115,20 @@ export function Storage({ m }: { m: Motion }) {
         x={105}
         y={642}
         name="amenities"
+        purpose="Mapped parks, cafés and shops"
         color={gold}
         v={show(2)}
         columns={["provider  ·  external_id", "category  ·  point", "last_synced_at"]}
       />
       <Line x={605} y={748} w={100} color={gold} v={show(2, 0.14)} pulse={step === 2 ? p : undefined} />
       <div style={{ ...box(718, 648, 499), ...lift(show(2, 0.18)) }}>
-        <div style={{ ...caps, color: gold }}>Offline enrichment</div>
-        <div style={{ fontSize: 34, lineHeight: 1.45, marginTop: 16 }}>OSM distances + EPA index</div>
-        <div style={{ color: green, fontSize: 29, marginTop: 13, fontFamily: mono }}>
+        <div style={{ ...caps, color: gold }}>Before anyone searches</div>
+        <div style={{ fontSize: 34, marginTop: 20 }}>Meyer Park · 0.14 mi away</div>
+        <div style={{ fontSize: 26, color: dim, marginTop: 10 }}>PostGIS measures the distance.</div>
+        <div style={{ color: green, fontSize: 29, marginTop: 20, fontFamily: mono }}>
           ↑ properties.features
         </div>
-        <div style={{ fontSize: 24, color: dim, marginTop: 16 }}>Derived facts · No amenity foreign key</div>
+        <div style={{ fontSize: 26, color: dim, marginTop: 10 }}>Search reuses the saved distance.</div>
       </div>
     </Frame>
   );
@@ -126,15 +139,15 @@ function Refresh({ m }: { m: Motion }) {
   return (
     <Frame
       m={m}
-      title="What happens on a repeat import?"
-      source="Synthetic database test   ·   Same provider and external IDs   ·   One transaction per page"
+      title="A new price, the same home"
+      source="Synthetic repeat import   ·   4 records updated, 0 added   ·   tests/integration/database.test.ts"
     >
       <Node
         x={104}
         y={342}
         w={495}
         icon={RefreshCw}
-        label="Same source"
+        label="Same source ID"
         sub="provider + external_id"
         v={m.show(3)}
       />
@@ -157,21 +170,26 @@ function Refresh({ m }: { m: Motion }) {
           <b style={{ ...lift(v), color: green }}>$605,000</b>
         </div>
       </div>
-      <div style={{ ...box(105, 634, 1710), ...caps, color: sky, ...lift(v) }}>What the importer tracks</div>
-      {["market_coverage", "ingestion_runs", "provider_api_usage"].map((name, i) => (
+      <div style={{ ...box(105, 600, 1710), ...caps, color: sky, ...lift(v) }}>
+        Import tracking in PostgreSQL
+      </div>
+      {[
+        ["market_coverage", "What can we search?", "Home count and last sync per city"],
+        ["ingestion_runs", "Did the import succeed?", "Rows added, updated or skipped"],
+        ["provider_api_usage", "Are we within budget?", "Call attempts per provider and period"],
+      ].map(([name, question, detail], i) => (
         <div
           key={name}
           style={{
-            ...box(105 + 577 * i, 704, 550, 158),
+            ...box(105 + 577 * i, 663, 550, 208),
             borderTop: "2px solid #344446",
             ...lift(m.show(3, 0.48 + i * 0.1)),
             paddingTop: 30,
           }}
         >
-          <div style={{ fontFamily: mono, fontSize: 32 }}>{name}</div>
-          <div style={{ fontSize: 28, color: dim, marginTop: 15 }}>
-            {["Snapshot count and time", "Progress and errors", "Requests per budget period"][i]}
-          </div>
+          <div style={{ fontFamily: mono, fontSize: 31, color: sky }}>{name}</div>
+          <div style={{ fontSize: 33, fontWeight: 620, marginTop: 20 }}>{question}</div>
+          <div style={{ fontSize: 27, color: dim, marginTop: 12 }}>{detail}</div>
         </div>
       ))}
     </Frame>

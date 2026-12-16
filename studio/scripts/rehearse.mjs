@@ -69,6 +69,12 @@ try {
   await control.locator(".bars button").nth(5).click();
   await wait(scenes[0].first + 5);
   for (const label of [
+    "Providers",
+    "Ingestion",
+    "Storage",
+    "Widget",
+    "MCP server",
+    "Search",
     "Conversational search",
     "Interactive React UI",
     "search_homes",
