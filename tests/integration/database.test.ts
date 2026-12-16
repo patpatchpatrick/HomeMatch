@@ -1,4 +1,5 @@
 import { unpack } from "../../widget/src/connection.js";
+import type { ResultHome } from "../../widget/src/presentation.js";
 import { fixtures } from "../fixture-provider.js";
 import { indexWalkability } from "../../src/ingestion/walkability.js";
 import { randomUUID } from "node:crypto";
@@ -973,6 +974,55 @@ test("the optional Street View browser key stays outside the widget and MCP sear
   } finally {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
+  }
+});
+
+test("the public widget can open only signed previews on the configured demo host", async () => {
+  const host = "127.0.0.1";
+  const origin = "https://" + host;
+  const key = "embed-browser-test-only";
+  const server = createHttpServer(service, false, host);
+  const client = new Client({ name: "preview-test", version: "1" });
+  try {
+    vi.stubEnv("GOOGLE_STREET_VIEW_METADATA_KEY", "");
+    vi.stubEnv("GOOGLE_MAPS_EMBED_BROWSER_KEY", key);
+    vi.stubEnv("HOMEMATCH_STREET_ORIGIN", origin);
+    server.listen(0, host);
+    await once(server, "listening");
+    const address = server.address();
+    if (!address || typeof address === "string") throw Error("Missing preview port");
+    const base = "http://" + host + ":" + address.port;
+    await client.connect(new StreamableHTTPClientTransport(new URL("/mcp", base)));
+    const tool = (await client.listTools()).tools.find((t) => t.name === "search_homes");
+    const ui = tool?._meta?.ui as { resourceUri: string };
+    const widget = await client.readResource({ uri: ui.resourceUri });
+    expect(widget.contents[0]).toMatchObject({
+      text: expect.stringContaining('data-street="' + origin + '"'),
+      _meta: { ui: { csp: { frameDomains: ["https://www.google.com", origin] } } },
+    });
+    const result = await client.callTool({ name: "search_homes", arguments: criteria });
+    expect(JSON.stringify([widget, result])).not.toContain(key);
+    const home: ResultHome = unpack(result).homes[0]!;
+    expect(home.streetTicket).toBeTruthy();
+    expect(JSON.stringify(result.structuredContent)).not.toContain(home.streetTicket);
+    const path = base + "/street/" + home.propertyId + "/" + home.streetTicket;
+    const frame = await fetch(path);
+    expect(frame.status).toBe(200);
+    expect(frame.headers.get("cache-control")).toContain("no-store");
+    expect(await frame.text()).toContain("maps/embed/v1/streetview?key=" + key);
+    expect(await (await fetch(path + "?view=map")).text()).toContain("maptype=satellite");
+    expect((await fetch(path, { method: "POST" })).status).toBe(404);
+    expect((await fetch(path.replace(home.propertyId, randomUUID()))).status).toBe(404);
+    vi.stubEnv("HOMEMATCH_STREET_ORIGIN", "https://other.example.com");
+    expect((await fetch(path)).status).toBe(404);
+    vi.stubEnv("HOMEMATCH_STREET_ORIGIN", origin);
+    vi.stubEnv("GOOGLE_MAPS_EMBED_BROWSER_KEY", "");
+    expect((await fetch(path)).status).toBe(404);
+  } finally {
+    vi.unstubAllEnvs();
+    await client.close();
+    server.close();
+    await once(server, "close");
   }
 });
 

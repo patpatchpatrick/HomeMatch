@@ -4,7 +4,7 @@ import { registerAppResource, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/e
 import { type discoveryBrand, iconUrl } from "./branding.js";
 import { streetOrigin } from "./street.js";
 
-export const uri = "ui://homematch/search-v10.html";
+export const uri = "ui://homematch/search-v11.html";
 export const compareUri = "ui://homematch/compare-v2.html";
 const script = readFileSync(new URL("../../dist/widget/search.js", import.meta.url), "utf8");
 export function renderWidget(local = false, fixtures = false) {

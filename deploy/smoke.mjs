@@ -2,6 +2,7 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 import assert from "node:assert/strict";
 
 const url = new URL(process.argv[2] ?? "https://homematch.scapegoatsports.com/mcp");
+const checkStreet = process.env.CHECK_STREET === "1";
 const client = new Client({ name: "homematch-staging-check", version: "1.0.0" });
 async function call(name, args = {}) {
   const result = await client.callTool({ name, arguments: args });
@@ -41,6 +42,10 @@ try {
     if (uri) {
       const { contents } = await client.readResource({ uri });
       assert.ok(contents[0]?.text?.includes("<script>"));
+      if (checkStreet && tool.name === "search_homes") {
+        assert.ok(contents[0]._meta?.ui?.csp?.frameDomains?.includes(url.origin));
+        assert.ok(contents[0].text.includes('data-street="' + url.origin + '"'));
+      }
     }
   }
   const coverage = await call("get_coverage");
@@ -49,13 +54,36 @@ try {
     coverage.markets.map((m) => [m.city, m.dataset, m.count]),
   );
   const cities = [{ city: "Tempe", state: "AZ" }];
-  const result = await call("search_homes", {
-    cities,
-    minBedrooms: 3,
-    maxPrice: 650000,
-    nearby: [{ category: "park", maxMiles: 0.5, importance: "high" }],
+  const search = await client.callTool({
+    name: "search_homes",
+    arguments: {
+      cities,
+      minBedrooms: 3,
+      maxPrice: 650000,
+      nearby: [{ category: "park", maxMiles: 0.5, importance: "high" }],
+    },
   });
+  const result = search.structuredContent;
+  assert.ok(!search.isError && result);
   assert.ok(result.homes.length >= 3);
+  if (checkStreet) {
+    const tickets = search._meta?.streetTickets;
+    assert.ok(result.homes.every((h) => tickets?.[h.propertyId]));
+    const id = result.homes[0].propertyId;
+    const endpoint = new URL("/street/" + id + "/" + tickets[id], url);
+    for (const [query, mode] of [
+      ["", "streetview"],
+      ["?view=map", "view"],
+    ]) {
+      endpoint.search = query;
+      const frame = await fetch(endpoint, { redirect: "manual" });
+      assert.equal(frame.status, 200);
+      assert.ok(frame.headers.get("cache-control")?.includes("no-store"));
+      // Never log the frame, signed URL or browser key. No Google fetch here.
+      assert.ok((await frame.text()).includes("https://www.google.com/maps/embed/v1/" + mode + "?"));
+    }
+    console.log("Signed street and satellite frames verified.");
+  }
   assert.ok(
     result.homes.every((h) => !h.sample && h.city === "Tempe" && h.bedrooms >= 3 && h.price <= 650000),
   );

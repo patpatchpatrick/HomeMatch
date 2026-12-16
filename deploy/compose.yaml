@@ -42,6 +42,8 @@ services:
     security_opt: [no-new-privileges:true]
     environment:
       HOMEMATCH_DEMO_HOST: homematch.scapegoatsports.com
+      HOMEMATCH_STREET_ORIGIN: https://homematch.scapegoatsports.com
+      GOOGLE_MAPS_EMBED_BROWSER_KEY: ${GOOGLE_MAPS_EMBED_BROWSER_KEY:-}
       READER_PASSWORD: ${READER_PASSWORD:?missing reader password}
       NODE_OPTIONS: --max-old-space-size=144
     networks:

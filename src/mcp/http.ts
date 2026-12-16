@@ -1,5 +1,5 @@
 import type { SearchService } from "../search/service.js";
-import { fallbackScriptHash, streetPage, validStreetTicket } from "./street.js";
+import { fallbackScriptHash, streetOrigin, streetPage, validStreetTicket } from "./street.js";
 import { iconPath, mark } from "./branding.js";
 import { renderWidget } from "./resources.js";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
@@ -68,7 +68,12 @@ export function createHttpServer(search?: SearchService, fixtures = false, demoH
         .end(renderWidget(true, fixtures));
       return;
     }
-    if (!demoHost && search && !fixtures && path?.startsWith("/street/"))
+    if (
+      search &&
+      !fixtures &&
+      path?.startsWith("/street/") &&
+      (!demoHost || streetOrigin() === "https://" + demoHost)
+    )
       return serveStreet(search, req, res);
     if (path !== "/health" && path !== "/mcp") {
       res.writeHead(404).end();

@@ -4,7 +4,7 @@ export const WIDTH = 1920,
 
 // Verified December 16, 2026. Refresh after both root Vitest suites pass.
 // Excludes studio tests and manual ChatGPT rehearsals.
-export const verifiedTests = 76 + 30; // npm test + npm run test:db
+export const verifiedTests = 76 + 31; // npm test + npm run test:db
 
 // Each row sets the manual animation length in frames and its total screen time
 // in the silent export. Speaking time never controls the interactive player.

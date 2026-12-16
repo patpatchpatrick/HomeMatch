@@ -11,7 +11,7 @@ proxy=sportsapp-staging-caddy-1
 file=/opt/scapegoat/caddy/Caddyfile
 [[ /opt/scapegoat/SportsApp/Caddyfile -ef "$file" ]]
 mode=${1:---check}
-case "$mode" in --check|--enable|--disable) ;; *) exit 2 ;; esac
+case "$mode" in --check|--enable|--disable|--replace) ;; *) exit 2 ;; esac
 canonical() { python3 -c 'import json,sys,hashlib; print(hashlib.sha256(json.dumps(json.load(sys.stdin),sort_keys=True).encode()).hexdigest())'; }
 current=$(docker exec "$proxy" wget -qO- http://127.0.0.1:2019/config/ </dev/null | canonical)
 on_disk=$(docker exec "$proxy" caddy adapt --adapter caddyfile --config /etc/caddy/Caddyfile </dev/null | canonical)
@@ -28,15 +28,20 @@ check_sports
 candidate=$(mktemp)
 trap 'rm -f "$candidate"' EXIT
 before=$(sha256sum "$file")
-if [[ "$mode" == --disable ]]; then
-  python3 - "$file" >"$candidate" <<'PY'
+if [[ "$mode" == --disable || "$mode" == --replace ]]; then
+  python3 - "$file" "$mode" >"$candidate" <<'PY'
 from pathlib import Path
 import sys
 current=Path(sys.argv[1]).read_bytes()
 block=b"\n"+Path("homematch.caddy").read_bytes()
 if current.count(block)!=1:
     raise SystemExit("HomeMatch block missing or changed. Check Caddy manually.")
-sys.stdout.buffer.write(current.replace(block,b""))
+replacement=b""
+if sys.argv[2]=="--replace":
+    replacement=b"\n"+Path("homematch.next.caddy").read_bytes()
+    if not replacement.startswith(b"\nhomematch.scapegoatsports.com {\n"):
+        raise SystemExit("Expected HomeMatch route")
+sys.stdout.buffer.write(current.replace(block,replacement))
 PY
 else
   if grep -Fq "$host" "$file"; then echo "HomeMatch hostname already configured"; exit 1; fi
@@ -57,4 +62,5 @@ if ! cat "$candidate" >"$file" || ! reload || ! check_sports; then
   echo "Restored previous proxy configuration"
   exit 1
 fi
+if [[ "$mode" == --replace ]]; then mv homematch.next.caddy homematch.caddy; fi
 echo "HomeMatch route change complete, ScapeGOAT health passed."

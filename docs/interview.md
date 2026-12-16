@@ -78,6 +78,8 @@ The first Austin search and photos rendered in ChatGPT. The revised controls and
 
 45. **Separated automated results from live checks.** I counted 76 application tests and 30 isolated database tests. I rehearse conversations in ChatGPT separately. I also show how a buyer can tell an empty search from an unsupported market, a missing fact or a failed request.
 
+46. **Tracked down the missing Street View button.** I compared the deployed widget with the local viewer and traced the difference to the public route and browser configuration. A new integration test checks that a signed preview only works for the intended home and host.
+
 ## What I would fund next
 
 - **Walk Score, Bike Score and Transit Score.** Evaluate the [Walk Score API](https://www.walkscore.com/professional/pricing.php) and license offline ranking and display where needed. Check coverage against the EPA baseline.

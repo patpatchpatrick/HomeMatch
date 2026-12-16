@@ -1,6 +1,13 @@
 homematch.scapegoatsports.com {
   header X-Content-Type-Options "nosniff"
   @demo path /mcp /health /icon.png /favicon.ico
+  @preview {
+    method GET
+    path /street/*
+  }
+  handle @preview {
+    reverse_proxy homematch-mcp:3100
+  }
   handle @demo {
     request_body {
       max_size 64KB

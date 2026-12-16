@@ -2,7 +2,7 @@
 
 The dedicated project is `homematch-staging` in `/opt/homematch` on the SSH alias `scapegoat-staging`. Confirm `hostname -s` before writes. The web app has a 256 MiB limit and PostGIS has 512 MiB. Neither publishes ports. Only the shared Caddy proxy joins the private edge network. Only the app joins both edge and database networks.
 
-The live endpoint is `https://homematch.scapegoatsports.com/mcp`. This is an unauthenticated interview demo. Anyone with the URL can use it. The proxy allows `/mcp`, `/health` and the public PNG at `/icon.png` and `/favicon.ico`. Only the icon accepts cross-origin image reads from arbitrary sites. The proxy bounds bodies to 64 KB. The process limits MCP to eight simultaneous responses and 90 requests per minute shared across clients. These controls limit load, but cannot prevent a determined party from copying results. Disable the route after the demo. The local search editor, ingestion tools, owner login, provider keys and tunnel configuration stay off the public app. External map links and existing indexed previews remain available. The dynamic Google viewer requires separate restricted credentials and a reviewed frame route before enabling it publicly.
+The live endpoint is `https://homematch.scapegoatsports.com/mcp`. This is an unauthenticated interview demo. Anyone with the URL can use it. The proxy allows `/mcp`, `/health`, the public PNG at `/icon.png` and `/favicon.ico`, and GET requests under `/street/`. Only the icon accepts cross-origin image reads from arbitrary sites. The proxy bounds bodies to 64 KB. The process limits MCP to eight simultaneous responses and 90 requests per minute shared across clients. These controls limit load, but cannot prevent a determined party from copying results. Disable the route after the demo. The local editor, ingestion tools, database owner login, server API keys and tunnel configuration stay off the public app.
 
 ## Initial setup
 
@@ -85,6 +85,16 @@ free -m
 ```
 
 Use [the health endpoint](https://homematch.scapegoatsports.com/health) for a browser check. A browser GET on `/mcp` returns 405 because MCP requests use POST. Verify from the local checkout with `node deploy/smoke.mjs`. It checks the public health response, allowed paths, blocked origin, hosted icon and favicon, five read-only tools, widget resources, Tempe comparisons, Austin samples and Mesa coverage. Then use the [ChatGPT rehearsal](interview-demo.md). Private TLS validation cannot confirm public DNS, browser trust or signed-in ChatGPT behavior.
+
+## Embedded Street View
+
+The search widget loads the preview on demand. In demo mode the app only serves signed GETs on the configured HTTPS host. Tickets expire after two hours or a server restart. The frame route permits 60 valid requests per minute. It reads the indexed home by ID and returns a non-cacheable HTML frame. Existing reviewed embeds take priority.
+
+1. In Google Cloud, [restrict the browser key](https://developers.google.com/maps/api-security-best-practices) to Maps Embed API only. Allow the website `https://homematch.scapegoatsports.com/*` and retain an approved local origin if needed. Anyone viewing the frame can see this browser key. Keep other credentials off this host.
+2. Set only `GOOGLE_MAPS_EMBED_BROWSER_KEY` in the private staging `.env` alongside the existing database credentials. Run `docker compose up -d --no-deps --wait app`. Never copy the development environment. Without the key, other homes offer external links. The staging app has no metadata key or internet egress. Google selects the panorama in the browser. Wider search and satellite view are manual controls.
+3. For an existing route, keep the active `homematch.caddy` in place, upload the revised block as `homematch.next.caddy` and run the updated `bash route.sh --replace` on the verified host. It replaces the matching HomeMatch block and checks the shared proxy. Preserve the old block for rollback.
+4. Run `CHECK_STREET=1 node deploy/smoke.mjs` locally. This checks tickets, frame permissions and both HTML responses without fetching Google imagery. Refresh tool discovery and run a fresh Tempe search in ChatGPT. Check **Explore Street View**, **Try up to 250 m** and **Satellite map**. Old messages may retain older widgets or expired links.
+5. To disable dynamic previews, remove the browser key from the staging environment and recreate only the app. To roll back the route, stage the prior block as `homematch.next.caddy` and run `bash route.sh --replace`.
 
 ## Rollback
 
