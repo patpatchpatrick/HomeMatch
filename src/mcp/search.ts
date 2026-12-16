@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { McpServer } from "@modelcontextprotocol/server";
 import {
@@ -27,7 +28,7 @@ const searchInstructions = [
   "Search indexed US sale snapshots by city/state. On refinements send the full revised criteria, preserve unchanged constraints and reset offset.",
   "On a city change omit dataset unless explicitly requested. Reconfirm any previous ZIP or radius. Always identify sample results as simulated examples, never as available homes. Never mix datasets.",
   "Name missing cities and say where you searched. Offer returned alternatives or counted changes and wait for a choice. Uncovered means unknown, never zero matches.",
-  "Use criteria rules with field, operator (eq, gte, lte), value and importance (required filters, high/medium/low rank). Use USD, square feet and miles. Avoid duplicate legacy filters. Disclose proxies.",
+  "For page_out_of_range restart at offset 0 with unchanged criteria. Label fixture data as synthetic. Use criteria rules with field, operator (eq, gte, lte), value and importance (required filters, high/medium/low rank). Use USD, square feet and miles. Avoid duplicate legacy filters. Disclose proxies.",
   "Explain missing facts from fieldCoverage. Offer counted unknowns in plain language. Use unknown only for review after consent. Fit measures confirmed preferences. Unknowns earn zero and beat confirmed misses on ties.",
   "Price sorts with preferences default to homes earning preference points. Use total for the current view and priceFit.eligible for all homes meeting the requirements. Offer includeAllByPrice=true for all eligible homes, including unknowns. Never relax requirements for no_preference_matches.",
   "Use straight-line proximity up to 2 miles. For 'near a park' offer a disclosed half-mile preference. Use required only for hard limits. Cite © OpenStreetMap contributors (https://www.openstreetmap.org/copyright) for mapped places.",
@@ -43,11 +44,11 @@ async function safely<T>(action: () => Promise<T>) {
   try {
     return await action();
   } catch {
+    const reference = randomUUID();
+    console.error({ category: "index_read_failed", reference });
     return {
       isError: true,
-      content: text(
-        "HomeMatch could not read the local index. Check the database connection and migrations.",
-      ),
+      content: text(`HomeMatch could not read the local index. Please retry. Reference ${reference}.`),
     };
   }
 }
@@ -114,8 +115,7 @@ export function registerSearch(
           structuredContent: { ...result, homes },
           _meta: { galleries, streetTickets },
           content: text(
-            (fixtures ? "Synthetic examples only. " : "") +
-              result.message +
+            result.message +
               (result.criteria.unsupportedPreferences.length
                 ? " Some preferences could not be verified and are excluded from scoring."
                 : "") +
@@ -152,7 +152,7 @@ export function registerSearch(
     {
       title: "Read home details",
       description:
-        "Always label sample=true as simulated. Retrieve indexed facts from property and optional listing IDs. Use area.summary and area.limitations for local context. EPA ranks Census block groups on a 1–20 scale. Never infer neighborhood demographics or safety. Nearby places are data from © OpenStreetMap contributors (https://www.openstreetmap.org/copyright). Distances are straight-line. Access and routes are unverified.",
+        "Label fixture=true as synthetic and sample=true as simulated. Retrieve indexed facts from property and optional listing IDs. Use area.summary and area.limitations for local context. EPA ranks Census block groups on a 1–20 scale. Never infer neighborhood demographics or safety. Nearby places are data from © OpenStreetMap contributors (https://www.openstreetmap.org/copyright). Distances are straight-line. Access and routes are unverified.",
       ...brand,
       annotations,
       inputSchema: z.strictObject({ propertyId: z.uuid(), listingId: z.uuid().optional() }),
@@ -166,9 +166,11 @@ export function registerSearch(
           structuredContent: { home: { ...facts, photoCount: photos.length } },
           _meta: { galleries: { [home.listingId]: photos } },
           content: text(
-            (home.sample
-              ? `Simulated Repliers example only. ${home.address}.`
-              : `${home.address}. Availability may have changed since import.`) +
+            (home.fixture
+              ? `Synthetic fixture only. ${home.address}.`
+              : home.sample
+                ? `Simulated Repliers example only. ${home.address}.`
+                : `${home.address}. Availability may have changed since import.`) +
               (Object.keys(home.nearby).length
                 ? " Nearby distances are straight-line. © OpenStreetMap contributors (https://www.openstreetmap.org/copyright)."
                 : ""),

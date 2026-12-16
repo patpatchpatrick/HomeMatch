@@ -51,7 +51,14 @@ export async function ingest(pool: Pool, provider: SaleProvider, options: Import
           await delay(500 * 2 ** attempt);
         }
       }
-      await savePage(pool, provider.id, market, run.id, page, provider.capabilities.sample === true);
+      await savePage(
+        pool,
+        provider.id,
+        market,
+        run.id,
+        page,
+        provider.capabilities.fixture ? "fixture" : provider.capabilities.sample ? "sample" : "active",
+      );
       if (page.skipped) {
         for (const key of Object.keys(page.skipped) as (keyof typeof page.skipped)[]) {
           skipped[key] += page.skipped[key];

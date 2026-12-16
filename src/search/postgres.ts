@@ -39,6 +39,19 @@ const expressions: Record<Field, string> = {
   restaurant: "(p.features#>>'{nearby,restaurant,miles}')::float8",
   trailhead: "(p.features#>>'{nearby,trailhead,miles}')::float8",
 };
+// A nearby café says nothing about trailhead evidence. Count known false values too.
+const evidenceFields: Field[] = [
+  "park",
+  "grocery",
+  "cafe",
+  "restaurant",
+  "trailhead",
+  "pool",
+  "garageSpaces",
+  "cooling",
+  "patio",
+];
+const knownByField = evidenceFields.map((field) => `'${field}',count(${expressions[field]})`).join(", ");
 const comparisons = { eq: "=", gte: ">=", lte: "<=" };
 const sum = (terms: string[]) => terms.join(" + ") || "0";
 type Counts = Pick<FieldCoverage, "otherwiseEligible" | "unknown" | "confirmedMatches">;
@@ -50,7 +63,7 @@ type Row = Candidate & {
 };
 
 const projection = `p.id AS "propertyId", l.id AS "listingId", p.formatted_address AS address,
-  (l.status='sample') AS sample, ${street} AS "streetPreview",
+  (l.status='fixture') AS fixture, (l.status='sample') AS sample, ${street} AS "streetPreview",
   p.features->'walkability' AS walkability,
   coalesce(p.features->'nearby','{}'::jsonb) AS nearby,
   CASE WHEN ${record} IS NOT NULL THEN
@@ -63,7 +76,7 @@ const projection = `p.id AS "propertyId", l.id AS "listingId", p.formatted_addre
   s.metadata->>'providerLastSeen' AS "providerLastSeen"`;
 const joins = `FROM properties p JOIN listings l ON l.property_id=p.id
   LEFT JOIN property_sources s ON s.property_id=p.id AND s.provider=l.provider`;
-const tables = `${joins} WHERE l.status IN ('active','sample') AND l.listing_type='sale'`;
+const tables = `${joins} WHERE l.status IN ('active','sample','fixture') AND l.listing_type='sale'`;
 
 export class PostgresSearchBackend implements PropertySearchBackend {
   constructor(private readonly pool: Pool) {}
@@ -76,8 +89,9 @@ export class PostgresSearchBackend implements PropertySearchBackend {
         FROM property_images GROUP BY property_id
       )
       SELECT m.city_or_region AS city,m.state,
-        CASE WHEN m.ingestion_status='sample' THEN 'sample' ELSE 'real' END AS dataset,
+        CASE WHEN m.ingestion_status IN ('fixture','sample') THEN m.ingestion_status ELSE 'real' END AS dataset,
         m.property_count AS count,m.last_successful_sync_at AS "syncedAt",m.coverage_notes AS notes,
+        json_build_object(${knownByField}) AS "knownByField",
         count(*) FILTER (WHERE i.photos)::int AS "homesWithPhotos",
         count(*) FILTER (WHERE i.street)::int AS "streetPreviews",
         count(*) FILTER (WHERE ${walkability} IS NOT NULL)::int AS "homesWithWalkability",
@@ -88,7 +102,7 @@ export class PostgresSearchBackend implements PropertySearchBackend {
       LEFT JOIN properties p ON p.city=m.city_or_region AND p.state=m.state
       LEFT JOIN media i ON i.property_id=p.id
       LEFT JOIN (SELECT DISTINCT property_id FROM listings
-        WHERE listing_type='sale' AND status IN ('active','sample') AND hoa_fee IS NOT NULL) l ON l.property_id=p.id
+        WHERE listing_type='sale' AND status IN ('active','sample','fixture') AND hoa_fee IS NOT NULL) l ON l.property_id=p.id
       WHERE m.last_successful_sync_at IS NOT NULL GROUP BY m.id ORDER BY m.city_or_region,m.state`);
     return result.rows;
   }
@@ -128,7 +142,8 @@ export class PostgresSearchBackend implements PropertySearchBackend {
       return "$" + params.length;
     }
     const filters = [
-      "l.status=" + bind(input.dataset === "sample" ? "sample" : "active"),
+      "l.status=" +
+        bind(input.dataset === "sample" || input.dataset === "fixture" ? input.dataset : "active"),
       input.cities.map((m) => `(p.city=${bind(m.city)} AND p.state=${bind(m.state)})`).join(" OR "),
     ];
     if (input.zipCode) filters.push("p.zip_code=" + bind(input.zipCode));

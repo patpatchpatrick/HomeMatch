@@ -8,8 +8,9 @@ export async function savePage(
   market: Market,
   runId: string,
   page: Page<SaleRecord>,
-  sample: boolean,
+  listingStatus: "active" | "sample" | "fixture",
 ) {
+  const marketStatus = listingStatus === "active" ? "partial" : listingStatus;
   const db = await pool.connect();
   try {
     await db.query("BEGIN");
@@ -21,8 +22,7 @@ export async function savePage(
       [marketKey(market)],
     );
     const status = current.rows[0].ingestion_status;
-    if (status !== "pending" && (status === "sample") !== sample)
-      throw new FeedError("Market dataset mismatch");
+    if (status !== "pending" && status !== marketStatus) throw new FeedError("Market dataset mismatch");
     let inserted = 0;
     for (const record of page.records) {
       const { home, propertyExternalId, listingExternalId } = record;
@@ -108,7 +108,7 @@ export async function savePage(
           record.price,
           record.hoaFee,
           record.listedAt,
-          sample ? "sample" : "active",
+          listingStatus,
         ],
       );
       if (record.photos) {
@@ -142,10 +142,12 @@ export async function savePage(
         marketKey(market),
         market.city,
         market.state,
-        sample ? "sample" : "partial",
-        sample
-          ? "Simulated listings for demonstration only."
-          : "Partial snapshot of sale listings. Availability may change.",
+        marketStatus,
+        listingStatus === "fixture"
+          ? "Synthetic fixtures only. No real listings."
+          : listingStatus === "sample"
+            ? "Simulated listings for demonstration only."
+            : "Partial snapshot of sale listings. Availability may change.",
       ],
     );
     await db.query("COMMIT");

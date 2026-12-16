@@ -18,3 +18,7 @@ These decisions guide the build. See the [checklist](ai/plans/checklist.md) for 
 | Keep media separate from chat context | The local index stores authorized photo references, MCP returns photo counts and the widget receives galleries by listing ID. The browser loads media on demand. |
 | Share search rules across MCP, SQL and preview | A single field definition governs allowed comparisons. Unknowns earn zero. Confirmed misses rank lower at equal fit. A separate review action preserves other requirements. |
 | Isolate the recording studio | Keep Remotion, presenter controls and captures in a local package with its own lockfile. The MCP deployment stays independent of video tooling. |
+
+## Canonical targets and fixture isolation
+
+A repeated comparison contributes once at the strongest submitted priority, including across legacy and canonical inputs. Resolve conflicting requirements before SQL. Keep raw request limits in place even for repeated rules. Use the existing text status columns for a fixture dataset confined to disposable imports. This needs no migration or change to indexed snapshots.

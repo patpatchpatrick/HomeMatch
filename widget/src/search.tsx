@@ -35,7 +35,7 @@ function ResultsTitle({ result }: { result: Results }) {
             {result.disclosure ? " sample" : ""} {total === 1 ? "match" : "matches"}
           </span>
         )}
-        {result.disclosure ? (
+        {c.dataset === "sample" ? (
           <b className="demo">Simulated listings · Repliers</b>
         ) : !fixtures && hasRentCast ? (
           <small>RentCast · Partial sales snapshot</small>
@@ -254,6 +254,9 @@ function Search({ tools, initial }: { tools: Tools; initial?: View }) {
           <>
             <ResultsTitle result={result} />
             <CriteriaSummary result={result} key={revision} />
+            {result.status === "page_out_of_range" && (
+              <button onClick={() => submit({ ...c, offset: 0 })}>Restart at page one</button>
+            )}
             <PriceView result={result} submit={submit} />
             {(result.uncovered.length > 0 || result.status === "empty") && result.alternatives.length > 0 && (
               <div className="examples">

@@ -80,3 +80,50 @@ test("legacy filters stay intact when switching to rules and resetting paginatio
   expect(rules).toContainEqual({ field: "pool", operator: "eq", value: false, importance: "required" });
   expect(rules).toContainEqual({ field: "monthlyHoa", operator: "lte", value: 0, importance: "required" });
 });
+
+test("a named filter, explicit rule and repeated preferences contribute once per target", () => {
+  const beds = { field: "bedrooms", operator: "gte", value: 3, importance: "low" };
+  const parsed = criteria.parse({
+    cities,
+    minBedrooms: 3,
+    criteria: [beds, { ...beds, importance: "required" }, pool, pool],
+    hasPool: true,
+    nearby: [
+      { category: "park", maxMiles: 0.5, importance: "high" },
+      { category: "park", maxMiles: 0.5, importance: "medium" },
+    ],
+    preferences: [
+      { field: "bedrooms", target: 4, proxyFor: "office space" },
+      { field: "bedrooms", target: 4, importance: "high" },
+    ],
+  });
+  expect(rulesFor(parsed)).toEqual([
+    { ...beds, importance: "required" },
+    { ...pool, importance: "required" },
+    { ...beds, value: 4, importance: "high", proxyFor: "office space" },
+    { field: "park", operator: "lte", value: 0.5, importance: "high" },
+  ]);
+});
+
+test.each([
+  { minPrice: 700000, maxPrice: 650000 },
+  { minBedrooms: 3, criteria: [{ field: "bedrooms", operator: "eq", value: 2, importance: "required" }] },
+  { hasPool: false, criteria: [{ ...pool, importance: "required" }] },
+  { hasPool: true, criteria: [{ field: "pool", operator: "unknown", importance: "required" }] },
+])("conflicting requirements request revision", (input) => {
+  expect(() => criteria.parse({ cities, ...input })).toThrow(/Conflicting required/);
+});
+
+test("inclusive bounds and a different preference can coexist", () => {
+  expect(
+    criteria.safeParse({
+      cities,
+      minBedrooms: 3,
+      criteria: [
+        { field: "bedrooms", operator: "lte", value: 3, importance: "required" },
+        { field: "bedrooms", operator: "eq", value: 3, importance: "required" },
+        { field: "bedrooms", operator: "gte", value: 4, importance: "high" },
+      ],
+    }).success,
+  ).toBe(true);
+});

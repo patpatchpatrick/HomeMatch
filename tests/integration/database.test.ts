@@ -1,3 +1,4 @@
+import { fixtures } from "../fixture-provider.js";
 import { indexWalkability } from "../../src/ingestion/walkability.js";
 import { randomUUID } from "node:crypto";
 import { streetPage, streetTicket } from "../../src/mcp/street.js";
@@ -222,6 +223,72 @@ test("a price ceiling includes the exact price and excludes a dollar more", asyn
   expect(below.homes).toHaveLength(0);
 });
 
+test("duplicate legacy and explicit rules cannot inflate SQL fit", async () => {
+  const query = {
+    ...criteria,
+    preferences: [
+      { ...yard, importance: "medium" },
+      { ...office, importance: "medium" },
+    ],
+  };
+  const repeated = await service.search({
+    ...query,
+    criteria: [
+      { field: "bedrooms", operator: "gte", value: 4, importance: "medium" },
+      { field: "bedrooms", operator: "gte", value: 3, importance: "required" },
+    ],
+  });
+  expect(repeated.homes.map((h) => h.score)).toEqual([0.5, 0.5]);
+  expect(repeated.fieldCoverage).toHaveLength(4);
+  expect(repeated.homes.map((h) => h.propertyId)).toEqual(
+    (await service.search(query)).homes.map((h) => h.propertyId),
+  );
+});
+
+test.each([2, 99])("offset %i is a recoverable page, distinct from no eligible homes", async (offset) => {
+  const result = await service.search({ ...criteria, offset, limit: 1 });
+  expect(result).toMatchObject({
+    status: "page_out_of_range",
+    total: 2,
+    homes: [],
+    message: expect.stringMatching(/page one/),
+  });
+  expect((await service.search({ ...result.criteria, offset: 0 })).homes).toHaveLength(1);
+  expect((await service.search({ ...criteria, offset, maxPrice: 1 })).total).toBe(0);
+});
+
+test("a refinement can invalidate the current page without changing filters", async () => {
+  const previous = await service.search({ ...criteria, offset: 1, limit: 1 });
+  const next = await service.search({ ...previous.criteria, maxPrice: 605000 });
+  expect(next).toMatchObject({
+    status: "page_out_of_range",
+    total: 1,
+    criteria: { maxPrice: 605000, minBedrooms: 3 },
+  });
+});
+
+test("a café and a property record cannot verify trailhead or pool availability", async () => {
+  try {
+    await db.query(
+      `UPDATE properties SET features='{"record":{"cooling":true},"nearby":{"cafe":{"miles":0.3}}}' WHERE city='Scottsdale'`,
+    );
+    const result = await service.search({
+      ...criteria,
+      nearby: [{ category: "trailhead", maxMiles: 1, importance: "required" }],
+    });
+    expect(result).toMatchObject({
+      status: "unverifiable",
+      total: null,
+      covered: [{ knownByField: { cafe: 4, trailhead: 0, pool: 0 } }],
+    });
+    expect((await service.search({ ...criteria, hasPool: true })).status).toBe("unverifiable");
+    await db.query(`UPDATE properties SET features='{"record":{"pool":false}}' WHERE city='Scottsdale'`);
+    expect(await service.search({ ...criteria, hasPool: true })).toMatchObject({ status: "empty", total: 0 });
+  } finally {
+    await db.query(`UPDATE properties SET features='{}' WHERE city='Scottsdale'`);
+  }
+});
+
 test("hard filters exclude unknown bedrooms, wrong locations and over-budget listings", async () => {
   const result = await service.search(criteria);
   expect(result.total).toBe(2);
@@ -231,7 +298,7 @@ test("hard filters exclude unknown bedrooms, wrong locations and over-budget lis
   expect((await service.search({ ...criteria, maxPrice: 700000 })).total).toBe(3);
   expect((await service.search({ ...criteria, minYearBuilt: 2015 })).total).toBe(1);
   expect((await service.search({ ...criteria, maxMonthlyHoa: 0 })).total).toBe(0);
-  expect((await service.search({ ...criteria, minPrice: 700000 })).status).toBe("empty");
+  await expect(service.search({ ...criteria, minPrice: 700000 })).rejects.toThrow(/Conflicting required/);
   expect((await service.search({ ...criteria, listingType: "rental" })).status).toBe("unverifiable");
   expect((await service.search({ ...criteria, unsupportedRequirements: ["pool"] })).homes).toHaveLength(0);
   expect((await service.search({ cities: [{ city: "Austin", state: "TX" }] })).status).toBe("uncovered");
@@ -968,4 +1035,54 @@ test("Tempe becomes searchable after ingestion and participates in both Arizona 
     total: 1,
     homes: [{ city: "Tempe", nearby: { park: { name: "Fixture park" } } }],
   });
+});
+
+test("an isolated fixture preview discloses synthetic data in every property tool", async () => {
+  const preview = isolatedDatabase();
+  const server = createHttpServer(new SearchService(new PostgresSearchBackend(preview.pool)), true);
+  const client = new Client({ name: "fixture-review", version: "1" });
+  try {
+    await preview.init();
+    for (const city of ["Phoenix", "Scottsdale"])
+      await ingest(preview.pool, fixtures, { ...options, market: { city, state: "AZ" }, pages: 1 });
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("Missing address");
+    await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${address.port}/mcp`)));
+    const call = async (name: string, args: Record<string, unknown>) => {
+      const response = await client.callTool({ name, arguments: args });
+      expect(response.content).toContainEqual({ type: "text", text: expect.stringMatching(/synthetic/i) });
+      return response.structuredContent;
+    };
+    const coverage = await call("get_coverage", {});
+    expect(coverage).toMatchObject({
+      markets: [
+        { dataset: "fixture", count: 5 },
+        { dataset: "fixture", count: 5 },
+      ],
+    });
+    const result = (await call("search_homes", { ...criteria, limit: 2 })) as Awaited<
+      ReturnType<typeof service.search>
+    >;
+    expect(result).toMatchObject({
+      criteria: { dataset: "fixture" },
+      disclosure: expect.stringMatching(/Synthetic/),
+      covered: [{ dataset: "fixture" }],
+    });
+    const ids = result.homes.map((h) => h.propertyId);
+    expect(ids).toHaveLength(2);
+    expect(await call("get_home_details", { propertyId: ids[0] })).toMatchObject({
+      home: { fixture: true, sample: false },
+    });
+    expect(await call("compare_homes", { propertyIds: ids, criteria: result.criteria })).toMatchObject({
+      homes: [{ fixture: true }, { fixture: true }],
+    });
+    const real = await client.callTool({ name: "search_homes", arguments: { ...criteria, dataset: "real" } });
+    expect(real.structuredContent).toMatchObject({ status: "uncovered" });
+  } finally {
+    await client.close();
+    if (server.listening) server.close();
+    await preview.close();
+  }
 });

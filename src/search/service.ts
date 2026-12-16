@@ -66,7 +66,10 @@ export function location(m: Market) {
   return m.city + ", " + m.state;
 }
 export function describeMarket(m: Market & { dataset: string }) {
-  return location(m) + (m.dataset === "sample" ? " (simulated demo)" : "");
+  return (
+    location(m) +
+    (m.dataset === "fixture" ? " (synthetic fixtures)" : m.dataset === "sample" ? " (simulated demo)" : "")
+  );
 }
 const list = (cities: Market[]) => cities.map(location).join(" / ");
 export class SearchService {
@@ -103,7 +106,9 @@ export class SearchService {
     // priority for mixed requests unless the buyer chose the sample dataset.
     const dataset =
       parsed.dataset ??
-      (requested.length && requested.every((m) => m.dataset === "sample") ? "sample" : "real");
+      (requested.length && requested.every((m) => m.dataset === requested[0]!.dataset)
+        ? requested[0]!.dataset
+        : "real");
     const input = { ...parsed, dataset };
     const covered = requested.filter((m) => m.dataset === dataset);
     const uncovered = input.cities.filter((m) => !covered.some((c) => marketKey(m) === marketKey(c)));
@@ -112,7 +117,12 @@ export class SearchService {
       .slice(0, 8)
       .map(({ city, state, dataset }) => ({ city, state, dataset }));
     const sample = covered.length > 0 && dataset === "sample";
-    const note = sample ? "Repliers demo with simulated listings." : "";
+    const note =
+      dataset === "fixture"
+        ? "Synthetic fixtures only. No real listings."
+        : sample
+          ? "Repliers demo with simulated listings."
+          : "";
     const missing = uncovered.length ? "Could not search " + list(uncovered) + " in this dataset. " : "";
     const offer =
       uncovered.length && alternatives.length
@@ -145,6 +155,7 @@ export class SearchService {
         status: "uncovered",
         total: null,
         message: (
+          (note ? note + " " : "") +
           missing.trimEnd() +
           (markets.length ? "" : " No markets have been indexed yet.") +
           (limitation ? " " + limitation : "") +
@@ -172,6 +183,19 @@ export class SearchService {
       unresolved,
       priceFit,
     } = await this.backend.findCandidates(query, propertyIds);
+    if (!propertyIds && total > 0 && input.offset >= total)
+      return {
+        ...common,
+        status: "page_out_of_range",
+        total,
+        fieldCoverage,
+        unresolved,
+        priceFit,
+        message:
+          prefix +
+          `This page is beyond the ${total} results. Restart at page one with the same filters (offset 0).` +
+          offer,
+      };
     if (!total && priceFit?.eligible) {
       const n = priceFit.eligible;
       const reason =
@@ -197,11 +221,7 @@ export class SearchService {
       if (r.importance !== "required" || r.operator === "unknown") return false;
       if (r.field === "monthlyHoa") return !covered.some((m) => m.homesWithMonthlyHoa);
       if (r.field === "walkability") return !covered.some((m) => m.homesWithWalkability);
-      if (definition(r.field).kind === "distance") return !covered.some((m) => m.homesWithNearbyPlaces);
-      return (
-        ["pool", "garageSpaces", "cooling", "patio"].includes(r.field) &&
-        !covered.some((m) => m.propertyRecords)
-      );
+      return covered.every((market) => market.knownByField[r.field] === 0);
     });
     const suggestions = review ? [] : reviewUnknown(input, rules, fieldCoverage, total);
     if (!propertyIds && !total && !review && !unavailable)
@@ -218,7 +238,7 @@ export class SearchService {
     let text = review
       ? `${total} ${total === 1 ? "home" : "homes"} for review only. The missing facts remain unverified.`
       : total
-        ? `${total}${sample ? " sample" : ""} ${total === 1 ? "match" : "matches"}${sample ? "." : " in this partial index. Availability may have changed."}`
+        ? `${total}${sample ? " sample" : ""} ${total === 1 ? "match" : "matches"}${sample || dataset === "fixture" ? "." : " in this partial index. Availability may have changed."}`
         : unavailable
           ? "A required field is unavailable in the searched markets."
           : "No verified matches in this partial index.";

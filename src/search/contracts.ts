@@ -1,4 +1,4 @@
-import { rulesFor } from "./normalize.js";
+import { expandedRules, requiredConflict, rulesFor } from "./normalize.js";
 import { z } from "zod";
 import { homeTypes, type Market } from "../domain/property.js";
 
@@ -71,7 +71,7 @@ export const criteria = z
       .describe(
         "Use one rule per requirement or weighted preference. Multiple rules may use the same field.",
       ),
-    dataset: z.enum(["real", "sample"]).optional(),
+    dataset: z.enum(["real", "sample", "fixture"]).optional(),
     listingType: z.enum(["sale", "rental"]).default("sale"),
     zipCode: z
       .string()
@@ -136,7 +136,9 @@ export const criteria = z
     offset: z.int().min(0).max(10000).default(0),
   })
   .superRefine((input, ctx) => {
-    const rules = rulesFor(input);
+    const rules = expandedRules(input);
+    const conflict = requiredConflict(rulesFor(input));
+    if (conflict) ctx.addIssue({ code: "custom", message: conflict });
     if (rules.length > maxRules) ctx.addIssue({ code: "custom", message: "Too many criteria" });
     for (const rule of rules.slice(input.criteria.length)) {
       if (!ruleSchema.safeParse(rule).success)
@@ -169,7 +171,8 @@ export type FieldCoverage = Rule & {
 export type Evaluation = { actual: string | number | boolean | null; satisfaction: number | null };
 export type Ranked = Candidate & { homeNumber: number; evaluations: Evaluation[]; missWeight: number };
 export type Coverage = Market & {
-  dataset: "real" | "sample";
+  dataset: "real" | "sample" | "fixture";
+  knownByField: Partial<Record<Rule["field"], number>>;
   homesWithPhotos: number;
   homesWithMonthlyHoa: number;
   count: number;
@@ -181,6 +184,7 @@ export type Coverage = Market & {
   homesWithWalkability: number;
 };
 export type Candidate = Market & {
+  fixture: boolean;
   sample: boolean;
   photos: string[];
   walkability: { source: string; blockGroup: string; score: number; retrievedAt: string } | null;

@@ -56,6 +56,8 @@
 
 The first Austin search and photos rendered in ChatGPT. The revised controls and follow-ups after edits still need a signed-in check.
 
+35. **Replayed the reviewer's edge cases.** I caught a duplicated bedroom preference that inflated fit and a stale offset that hid valid homes. I tested both with controlled fixtures and made the preview identify its synthetic data through every property tool.
+
 ## What I would fund next
 
 - **Walk Score, Bike Score and Transit Score.** Evaluate the [Walk Score API](https://www.walkscore.com/professional/pricing.php) and license offline ranking and display where needed. Check coverage against the EPA baseline.
